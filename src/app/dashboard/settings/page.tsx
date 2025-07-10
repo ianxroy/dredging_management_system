@@ -10,6 +10,11 @@ import { carouselItems } from "@/lib/data";
 
 
 export default function SettingsPage() {
+  // **BACKEND CONNECTION POINT**
+  // When connecting to a backend, you would fetch this initial data
+  // from your database (e.g., Firestore) instead of the static `carouselItems` import.
+  const initialData = carouselItems;
+
   return (
     <div className="space-y-6">
        <div>
@@ -23,11 +28,11 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Front Page Configuration</CardTitle>
           <CardDescription>
-            Update the content displayed on the public-facing homepage carousel.
+            Update the content displayed on the public-facing homepage carousel. Add, remove, or edit slides.
           </CardDescription>
         </CardHeader>
         <CardContent>
-            <FrontPageForm initialData={carouselItems} />
+            <FrontPageForm initialData={initialData} />
         </CardContent>
       </Card>
     </div>

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useFieldArray, useForm } from "react-hook-form";
@@ -19,6 +20,7 @@ import { carouselItems as initialCarouselData } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
 import { Save, Upload, Trash2, PlusCircle } from "lucide-react";
 import Image from "next/image";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 const carouselItemSchema = z.object({
   src: z.string().url(),
@@ -54,7 +56,13 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
   });
 
   function onSubmit(data: FormValues) {
-    // In a real application, you would send this data to your server to be saved.
+    // **BACKEND CONNECTION POINT**
+    // 1. Create a Server Action (e.g., in `src/app/actions.ts`).
+    //    export async function updateCarousel(data: FormValues) { ... }
+    // 2. The action would write `data.carouselItems` to Firestore.
+    // 3. Call that server action here:
+    //    await updateCarousel(data);
+
     // For now, we'll just log it to the console and show a toast.
     console.log("Form submitted:", data);
     toast({
@@ -68,65 +76,68 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <div className="space-y-6">
           {fields.map((field, index) => (
-            <div key={field.id}>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="md:col-span-1 space-y-2">
-                    <div className="flex justify-between items-center">
-                        <h4 className="font-medium">Slide {index + 1}</h4>
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => remove(index)}
-                        >
-                            <Trash2 className="mr-2 h-4 w-4"/>
-                            Remove
-                        </Button>
-                    </div>
-                    <div className="relative aspect-video rounded-md overflow-hidden border">
-                        <Image
-                            src={form.watch(`carouselItems.${index}.src`)}
-                            alt={form.watch(`carouselItems.${index}.alt`)}
-                            fill
-                            className="object-cover"
+            <Card key={field.id} className="overflow-hidden">
+                <CardHeader className="flex flex-row items-center justify-between bg-muted/50 py-3 px-4">
+                     <h4 className="font-medium">Slide {index + 1}</h4>
+                     <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
+                        onClick={() => remove(index)}
+                    >
+                        <Trash2 className="h-4 w-4"/>
+                        <span className="sr-only">Remove Slide</span>
+                    </Button>
+                </CardHeader>
+                <CardContent className="p-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="md:col-span-1 space-y-2">
+                           
+                            <div className="relative aspect-video rounded-md overflow-hidden border">
+                                <Image
+                                    src={form.watch(`carouselItems.${index}.src`)}
+                                    alt={form.watch(`carouselItems.${index}.alt`)}
+                                    fill
+                                    className="object-cover"
+                                />
+                                <Button type="button" size="sm" className="absolute top-2 right-2">
+                                    <Upload className="mr-2 h-4 w-4"/>
+                                    Change
+                                </Button>
+                            </div>
+                        </div>
+                        <div className="md:col-span-2 space-y-4">
+                        <FormField
+                            control={form.control}
+                            name={`carouselItems.${index}.title`}
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Title</FormLabel>
+                                <FormControl>
+                                <Input placeholder="Carousel slide title" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
                         />
-                         <Button type="button" size="sm" className="absolute top-2 right-2">
-                            <Upload className="mr-2 h-4 w-4"/>
-                            Change
-                        </Button>
+                        <FormField
+                            control={form.control}
+                            name={`carouselItems.${index}.description`}
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Description</FormLabel>
+                                <FormControl>
+                                <Input placeholder="Carousel slide description" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        </div>
                     </div>
-                </div>
-                <div className="md:col-span-2 space-y-4">
-                  <FormField
-                    control={form.control}
-                    name={`carouselItems.${index}.title`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Title</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Carousel slide title" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name={`carouselItems.${index}.description`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Carousel slide description" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </div>
-              {index < fields.length - 1 && <Separator className="mt-6" />}
-            </div>
+                </CardContent>
+            </Card>
           ))}
         </div>
         <div className="flex justify-between items-center">
