@@ -1,3 +1,5 @@
+
+"use client";
 import Image from 'next/image';
 import {
   Carousel,
@@ -5,109 +7,126 @@ import {
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
+  type CarouselApi
 } from '@/components/ui/carousel';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
-import { Card, CardContent } from '@/components/ui/card';
-import Link from 'next/link';
+import React from 'react';
 
 export default function Home() {
+  const [api, setApi] = React.useState<CarouselApi>()
+  const [current, setCurrent] = React.useState(0)
+  
   const carouselItems = [
     {
-      src: 'https://placehold.co/1200x600.png',
+      src: 'https://placehold.co/1200x800.png',
       alt: 'Dredging project in action',
       'data-ai-hint': 'dredging ship',
       title: 'Modernizing Waterways',
       description: 'Our commitment to improving river channels and coastal areas.',
     },
     {
-      src: 'https://placehold.co/1200x600.png',
+      src: 'https://placehold.co/1200x800.png',
       alt: 'DPWH team during a planning session',
       'data-ai-hint': 'engineering planning',
       title: 'Precision in Planning',
       description: 'Meticulous planning for efficient and effective project execution.',
     },
     {
-      src: 'https://placehold.co/1200x600.png',
+      src: 'https://placehold.co/1200x800.png',
       alt: 'Completed riverway after dredging',
       'data-ai-hint': 'clean river',
       title: 'Sustainable Outcomes',
       description: 'Ensuring long-term benefits for communities and the environment.',
     },
+     {
+      src: 'https://placehold.co/1200x800.png',
+      alt: 'DPWH team during a planning session',
+      'data-ai-hint': 'government building',
+      title: 'Public Transparency',
+      description: 'Tracking progress for all stakeholders.',
+    },
+     {
+      src: 'https://placehold.co/1200x800.png',
+      alt: 'DPWH team during a planning session',
+      'data-ai-hint': 'coastal sunset',
+      title: 'Protecting Our Coasts',
+      description: 'Proactive measures for a resilient future.',
+    },
   ];
 
-  return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-1">
-        <section className="relative w-full py-12 md:py-24 lg:py-32 xl:py-48">
-          <div className="container px-4 md:px-6">
-            <div className="grid gap-6 lg:grid-cols-2 lg:gap-12">
-              <div className="flex flex-col justify-center space-y-4">
-                <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl font-headline">
-                  DredgeTrack R5
-                </h1>
-                <p className="max-w-[600px] text-muted-foreground md:text-xl">
-                  Efficiently managing and tracking dredging projects across DPWH Region V. Promoting transparency and progress.
-                </p>
-                <div className="flex flex-col gap-2 min-[400px]:flex-row">
-                  <Button asChild size="lg" className="bg-primary hover:bg-primary/90">
-                    <Link href="/projects">View Public Projects</Link>
-                  </Button>
-                   <Button asChild size="lg" variant="secondary">
-                    <Link href="/dashboard">Go to Dashboard</Link>
-                  </Button>
-                </div>
-              </div>
-              <div className="w-full max-w-2xl mx-auto">
-                <Carousel className="rounded-xl shadow-2xl">
-                  <CarouselContent>
-                    {carouselItems.map((item, index) => (
-                      <CarouselItem key={index}>
-                        <Card className="border-0">
-                          <CardContent className="relative aspect-[2/1] p-0">
-                            <Image
-                              src={item.src}
-                              alt={item.alt}
-                              fill
-                              className="object-cover rounded-xl"
-                              data-ai-hint={item['data-ai-hint']}
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent rounded-xl" />
-                            <div className="absolute bottom-0 p-6 text-white">
-                              <h3 className="text-2xl font-bold font-headline">{item.title}</h3>
-                              <p className="text-lg">{item.description}</p>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </CarouselItem>
-                    ))}
-                  </CarouselContent>
-                  <CarouselPrevious className="left-4" />
-                  <CarouselNext className="right-4" />
-                </Carousel>
-              </div>
-            </div>
-          </div>
-        </section>
+  React.useEffect(() => {
+    if (!api) {
+      return
+    }
 
-        <section id="about" className="w-full py-12 md:py-24 bg-card">
+    setCurrent(api.selectedScrollSnap())
+
+    api.on("select", () => {
+      setCurrent(api.selectedScrollSnap())
+    })
+  }, [api])
+
+
+  return (
+    <div className="flex flex-col h-screen bg-background">
+      <Header />
+      <main className="flex-1 flex flex-col items-center justify-center p-4 overflow-hidden">
+        <div className="w-full h-full flex flex-col items-center justify-center">
+            <Carousel 
+                setApi={setApi}
+                opts={{
+                    align: "center",
+                    loop: true,
+                }}
+                className="w-full max-w-6xl h-full"
+            >
+                <CarouselContent className="-ml-4 h-full">
+                    {carouselItems.map((item, index) => (
+                    <CarouselItem key={index} className="pl-4 md:basis-1/2 lg:basis-1/3">
+                        <div className="p-1 h-full">
+                         <Card className="border-0 h-full overflow-hidden transition-transform duration-300 ease-in-out"
+                               style={{ transform: current === index ? 'scale(1)' : 'scale(0.8)', opacity: current === index ? 1 : 0.5 }}
+                            >
+                            <CardContent className="relative flex h-full items-end justify-center p-0">
+                                <Image
+                                    src={item.src}
+                                    alt={item.alt}
+                                    fill
+                                    className="object-cover"
+                                    data-ai-hint={item['data-ai-hint']}
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                                <div className="relative p-6 text-white text-center z-10">
+                                <h3 className="text-2xl font-bold font-headline">{item.title}</h3>
+                                <p className="text-lg">{item.description}</p>
+                                </div>
+                            </CardContent>
+                            </Card>
+                        </div>
+                    </CarouselItem>
+                    ))}
+                </CarouselContent>
+                <CarouselPrevious className="absolute left-0 top-1/2 -translate-y-1/2 z-10" />
+                <CarouselNext className="absolute right-0 top-1/2 -translate-y-1/2 z-10" />
+            </Carousel>
+        </div>
+        <div id="about" className="w-full py-8 mt-auto">
           <div className="container px-4 md:px-6">
             <div className="flex flex-col items-center justify-center space-y-4 text-center">
-              <div className="space-y-2">
-                <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
-                  About DPWH Region V
+                <h2 className="text-3xl font-bold tracking-tighter sm:text-4xl font-headline">
+                  About DredgeTrack R5
                 </h2>
-                <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                  The Department of Public Works and Highways (DPWH) Region V is dedicated to providing quality infrastructure projects that contribute to the nation&apos;s growth. Our mission is to ensure the safety and reliability of public works, including the vital maintenance of our region&apos;s waterways through systematic dredging operations.
+                <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed">
+                  The Department of Public Works and Highways (DPWH) Region V is dedicated to providing quality infrastructure projects. DredgeTrack R5 is our initiative to promote transparency and efficiency in the vital maintenance of our region&apos;s waterways through systematic dredging operations.
                 </p>
-              </div>
             </div>
           </div>
-        </section>
+        </div>
       </main>
-      <Footer />
     </div>
   );
 }
