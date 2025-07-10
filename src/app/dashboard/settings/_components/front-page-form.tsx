@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { carouselItems as initialCarouselData } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
-import { Save, Upload } from "lucide-react";
+import { Save, Upload, Trash2, PlusCircle } from "lucide-react";
 import Image from "next/image";
 
 const carouselItemSchema = z.object({
@@ -45,9 +45,10 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
     defaultValues: {
       carouselItems: initialData,
     },
+    mode: "onChange",
   });
 
-  const { fields } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "carouselItems",
   });
@@ -70,7 +71,18 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
             <div key={field.id}>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="md:col-span-1 space-y-2">
-                    <h4 className="font-medium">Slide {index + 1}</h4>
+                    <div className="flex justify-between items-center">
+                        <h4 className="font-medium">Slide {index + 1}</h4>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => remove(index)}
+                        >
+                            <Trash2 className="mr-2 h-4 w-4"/>
+                            Remove
+                        </Button>
+                    </div>
                     <div className="relative aspect-video rounded-md overflow-hidden border">
                         <Image
                             src={form.watch(`carouselItems.${index}.src`)}
@@ -117,7 +129,21 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
             </div>
           ))}
         </div>
-        <div className="flex justify-end">
+        <div className="flex justify-between items-center">
+            <Button 
+                type="button" 
+                variant="outline"
+                onClick={() => append({ 
+                    src: 'https://placehold.co/1200x800.png', 
+                    alt: 'New slide placeholder',
+                    'data-ai-hint': 'placeholder image',
+                    title: 'New Slide Title',
+                    description: 'New slide description.'
+                })}
+            >
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Slide
+            </Button>
           <Button type="submit">
             <Save className="mr-2 h-4 w-4" />
             Save Changes
