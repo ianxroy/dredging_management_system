@@ -1,0 +1,129 @@
+"use client"
+
+import { useFieldArray, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { carouselItems as initialCarouselData } from "@/lib/data";
+import { Separator } from "@/components/ui/separator";
+import { Save, Upload } from "lucide-react";
+import Image from "next/image";
+
+const carouselItemSchema = z.object({
+  src: z.string().url(),
+  alt: z.string(),
+  "data-ai-hint": z.string(),
+  title: z.string().min(1, "Title is required."),
+  description: z.string().min(1, "Description is required."),
+});
+
+const formSchema = z.object({
+  carouselItems: z.array(carouselItemSchema),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+interface FrontPageFormProps {
+  initialData: FormValues["carouselItems"];
+}
+
+export function FrontPageForm({ initialData }: FrontPageFormProps) {
+  const { toast } = useToast();
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      carouselItems: initialData,
+    },
+  });
+
+  const { fields } = useFieldArray({
+    control: form.control,
+    name: "carouselItems",
+  });
+
+  function onSubmit(data: FormValues) {
+    // In a real application, you would send this data to your server to be saved.
+    // For now, we'll just log it to the console and show a toast.
+    console.log("Form submitted:", data);
+    toast({
+      title: "Settings Saved!",
+      description: "The front page content has been updated successfully.",
+    });
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <div className="space-y-6">
+          {fields.map((field, index) => (
+            <div key={field.id}>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="md:col-span-1 space-y-2">
+                    <h4 className="font-medium">Slide {index + 1}</h4>
+                    <div className="relative aspect-video rounded-md overflow-hidden border">
+                        <Image
+                            src={form.watch(`carouselItems.${index}.src`)}
+                            alt={form.watch(`carouselItems.${index}.alt`)}
+                            fill
+                            className="object-cover"
+                        />
+                         <Button type="button" size="sm" className="absolute top-2 right-2">
+                            <Upload className="mr-2 h-4 w-4"/>
+                            Change
+                        </Button>
+                    </div>
+                </div>
+                <div className="md:col-span-2 space-y-4">
+                  <FormField
+                    control={form.control}
+                    name={`carouselItems.${index}.title`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Title</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Carousel slide title" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`carouselItems.${index}.description`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Description</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Carousel slide description" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+              {index < fields.length - 1 && <Separator className="mt-6" />}
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-end">
+          <Button type="submit">
+            <Save className="mr-2 h-4 w-4" />
+            Save Changes
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+}

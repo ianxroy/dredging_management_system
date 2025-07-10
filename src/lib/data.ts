@@ -142,3 +142,41 @@ export const remarkCategoriesMap: Record<RemarkCategory, string[]> = {
     'Completed',
   ],
 };
+
+export const carouselItems = [
+  {
+    src: 'https://placehold.co/1200x800.png',
+    alt: 'Dredging project in action',
+    'data-ai-hint': 'dredging ship',
+    title: 'Modernizing Waterways',
+    description: 'Our commitment to improving river channels and coastal areas.',
+  },
+  {
+    src: 'https://placehold.co/1200x800.png',
+    alt: 'DPWH team during a planning session',
+    'data-ai-hint': 'engineering planning',
+    title: 'Precision in Planning',
+    description: 'Meticulous planning for efficient and effective project execution.',
+  },
+  {
+    src: 'https://placehold.co/1200x800.png',
+    alt: 'Completed riverway after dredging',
+    'data-ai-hint': 'clean river',
+    title: 'Sustainable Outcomes',
+    description: 'Ensuring long-term benefits for communities and the environment.',
+  },
+   {
+    src: 'https://placehold.co/1200x800.png',
+    alt: 'DPWH team during a planning session',
+    'data-ai-hint': 'government building',
+    title: 'Public Transparency',
+    description: 'Tracking progress for all stakeholders.',
+  },
+   {
+    src: 'https://placehold.co/1200x800.png',
+    alt: 'DPWH team during a planning session',
+    'data-ai-hint': 'coastal sunset',
+    title: 'Protecting Our Coasts',
+    description: 'Proactive measures for a resilient future.',
+  },
+];
