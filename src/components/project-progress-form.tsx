@@ -1,0 +1,251 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  CardFooter
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import type { Project, RemarkCategory } from "@/lib/types";
+import { remarkCategoriesMap } from "@/lib/data";
+import { suggestRemark } from "@/ai/flows/suggest-remark";
+import { Sparkles, Loader2, Send } from "lucide-react";
+
+const progressFormSchema = z.object({
+  volume: z.coerce.number().min(0, "Volume must be a positive number."),
+  notes: z.string().min(10, "Please provide detailed progress notes."),
+  coordinates: z.string().regex(/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/, "Invalid coordinates format (e.g., 13.6215, 123.1843)."),
+  remarkCategory: z.enum(["Planning / Prep", "Operational"]),
+  remarkSubCategory: z.string().min(1, "Please select a sub-category."),
+});
+
+type ProgressFormValues = z.infer<typeof progressFormSchema>;
+
+interface ProjectProgressFormProps {
+  project: Project;
+}
+
+export function ProjectProgressForm({ project }: ProjectProgressFormProps) {
+  const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+  const [isSuggesting, setIsSuggesting] = useState(false);
+
+  const form = useForm<ProgressFormValues>({
+    resolver: zodResolver(progressFormSchema),
+    defaultValues: {
+      volume: 0,
+      notes: "",
+      coordinates: "",
+      remarkCategory: "Operational",
+      remarkSubCategory: "",
+    },
+  });
+  
+  const selectedCategory = form.watch("remarkCategory");
+
+  const handleSuggestRemark = () => {
+    const dailyProgressNotes = form.getValues("notes");
+    if (!dailyProgressNotes || dailyProgressNotes.length < 10) {
+      toast({
+        title: "Cannot Suggest Remark",
+        description: "Please enter more detailed progress notes (at least 10 characters).",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSuggesting(true);
+    startTransition(async () => {
+      try {
+        const result = await suggestRemark({ dailyProgressNotes });
+        form.setValue("remarkCategory", result.category, { shouldValidate: true });
+        form.setValue("remarkSubCategory", result.subCategory, { shouldValidate: true });
+        toast({
+          title: "Suggestion Applied!",
+          description: `Category set to "${result.category}" and sub-category to "${result.subCategory}".`,
+        });
+      } catch (error) {
+        toast({
+          title: "AI Suggestion Failed",
+          description: "Could not get a suggestion. Please select manually.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsSuggesting(false);
+      }
+    });
+  };
+
+  function onSubmit(data: ProgressFormValues) {
+    startTransition(() => {
+      // Mock submission
+      console.log(data);
+      toast({
+        title: "Progress Submitted",
+        description: `Successfully logged daily progress for ${project.name}.`,
+      });
+      form.reset();
+    });
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-headline text-2xl">Daily Progress Update</CardTitle>
+        <CardDescription>
+          Log the latest progress for "{project.name}".
+        </CardDescription>
+      </CardHeader>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <CardContent className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="volume"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Volume Dredged Today (m³)</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="e.g., 500" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="coordinates"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Coordinates (Lat, Long)</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., 13.6215, 123.1843" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="notes"
+              render={({ field }) => (
+                <FormItem>
+                  <div className="flex justify-between items-center">
+                    <FormLabel>Daily Progress Notes</FormLabel>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleSuggestRemark}
+                      disabled={isSuggesting}
+                    >
+                      {isSuggesting ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="mr-2 h-4 w-4" />
+                      )}
+                      AI Suggest Remark
+                    </Button>
+                  </div>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Describe today's activities, challenges, and observations..."
+                      className="min-h-[120px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="remarkCategory"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Remark Category</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Object.keys(remarkCategoriesMap).map((cat) => (
+                          <SelectItem key={cat} value={cat}>
+                            {cat}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="remarkSubCategory"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Remark Sub-category</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a sub-category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {remarkCategoriesMap[selectedCategory as RemarkCategory]?.map((subCat) => (
+                          <SelectItem key={subCat} value={subCat}>
+                            {subCat}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          </CardContent>
+          <CardFooter>
+            <Button type="submit" disabled={isPending || isSuggesting} className="ml-auto">
+              {(isPending || isSuggesting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Submit Progress
+            </Button>
+          </CardFooter>
+        </form>
+      </Form>
+    </Card>
+  );
+}
