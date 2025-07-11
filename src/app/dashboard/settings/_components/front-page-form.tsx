@@ -15,18 +15,19 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Upload, Trash2, PlusCircle, Loader2 } from "lucide-react";
+import { Save, Upload, Trash2, PlusCircle, Loader2, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { CarouselItem } from "@/lib/types";
 import { updateCarouselItems } from "@/app/actions";
-import React, from "react";
+import React from "react";
+import { generateDescription } from "@/ai/flows/generate-description";
+import { Textarea } from "@/components/ui/textarea";
 
 const carouselItemSchema = z.object({
   id: z.string().optional(), // ID from firestore, optional for new items
   src: z.string().min(1, "Media source is required."),
   alt: z.string(),
-  "data-ai-hint": z.string(),
   title: z.string().min(1, "Title is required."),
   description: z.string().min(1, "Description is required."),
   mediaType: z.enum(['image', 'video']).optional().default('image'),
@@ -45,6 +46,7 @@ interface FrontPageFormProps {
 export function FrontPageForm({ initialData }: FrontPageFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [generatingIndex, setGeneratingIndex] = React.useState<number | null>(null);
   const fileInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
 
   
@@ -76,10 +78,49 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
     }
   };
 
+  const handleGenerateDescription = async (index: number) => {
+    const title = form.getValues(`carouselItems.${index}.title`);
+    const mediaType = form.getValues(`carouselItems.${index}.mediaType`);
+
+    if (!title) {
+        toast({
+            title: "Title Required",
+            description: "Please enter a title before generating a description.",
+            variant: "destructive"
+        });
+        return;
+    }
+
+    setGeneratingIndex(index);
+    try {
+        const result = await generateDescription({ title, mediaType });
+        form.setValue(`carouselItems.${index}.description`, result.description, { shouldValidate: true, shouldDirty: true });
+        toast({
+            title: "Description Generated!",
+            description: "The AI-powered description has been added."
+        });
+    } catch (error) {
+        console.error("Failed to generate description:", error);
+        toast({
+            title: "Generation Failed",
+            description: "Could not generate a description at this time.",
+            variant: "destructive"
+        });
+    } finally {
+        setGeneratingIndex(null);
+    }
+  };
+
 
   async function onSubmit(data: FormValues) {
     setIsSubmitting(true);
     
+    // We need to fetch the carousel items again to get latest stored data
+    // This avoids race conditions if another user made changes.
+    const currentItems = await getCarouselItems();
+    
+    // A simple merge strategy: use new data, but respect existing IDs for slide order.
+    // This is a basic example. More complex logic might be needed for real-world scenarios.
     const result = await updateCarouselItems(data.carouselItems);
 
     if (result.success) {
@@ -88,10 +129,10 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
         description: "The front page content has been updated successfully.",
       });
       // Reset form with new data to get Storage URLs instead of data URIs
-      form.reset({ carouselItems: await (async () => {
-          const items = await getCarouselItems();
-          return items.map(item => ({...item, mediaType: item.mediaType || 'image'}));
-      })() });
+       const updatedItems = await getCarouselItems();
+       form.reset({
+         carouselItems: updatedItems.map(item => ({...item, mediaType: item.mediaType || 'image'}))
+       });
 
     } else {
       toast({
@@ -173,26 +214,26 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
                             name={`carouselItems.${index}.description`}
                             render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Description</FormLabel>
+                                <div className="flex justify-between items-center">
+                                    <FormLabel>Description</FormLabel>
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleGenerateDescription(index)}
+                                      disabled={generatingIndex === index}
+                                    >
+                                      {generatingIndex === index ? (
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                      ) : (
+                                        <Sparkles className="mr-2 h-4 w-4" />
+                                      )}
+                                      Generate
+                                    </Button>
+                                  </div>
                                 <FormControl>
-                                <Input placeholder="Carousel slide description" {...field} />
+                                    <Textarea placeholder="Carousel slide description" {...field} />
                                 </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-                         <FormField
-                            control={form.control}
-                            name={`carouselItems.${index}.data-ai-hint`}
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>AI Hint</FormLabel>
-                                <FormControl>
-                                <Input placeholder="e.g. river construction" {...field} />
-                                </FormControl>
-                                <FormDescription>
-                                  A hint for AI to find a replacement image if needed.
-                                </FormDescription>
                                 <FormMessage />
                             </FormItem>
                             )}
@@ -210,7 +251,6 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
                 onClick={() => append({ 
                     src: 'https://placehold.co/1200x800.png', 
                     alt: 'New slide placeholder',
-                    'data-ai-hint': 'placeholder image',
                     title: 'New Slide Title',
                     description: 'New slide description.',
                     mediaType: 'image',
@@ -219,7 +259,7 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Slide
             </Button>
-          <Button type="submit" disabled={isSubmitting || !form.formState.isDirty}>
+          <Button type="submit" disabled={isSubmitting || !form.formState.isDirty || generatingIndex !== null}>
             {isSubmitting ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (

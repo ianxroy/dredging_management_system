@@ -56,7 +56,6 @@ export type CarouselItem = {
   id?: string;
   src: string;
   alt: string;
-  'data-ai-hint': string;
   title: string;
   description: string;
   mediaType?: 'image' | 'video';

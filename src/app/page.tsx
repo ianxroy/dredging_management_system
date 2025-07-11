@@ -46,7 +46,6 @@ export default async function Home() {
                             alt={item.alt}
                             fill
                             className="object-cover"
-                            data-ai-hint={item['data-ai-hint']}
                             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
                             priority={index === 0} // Prioritize loading the first image
                           />

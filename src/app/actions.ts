@@ -14,7 +14,6 @@ function isCarouselItem(item: any): item is CarouselItem {
     item &&
     typeof item.src === "string" &&
     typeof item.alt === "string" &&
-    typeof item["data-ai-hint"] === "string" &&
     typeof item.title === "string" &&
     typeof item.description === "string" &&
     (item.mediaType === undefined || item.mediaType === 'image' || item.mediaType === 'video')
