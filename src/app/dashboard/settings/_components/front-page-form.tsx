@@ -19,7 +19,7 @@ import { Save, Upload, Trash2, PlusCircle, Loader2, Sparkles } from "lucide-reac
 import Image from "next/image";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { CarouselItem } from "@/lib/types";
-import { updateCarouselItems } from "@/app/actions";
+import { updateCarouselItems, getCarouselItems } from "@/app/actions";
 import React from "react";
 import { generateDescription } from "@/ai/flows/generate-description";
 import { Textarea } from "@/components/ui/textarea";
