@@ -15,21 +15,21 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Separator } from "@/components/ui/separator";
 import { Save, Upload, Trash2, PlusCircle, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { CarouselItem } from "@/lib/types";
 import { updateCarouselItems } from "@/app/actions";
-import React from "react";
+import React, from "react";
 
 const carouselItemSchema = z.object({
   id: z.string().optional(), // ID from firestore, optional for new items
-  src: z.string().url(),
+  src: z.string().min(1, "Media source is required."),
   alt: z.string(),
   "data-ai-hint": z.string(),
   title: z.string().min(1, "Title is required."),
   description: z.string().min(1, "Description is required."),
+  mediaType: z.enum(['image', 'video']).optional().default('image'),
 });
 
 const formSchema = z.object({
@@ -45,11 +45,13 @@ interface FrontPageFormProps {
 export function FrontPageForm({ initialData }: FrontPageFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const fileInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
+
   
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      carouselItems: initialData,
+      carouselItems: initialData.map(item => ({...item, mediaType: item.mediaType || 'image'})),
     },
     mode: "onChange",
   });
@@ -58,6 +60,22 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
     control: form.control,
     name: "carouselItems",
   });
+  
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (readEvent) => {
+        const dataUrl = readEvent.target?.result as string;
+        form.setValue(`carouselItems.${index}.src`, dataUrl, { shouldValidate: true, shouldDirty: true });
+        form.setValue(`carouselItems.${index}.alt`, file.name, { shouldValidate: true, shouldDirty: true });
+        const mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+        form.setValue(`carouselItems.${index}.mediaType`, mediaType, { shouldValidate: true, shouldDirty: true });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
 
   async function onSubmit(data: FormValues) {
     setIsSubmitting(true);
@@ -69,6 +87,12 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
         title: "Settings Saved!",
         description: "The front page content has been updated successfully.",
       });
+      // Reset form with new data to get Storage URLs instead of data URIs
+      form.reset({ carouselItems: await (async () => {
+          const items = await getCarouselItems();
+          return items.map(item => ({...item, mediaType: item.mediaType || 'image'}));
+      })() });
+
     } else {
       toast({
         title: "Error Saving Settings",
@@ -78,6 +102,8 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
     }
     setIsSubmitting(false);
   }
+  
+  const watchedItems = form.watch('carouselItems');
 
   return (
     <Form {...form}>
@@ -101,19 +127,32 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
                 <CardContent className="p-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div className="md:col-span-1 space-y-2">
-                           
+                            <FormLabel>Media</FormLabel>
                             <div className="relative aspect-video rounded-md overflow-hidden border">
-                                <Image
-                                    src={form.watch(`carouselItems.${index}.src`)}
-                                    alt={form.watch(`carouselItems.${index}.alt`)}
-                                    fill
-                                    className="object-cover"
-                                />
-                                <Button type="button" size="sm" className="absolute top-2 right-2">
-                                    <Upload className="mr-2 h-4 w-4"/>
-                                    Change
-                                </Button>
+                                {watchedItems[index]?.mediaType === 'video' ? (
+                                    <video src={watchedItems[index]?.src} controls className="w-full h-full object-cover bg-black" />
+                                ) : (
+                                    <Image
+                                        src={watchedItems[index]?.src || 'https://placehold.co/600x400.png'}
+                                        alt={watchedItems[index]?.alt || 'Slide image'}
+                                        fill
+                                        className="object-cover"
+                                    />
+                                )}
                             </div>
+                            <Button type="button" size="sm" className="w-full" onClick={() => fileInputRefs.current[index]?.click()}>
+                                <Upload className="mr-2 h-4 w-4"/>
+                                Change Media
+                            </Button>
+                            <FormControl>
+                                <Input 
+                                    type="file" 
+                                    className="hidden"
+                                    accept="image/*,video/*"
+                                    ref={el => fileInputRefs.current[index] = el}
+                                    onChange={(e) => handleFileChange(e, index)}
+                                />
+                            </FormControl>
                         </div>
                         <div className="md:col-span-2 space-y-4">
                         <FormField
@@ -142,6 +181,22 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
                             </FormItem>
                             )}
                         />
+                         <FormField
+                            control={form.control}
+                            name={`carouselItems.${index}.data-ai-hint`}
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>AI Hint</FormLabel>
+                                <FormControl>
+                                <Input placeholder="e.g. river construction" {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                  A hint for AI to find a replacement image if needed.
+                                </FormDescription>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
                         </div>
                     </div>
                 </CardContent>
@@ -157,13 +212,14 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
                     alt: 'New slide placeholder',
                     'data-ai-hint': 'placeholder image',
                     title: 'New Slide Title',
-                    description: 'New slide description.'
+                    description: 'New slide description.',
+                    mediaType: 'image',
                 })}
             >
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Slide
             </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || !form.formState.isDirty}>
             {isSubmitting ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (

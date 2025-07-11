@@ -31,15 +31,26 @@ export default async function Home() {
                   <div className="p-1 h-full">
                     <Card className="border-0 h-full overflow-hidden">
                       <CardContent className="relative flex h-full items-end justify-center p-0">
-                        <Image
-                          src={item.src}
-                          alt={item.alt}
-                          fill
-                          className="object-cover"
-                          data-ai-hint={item['data-ai-hint']}
-                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
-                          priority={index === 0} // Prioritize loading the first image
-                        />
+                        {item.mediaType === 'video' ? (
+                          <video
+                            src={item.src}
+                            loop
+                            autoPlay
+                            muted
+                            playsInline
+                            className="absolute top-0 left-0 w-full h-full object-cover"
+                          />
+                        ) : (
+                          <Image
+                            src={item.src}
+                            alt={item.alt}
+                            fill
+                            className="object-cover"
+                            data-ai-hint={item['data-ai-hint']}
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
+                            priority={index === 0} // Prioritize loading the first image
+                          />
+                        )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                         <div className="relative p-6 text-white text-center z-10">
                           <h3 className="text-2xl font-bold font-headline">{item.title}</h3>
