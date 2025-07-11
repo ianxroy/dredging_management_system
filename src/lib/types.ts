@@ -51,3 +51,12 @@ export type Project = {
   progressUpdates: ProgressUpdate[];
   documents: { name: string; url: string }[];
 };
+
+export type CarouselItem = {
+  id?: string;
+  src: string;
+  alt: string;
+  'data-ai-hint': string;
+  title: string;
+  description: string;
+};

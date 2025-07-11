@@ -15,13 +15,16 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { carouselItems as initialCarouselData } from "@/lib/data";
 import { Separator } from "@/components/ui/separator";
-import { Save, Upload, Trash2, PlusCircle } from "lucide-react";
+import { Save, Upload, Trash2, PlusCircle, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import type { CarouselItem } from "@/lib/types";
+import { updateCarouselItems } from "@/app/actions";
+import React from "react";
 
 const carouselItemSchema = z.object({
+  id: z.string().optional(), // ID from firestore, optional for new items
   src: z.string().url(),
   alt: z.string(),
   "data-ai-hint": z.string(),
@@ -36,11 +39,13 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 interface FrontPageFormProps {
-  initialData: FormValues["carouselItems"];
+  initialData: CarouselItem[];
 }
 
 export function FrontPageForm({ initialData }: FrontPageFormProps) {
   const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -54,20 +59,24 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
     name: "carouselItems",
   });
 
-  function onSubmit(data: FormValues) {
-    // **BACKEND CONNECTION POINT**
-    // 1. Create a Server Action (e.g., in `src/app/actions.ts`).
-    //    export async function updateCarousel(data: FormValues) { ... }
-    // 2. The action would write `data.carouselItems` to Firestore.
-    // 3. Call that server action here:
-    //    await updateCarousel(data);
+  async function onSubmit(data: FormValues) {
+    setIsSubmitting(true);
+    
+    const result = await updateCarouselItems(data.carouselItems);
 
-    // For now, we'll just log it to the console and show a toast.
-    console.log("Form submitted:", data);
-    toast({
-      title: "Settings Saved!",
-      description: "The front page content has been updated successfully.",
-    });
+    if (result.success) {
+      toast({
+        title: "Settings Saved!",
+        description: "The front page content has been updated successfully.",
+      });
+    } else {
+      toast({
+        title: "Error Saving Settings",
+        description: result.message,
+        variant: "destructive",
+      });
+    }
+    setIsSubmitting(false);
   }
 
   return (
@@ -154,8 +163,12 @@ export function FrontPageForm({ initialData }: FrontPageFormProps) {
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Slide
             </Button>
-          <Button type="submit">
-            <Save className="mr-2 h-4 w-4" />
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="mr-2 h-4 w-4" />
+            )}
             Save Changes
           </Button>
         </div>
