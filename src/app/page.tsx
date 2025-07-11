@@ -16,21 +16,21 @@ export default async function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
-      <main className="flex-grow flex flex-col items-center justify-center p-4 md:p-8">
+      <main className="flex-grow flex flex-col items-center justify-center p-4 md:p-8 overflow-hidden">
         {carouselItems.length > 0 ? (
-           <Carousel
+          <Carousel
             opts={{
-              align: "center",
+              align: 'center',
               loop: true,
             }}
-            className="w-full h-full max-w-6xl flex-grow"
+            className="w-full max-w-6xl"
           >
-            <CarouselContent className="h-full -ml-4">
+            <CarouselContent className="-ml-4">
               {carouselItems.map((item, index) => (
-                <CarouselItem key={item.id || index} className="pl-4 basis-full md:basis-1/2 lg:basis-2/5">
+                <CarouselItem key={item.id || index} className="pl-4 md:basis-1/2 lg:basis-1/3">
                   <div className="p-1 h-full">
-                    <Card className="border-0 h-full overflow-hidden">
-                      <CardContent className="relative flex h-full items-end justify-center p-0">
+                    <Card className="border-0 shadow-none bg-transparent overflow-hidden">
+                      <CardContent className="relative flex aspect-video items-end justify-center p-0">
                         {item.mediaType === 'video' ? (
                           <video
                             src={item.src}
@@ -38,19 +38,19 @@ export default async function Home() {
                             autoPlay
                             muted
                             playsInline
-                            className="absolute top-0 left-0 w-full h-full object-cover"
+                            className="absolute top-0 left-0 w-full h-full object-cover rounded-xl"
                           />
                         ) : (
                           <Image
                             src={item.src}
                             alt={item.alt}
                             fill
-                            className="object-cover"
-                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
+                            className="object-cover rounded-xl"
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                             priority={index === 0} // Prioritize loading the first image
                           />
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent rounded-xl" />
                         <div className="relative p-6 text-white text-center z-10">
                           <h3 className="text-2xl font-bold font-headline">{item.title}</h3>
                           <p className="text-lg">{item.description}</p>
