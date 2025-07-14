@@ -34,8 +34,6 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "./ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-import { remarkCategoriesMap } from "@/lib/data";
-
 
 const materialSchema = z.object({
   quantity: z.coerce.number().min(0, "Quantity must be positive."),
@@ -46,8 +44,6 @@ const materialSchema = z.object({
 });
 
 const progressFormSchema = z.object({
-  remarkCategory: z.enum(['Planning / Prep', 'Operational']),
-  remarkSubCategory: z.string().min(1, "Status is required."),
   dredgingHours: z.string().regex(/^(?:[0-9]\d{0,2}):[0-5]\d$/, "Invalid time format (H:MM or HH:MM or HHH:MM).").optional(),
   hourMeterReading: z.coerce.number().min(0, "Hour meter reading must be a positive number.").optional(),
   cutDepth: z.coerce.number().min(0, "Depth must be a positive number.").optional(),
@@ -77,13 +73,9 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
-  const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
-  
   const form = useForm<ProgressFormValues>({
     resolver: zodResolver(progressFormSchema),
     defaultValues: {
-      remarkCategory: latestUpdate?.remarkCategory || 'Operational',
-      remarkSubCategory: latestUpdate?.remarkSubCategory || 'Ongoing Operation',
       dredgingHours: "00:00",
       hourMeterReading: 0,
       cutDepth: 0,
@@ -107,9 +99,6 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
     name: "materials",
   });
 
-  const selectedCategory = form.watch('remarkCategory');
-  const subCategoryOptions = remarkCategoriesMap[selectedCategory] || [];
-
   function onSubmit(data: any) {
     startTransition(async () => {
       const result = await submitProgressUpdate({
@@ -127,26 +116,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
           title: "Progress Submitted",
           description: `Successfully logged progress for ${project.name}.`,
         });
-        form.reset({
-           ...form.getValues(),
-           activitiesPerformed: '',
-           dredgingHours: "00:00",
-           hourMeterReading: 0,
-           cutDepth: 0,
-           cutAdvance: 0,
-           cutWidth: 0,
-           volumeDredged: 0,
-           fuelConsumedDredge: 0,
-           fuelConsumedSupport: 0,
-           fuelIssuanceNo: "",
-           fuelIssuanceLitres: 0,
-           fuelBalanceInStock: 0,
-           fuelTotalStock: 0,
-           fuelCost: 0,
-           materials: [],
-           remarkCategory: data.remarkCategory,
-           remarkSubCategory: data.remarkSubCategory,
-        });
+        form.reset();
       } else {
         toast({
           title: "Submission Failed",
@@ -160,30 +130,34 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">Daily Progress Update</CardTitle>
+        <CardTitle className="font-headline text-2xl">Daily Operational Log</CardTitle>
         <CardDescription>
-          Log the latest progress for "{project.name}".
+          Log operational activities for "{project.name}". Status changes are now handled in the Project Details card.
         </CardDescription>
       </CardHeader>
       <fieldset disabled={!isOperational || isPending} className="group">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            <CardContent className="space-y-6 group-disabled:opacity-50">
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {isOperational ? (
+              <>
+              <CardContent className="space-y-6">
                 <FormField
                   control={form.control}
-                  name="remarkCategory"
+                  name="activitiesPerformed"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Status Category</FormLabel>
+                      <FormLabel>Activities Performed</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select an activity..." />
+                          </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {Object.keys(remarkCategoriesMap).map((cat) => (
-                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                          {activityOptions.map((activity) => (
+                            <SelectItem key={activity} value={activity}>
+                              {activity}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -191,345 +165,295 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="remarkSubCategory"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Detailed Status</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {subCategoryOptions.map((subCat) => (
-                            <SelectItem key={subCat} value={subCat}>{subCat}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
 
-              {selectedCategory === 'Operational' && (
-                <>
+                <Separator />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <FormField
                     control={form.control}
-                    name="activitiesPerformed"
+                    name="dredgingHours"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Activities Performed</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select an activity..." />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {activityOptions.map((activity) => (
-                              <SelectItem key={activity} value={activity}>
-                                {activity}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <FormLabel>Dredging Hours</FormLabel>
+                        <FormControl>
+                          <Input placeholder="HH:MM" {...field} />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+                  <FormField
+                    control={form.control}
+                    name="hourMeterReading"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Hour Meter Reading</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" placeholder="e.g., 1522.20" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="volumeDredged"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Volume Dredged (m³)</FormLabel>
+                        <FormControl>
+                          <Input type="number" placeholder="e.g., 500" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="fuelCost"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Fuel Cost</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" placeholder="e.g., 30000" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                  <Separator />
+                <Separator />
+                <h3 className="text-lg font-medium">Cut Dimensions</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="cutDepth"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Depth</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="cutAdvance"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Advance</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="cutWidth"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Width</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="dredgingHours"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Dredging Hours</FormLabel>
-                          <FormControl>
-                            <Input placeholder="HH:MM" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="hourMeterReading"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Hour Meter Reading</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" placeholder="e.g., 1522.20" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="volumeDredged"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Volume Dredged (m³)</FormLabel>
-                          <FormControl>
-                            <Input type="number" placeholder="e.g., 500" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="fuelCost"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Fuel Cost</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" placeholder="e.g., 30000" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                <Separator />
+                <h3 className="text-lg font-medium">Fuel Consumption (L)</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="fuelConsumedDredge"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Dredge</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="fuelConsumedSupport"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Support</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                
+                <Separator />
+                <h3 className="text-lg font-medium">Fuel Delivery and Issuance Log</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="fuelIssuanceNo"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Issuance No.</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="fuelIssuanceLitres"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Issuance (L)</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="fuelBalanceInStock"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Balance in Stock (L)</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="fuelTotalStock"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Total Stock (L)</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                  <Separator />
-                  <h3 className="text-lg font-medium">Cut Dimensions</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="cutDepth"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Depth</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="cutAdvance"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Advance</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="cutWidth"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Width</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <Separator />
-                  <h3 className="text-lg font-medium">Fuel Consumption (L)</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="fuelConsumedDredge"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Dredge</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="fuelConsumedSupport"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Support</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  
-                  <Separator />
-                  <h3 className="text-lg font-medium">Fuel Delivery and Issuance Log</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="fuelIssuanceNo"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Issuance No.</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="fuelIssuanceLitres"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Issuance (L)</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="fuelBalanceInStock"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Balance in Stock (L)</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="fuelTotalStock"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Total Stock (L)</FormLabel>
-                          <FormControl>
-                            <Input type="number" step="0.01" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <Separator />
-                  
-                  <div>
-                    <h3 className="text-lg font-medium mb-4">Other Materials Supplied (Optional)</h3>
-                    <div className="space-y-4">
-                      {fields.map((field, index) => (
-                        <div key={field.id} className="grid grid-cols-12 gap-2 p-3 border rounded-lg">
-                          <FormField
-                            control={form.control}
-                            name={`materials.${index}.dateDelivered`}
-                            render={({ field }) => (
-                              <FormItem className="col-span-12 sm:col-span-3">
-                                <Popover>
-                                  <PopoverTrigger asChild>
-                                    <FormControl>
-                                      <Button
-                                        variant={"outline"}
-                                        className={cn(
-                                          "w-full pl-3 text-left font-normal",
-                                          !field.value && "text-muted-foreground"
-                                        )}
-                                      >
-                                        {field.value ? (
-                                          format(field.value, "PPP")
-                                        ) : (
-                                          <span>Pick a date</span>
-                                        )}
-                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                      </Button>
-                                    </FormControl>
-                                  </PopoverTrigger>
-                                  <PopoverContent className="w-auto p-0" align="start">
-                                    <Calendar
-                                      mode="single"
-                                      selected={field.value}
-                                      onSelect={field.onChange}
-                                      initialFocus
-                                    />
-                                  </PopoverContent>
-                                </Popover>
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`materials.${index}.quantity`}
-                            render={({ field }) => <FormItem className="col-span-3 sm:col-span-1"><Input {...field} placeholder="Qty" type="number" step="0.01" /></FormItem>}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`materials.${index}.unit`}
-                            render={({ field }) => <FormItem className="col-span-3 sm:col-span-2"><Input {...field} placeholder="Unit" /></FormItem>}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`materials.${index}.description`}
-                            render={({ field }) => <FormItem className="col-span-6 sm:col-span-3"><Input {...field} placeholder="Item Description" /></FormItem>}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`materials.${index}.cost`}
-                            render={({ field }) => <FormItem className="col-span-4 sm:col-span-2"><Input {...field} placeholder="Cost" type="number" step="0.01" /></FormItem>}
-                          />
-                          <div className="col-span-2 sm:col-span-1 flex items-center">
-                              <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
-                                  <Trash2 className="h-4 w-4" />
-                              </Button>
-                          </div>
+                <Separator />
+                
+                <div>
+                  <h3 className="text-lg font-medium mb-4">Other Materials Supplied (Optional)</h3>
+                  <div className="space-y-4">
+                    {fields.map((field, index) => (
+                      <div key={field.id} className="grid grid-cols-12 gap-2 p-3 border rounded-lg">
+                        <FormField
+                          control={form.control}
+                          name={`materials.${index}.dateDelivered`}
+                          render={({ field }) => (
+                            <FormItem className="col-span-12 sm:col-span-3">
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <FormControl>
+                                    <Button
+                                      variant={"outline"}
+                                      className={cn(
+                                        "w-full pl-3 text-left font-normal",
+                                        !field.value && "text-muted-foreground"
+                                      )}
+                                    >
+                                      {field.value ? (
+                                        format(field.value, "PPP")
+                                      ) : (
+                                        <span>Pick a date</span>
+                                      )}
+                                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                    </Button>
+                                  </FormControl>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                  <Calendar
+                                    mode="single"
+                                    selected={field.value}
+                                    onSelect={field.onChange}
+                                    initialFocus
+                                  />
+                                </PopoverContent>
+                              </Popover>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`materials.${index}.quantity`}
+                          render={({ field }) => <FormItem className="col-span-3 sm:col-span-1"><Input {...field} placeholder="Qty" type="number" step="0.01" /></FormItem>}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`materials.${index}.unit`}
+                          render={({ field }) => <FormItem className="col-span-3 sm:col-span-2"><Input {...field} placeholder="Unit" /></FormItem>}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`materials.${index}.description`}
+                          render={({ field }) => <FormItem className="col-span-6 sm:col-span-3"><Input {...field} placeholder="Item Description" /></FormItem>}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`materials.${index}.cost`}
+                          render={({ field }) => <FormItem className="col-span-4 sm:col-span-2"><Input {...field} placeholder="Cost" type="number" step="0.01" /></FormItem>}
+                        />
+                        <div className="col-span-2 sm:col-span-1 flex items-center">
+                            <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
                         </div>
-                      ))}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => append({ quantity: 0, unit: '', description: '', cost: 0, dateDelivered: new Date() })}
-                      >
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Add Material
-                      </Button>
-                    </div>
+                      </div>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => append({ quantity: 0, unit: '', description: '', cost: 0, dateDelivered: new Date() })}
+                    >
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      Add Material
+                    </Button>
                   </div>
-                </>
-              )}
-
-
-            </CardContent>
-            <CardFooter className="flex flex-col items-stretch gap-4">
-                {!isOperational && (
-                    <div className="text-center p-4 bg-yellow-100 dark:bg-yellow-900/50 border border-yellow-300 dark:border-yellow-700 rounded-md text-sm text-yellow-800 dark:text-yellow-200">
-                        Daily progress can only be updated when the project status is "Ongoing Operation".
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button type="submit" disabled={isPending} className="ml-auto">
+                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Submit Operational Log
+                </Button>
+              </CardFooter>
+              </>
+            ) : (
+                <CardContent>
+                     <div className="text-center p-4 bg-yellow-100 dark:bg-yellow-900/50 border border-yellow-300 dark:border-yellow-700 rounded-md text-sm text-yellow-800 dark:text-yellow-200">
+                        Daily operational logs can only be added when the project is in an "Operational" phase. You can change the status in the Project Details card.
                     </div>
-                 )}
-              <Button type="submit" disabled={!isOperational || isPending} className="ml-auto">
-                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Submit Progress
-              </Button>
-            </CardFooter>
+                </CardContent>
+            )}
           </form>
         </Form>
       </fieldset>
     </Card>
   );
 }
-

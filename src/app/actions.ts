@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory } from "@/lib/types";
 import { z } from "zod";
 
 const CAROUSEL_COLLECTION = "carousel-items";
@@ -563,10 +563,76 @@ export async function markNotificationsAsRead(userId: string) {
 
 // --- Progress Update Actions (Facilitator) ---
 
+export async function updateProjectStatus(data: {
+    projectId: string;
+    authorId: string;
+    remarkCategory: RemarkCategory;
+    remarkSubCategory: RemarkSubCategory;
+}) {
+    try {
+        const { projectId, authorId, remarkCategory, remarkSubCategory } = data;
+        const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
+        
+        const projectDoc = await getDoc(projectRef);
+        if (!projectDoc.exists()) {
+          throw new Error("Project not found.");
+        }
+        
+        const project = projectDoc.data() as Project;
+        const progressUpdates = project.progressUpdates || [];
+        
+        const statusUpdate: Omit<ProgressUpdate, 'id'> = {
+            authorId,
+            date: new Date().toISOString(),
+            remarkCategory,
+            remarkSubCategory,
+            activitiesPerformed: `Status changed to: ${remarkSubCategory}`,
+            // Set all other fields to 0/default for a pure status update
+            dredgingHours: '00:00',
+            hourMeterReading: 0,
+            cutDepth: 0,
+            cutAdvance: 0,
+            cutWidth: 0,
+            volume: 0,
+            volumeDredged: 0,
+            fuelConsumedDredge: 0,
+            fuelConsumedSupport: 0,
+            fuelIssuanceNo: '',
+            fuelIssuanceLitres: 0,
+            fuelBalanceInStock: 0,
+            fuelTotalStock: 0,
+            fuelCost: 0,
+            notes: `Status changed to: ${remarkSubCategory}`,
+            coordinates: 'N/A'
+        };
+
+        await updateDoc(projectRef, {
+            progressUpdates: [...progressUpdates, { ...statusUpdate, id: doc(collection(db, 'dummy')).id }]
+        });
+
+        revalidatePath(`/dashboard/projects/${projectId}`);
+        revalidatePath(`/facilitator-dashboard/projects/${projectId}`);
+
+        return { success: true, message: 'Project status updated successfully.' };
+
+    } catch(error) {
+        console.error("Error updating project status:", error);
+        return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
+    }
+}
+
 export async function submitProgressUpdate(data: Partial<ProgressUpdate> & { projectId: string; authorId: string }) {
   try {
     const { projectId, ...updateData } = data;
     const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
+
+    const projectDoc = await getDoc(projectRef);
+    if (!projectDoc.exists()) {
+      throw new Error("Project not found.");
+    }
+    const project = projectDoc.data() as Project;
+    const progressUpdates = project.progressUpdates || [];
+    const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
 
     const newUpdate: Omit<ProgressUpdate, 'id'> = {
       ...({
@@ -584,8 +650,8 @@ export async function submitProgressUpdate(data: Partial<ProgressUpdate> & { pro
         fuelTotalStock: 0,
         fuelCost: 0,
         activitiesPerformed: 'Dredging Operation',
-        remarkCategory: 'Operational',
-        remarkSubCategory: 'Ongoing Operation',
+        remarkCategory: latestUpdate?.remarkCategory || 'Operational',
+        remarkSubCategory: latestUpdate?.remarkSubCategory || 'Ongoing Operation',
         notes: '',
         coordinates: 'N/A',
       }),
@@ -600,13 +666,6 @@ export async function submitProgressUpdate(data: Partial<ProgressUpdate> & { pro
       })) || []
     };
 
-    const projectDoc = await getDoc(projectRef);
-    if (!projectDoc.exists()) {
-      throw new Error("Project not found.");
-    }
-    const project = projectDoc.data() as Project;
-    const progressUpdates = project.progressUpdates || [];
-    
     await updateDoc(projectRef, {
       progressUpdates: [...progressUpdates, newUpdate],
     });
