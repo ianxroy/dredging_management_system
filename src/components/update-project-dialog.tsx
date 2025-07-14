@@ -42,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Badge } from './ui/badge';
 
 const updateProjectSchema = z.object({
   dredgingProjectId: z.string().min(1, "Dredging Project ID is required."),
@@ -362,5 +363,3 @@ export function UpdateProjectDialog({ project, children }: UpdateProjectDialogPr
     </Dialog>
   );
 }
-
-    
