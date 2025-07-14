@@ -148,8 +148,10 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             const tables = [
                 {
                     placeholder: '{{DailyUpdatesStart}}',
-                    data: project.progressUpdates.map(update => ([
-                        format(new Date(update.date), 'MM/dd/yy'), update.dredgingHours || 0, update.hourMeterReading || 0,
+                    data: project.progressUpdates
+                        .filter(update => update.remarkCategory === 'Operational')
+                        .map(update => ([
+                        format(new Date(update.date), 'd'), update.dredgingHours || 0, update.hourMeterReading || 0,
                         update.cutDepth || 0, update.cutAdvance || 0, update.cutWidth || 0, update.volumeDredged || 0,
                         update.fuelConsumedDredge || 0, update.fuelConsumedSupport || 0, update.fuelIssuanceNo || '',
                         update.fuelIssuanceLitres || 0, update.fuelBalanceInStock || 0, update.fuelTotalStock || 0,
