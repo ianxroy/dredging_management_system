@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -52,19 +51,74 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       }
   };
 
-  const findPlaceholderRow = (ws: XLSX.WorkSheet, placeholder: string): { r: number, c: number } | null => {
+  const findPlaceholderPosition = (ws: XLSX.WorkSheet, placeholder: string): { r: number, c: number } | null => {
       const range = XLSX.utils.decode_range(ws['!ref'] as string);
       for (let R = range.s.r; R <= range.e.r; ++R) {
           for (let C = range.s.c; C <= range.e.c; ++C) {
-              const cellAddress = XLSX.utils.encode_cell({c: C, r: R});
+              const cellAddress = XLSX.utils.encode_cell({r: R, c: C});
               const cell = ws[cellAddress];
               if (cell && cell.v && typeof cell.v === 'string' && cell.v.trim() === placeholder) {
-                  cell.v = ''; // Clear the placeholder cell
                   return {r: R, c: C};
               }
           }
       }
       return null;
+  };
+  
+  const insertRowsAndData = (ws: XLSX.WorkSheet, startPos: {r: number, c: number}, data: any[][]) => {
+    if (data.length === 0) {
+        // If no data, just clear the placeholder cell
+        const placeholderAddr = XLSX.utils.encode_cell(startPos);
+        if (ws[placeholderAddr]) ws[placeholderAddr].v = '';
+        return;
+    }
+
+    const startRow = startPos.r;
+    const numRowsToInsert = data.length;
+    const range = XLSX.utils.decode_range(ws['!ref'] as string);
+    const endRow = range.e.r;
+
+    // Shift existing rows down
+    for (let R = endRow; R >= startRow; --R) {
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+            const fromAddr = XLSX.utils.encode_cell({r: R, c: C});
+            const toAddr = XLSX.utils.encode_cell({r: R + numRowsToInsert - 1, c: C});
+            if (ws[fromAddr]) {
+                ws[toAddr] = ws[fromAddr];
+                delete ws[fromAddr];
+            }
+        }
+    }
+
+    // Update sheet range
+    ws['!ref'] = XLSX.utils.encode_range({
+        s: range.s,
+        e: { r: endRow + numRowsToInsert - 1, c: range.e.c }
+    });
+
+    // Get the style from the original placeholder row to replicate for new rows
+    const templateRowStyles: (XLSX.CellStyle | undefined)[] = [];
+    for(let C = range.s.c; C <= range.e.c; ++C) {
+        const cellAddr = XLSX.utils.encode_cell({ r: startRow + numRowsToInsert - 1, c: C});
+        templateRowStyles.push(ws[cellAddr]?.s);
+    }
+    
+    // Clear the placeholder cell from its new position
+    const placeholderNewAddr = XLSX.utils.encode_cell({r: startRow + numRowsToInsert - 1, c: startPos.c});
+    if(ws[placeholderNewAddr]) ws[placeholderNewAddr].v = '';
+
+    // Insert data into new rows
+    data.forEach((rowData, rowIndex) => {
+        const currentRow = startRow + rowIndex;
+        rowData.forEach((cellValue, colIndex) => {
+            const cellAddr = XLSX.utils.encode_cell({ r: currentRow, c: startPos.c + colIndex });
+            ws[cellAddr] = {
+                v: cellValue,
+                t: typeof cellValue === 'number' ? 'n' : 's',
+                s: templateRowStyles[startPos.c + colIndex]
+            };
+        });
+    });
   };
 
   const handleExport = () => {
@@ -85,6 +139,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             : `${format(new Date(project.startDate), 'MM/dd/yyyy')} - Present`;
         
         const finalHourmeterReading = Math.max(0, ...project.progressUpdates.map(u => u.hourMeterReading || 0));
+        const totalHoursOperated = completionData?.totalHoursOperated ?? 'N/A';
 
         const projectData: Record<string, any> = {
             'ProjectName': project.name,
@@ -94,9 +149,9 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             'Region': 'V',
             'PeriodCovered': periodCovered,
             'DredgeDpcn': project.equipment?.[0] || 'N/A',
-            'EquipmentType': 'N/A',
+            'EquipmentType': 'N/A', 
             'FinalHourmeterReading': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
-            'TotalHoursOperated': completionData?.totalHoursOperated ?? 'N/A',
+            'TotalHoursOperated': totalHoursOperated,
             'ProjectDurationDays': project.durationDays,
             'NumberOfDaysOperated': daysOperated,
             'EccCncNumber': project.eccCncNumber,
@@ -104,8 +159,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             'TotalVolumeDredged': totalVolumeDredged.toLocaleString(),
             'DateStarted': format(new Date(project.startDate), 'MM/dd/yyyy'),
             'FundingSource': project.fundingSource,
-            'ProjectCost': `₱${project.projectCost.toLocaleString()}`,
-            'SupportEquipment': project.equipment.slice(1).join(', '),
+            'ProjectCost': project.projectCost > 0 ? `₱${project.projectCost.toLocaleString()}` : 'N/A',
+            'SupportEquipment': project.equipment.slice(1).join(', ') || 'N/A',
             'ProjectEngineer': project.projectEngineer,
             'DredgeMaster': project.dredgeMaster,
         };
@@ -115,7 +170,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             
             replacePlaceholdersInSheet(ws, projectData);
             
-            const dailyLogStartPos = findPlaceholderRow(ws, '{{DailyUpdatesStart}}');
+            const dailyLogStartPos = findPlaceholderPosition(ws, '{{DailyUpdatesStart}}');
             if (dailyLogStartPos) {
                 const dailyLogData = project.progressUpdates.map(update => ([
                     format(new Date(update.date), 'd'),
@@ -134,19 +189,19 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     update.fuelCost,
                     update.activitiesPerformed,
                 ]));
-                XLSX.utils.sheet_add_aoa(ws, dailyLogData, { origin: dailyLogStartPos, skipHeader: true });
+                insertRowsAndData(ws, dailyLogStartPos, dailyLogData);
             }
 
-            const crewStartPos = findPlaceholderRow(ws, '{{CrewListStart}}');
+            const crewStartPos = findPlaceholderPosition(ws, '{{CrewListStart}}');
             if (crewStartPos) {
                 const crewData = (project.crew || []).map(member => [
                     member.name,
                     member.position,
                 ]);
-                 XLSX.utils.sheet_add_aoa(ws, crewData, { origin: crewStartPos, skipHeader: true });
+                insertRowsAndData(ws, crewStartPos, crewData);
             }
             
-            const materialsStartPos = findPlaceholderRow(ws, '{{MaterialsListStart}}');
+            const materialsStartPos = findPlaceholderPosition(ws, '{{MaterialsListStart}}');
             if (materialsStartPos) {
                  const allMaterials = project.progressUpdates.flatMap(u => u.materials || []);
                  const materialData = allMaterials.map(mat => [
@@ -156,7 +211,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     mat.cost,
                     format(new Date(mat.dateDelivered), 'MM/dd/yyyy'),
                  ]);
-                 XLSX.utils.sheet_add_aoa(ws, materialData, { origin: materialsStartPos, skipHeader: true });
+                 insertRowsAndData(ws, materialsStartPos, materialData);
             }
         });
 
@@ -184,3 +239,5 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     </Button>
   );
 }
+
+    
