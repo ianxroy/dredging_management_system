@@ -6,6 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { ProjectRequestForm } from "./_components/request-form";
 
 export default function LGUDashboardPage() {
   return (
@@ -17,17 +18,8 @@ export default function LGUDashboardPage() {
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Overview</CardTitle>
-          <CardDescription>
-            High-level view of projects within your jurisdiction.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-            <p>LGU-specific dashboard content will be displayed here.</p>
-        </CardContent>
-      </Card>
+      <ProjectRequestForm />
+      
     </div>
   );
 }

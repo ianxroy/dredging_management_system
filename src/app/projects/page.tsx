@@ -2,6 +2,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { ProjectCard } from "@/components/project-card";
 import { projects } from "@/lib/data";
+import { FolderSearch } from "lucide-react";
 
 export default function PublicProjectsPage() {
   return (
@@ -18,11 +19,19 @@ export default function PublicProjectsPage() {
                 An overview of ongoing and completed dredging projects in DPWH Region V.
               </p>
             </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {projects.map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
-            </div>
+            {projects.length > 0 ? (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {projects.map((project) => (
+                  <ProjectCard key={project.id} project={project} />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center text-muted-foreground py-16 flex flex-col items-center gap-4">
+                <FolderSearch className="w-16 h-16" />
+                <h3 className="text-xl font-semibold">No Projects Found</h3>
+                <p>There are currently no public projects to display. Please check back later.</p>
+              </div>
+            )}
           </div>
         </section>
       </main>

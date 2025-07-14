@@ -1,9 +1,9 @@
 import { StatCard } from '@/components/stat-card';
 import { projects, users as mockUsers } from '@/lib/data';
-import { Activity, CheckCircle, Package, Users, FileText, Wrench } from 'lucide-react';
+import { Activity, CheckCircle, Package, Users, FileText, Wrench, PlusCircle } from 'lucide-react';
 import { ProjectsTable } from '@/components/projects-table';
 import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function DashboardPage() {
   const totalProjects = projects.length;
@@ -31,7 +31,7 @@ export default function DashboardPage() {
         />
         <StatCard 
           title="Documents"
-          value={"156"}
+          value={"0"}
           Icon={FileText}
         />
       </div>
@@ -47,9 +47,11 @@ export default function DashboardPage() {
             </Button>
           </div>
         
-        <div className="w-full">
-          <ProjectsTable projects={projects} users={mockUsers} />
-        </div>
+        <Card>
+          <CardContent className="p-0">
+             <ProjectsTable projects={projects} users={mockUsers} />
+          </CardContent>
+        </Card>
       </div>
     </>
   );

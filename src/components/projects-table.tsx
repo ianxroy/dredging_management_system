@@ -9,7 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, FileText, Eye } from "lucide-react"
+import { MoreHorizontal, FileText, Eye, FolderSearch } from "lucide-react"
 import type { Project, User } from "@/lib/types"
 import Link from "next/link"
 
@@ -55,39 +55,50 @@ export function ProjectsTable({ projects, users }: ProjectsTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {projects.map((project) => {
-            const latestUpdate = project.progressUpdates[project.progressUpdates.length - 1];
-            return (
-              <TableRow key={project.id}>
-                <TableCell className="font-medium">{project.name}</TableCell>
-                <TableCell className="text-muted-foreground">{project.location}</TableCell>
-                <TableCell>{userMap.get(project.facilitatorId) || 'Unassigned'}</TableCell>
-                <TableCell>
-                  <Badge variant={getStatusVariant(latestUpdate?.remarkSubCategory)}>
-                    {latestUpdate?.remarkSubCategory || 'N/A'}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">{project.targetVolume.toLocaleString()}</TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button aria-haspopup="true" size="icon" variant="ghost">
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Toggle menu</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuItem asChild>
-                        <Link href={`/dashboard/projects/${project.id}`}><Eye className="mr-2 h-4 w-4" />View/Update</Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem><FileText className="mr-2 h-4 w-4" />View Documents</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            )
-          })}
+          {projects.length > 0 ? (
+            projects.map((project) => {
+              const latestUpdate = project.progressUpdates[project.progressUpdates.length - 1];
+              return (
+                <TableRow key={project.id}>
+                  <TableCell className="font-medium">{project.name}</TableCell>
+                  <TableCell className="text-muted-foreground">{project.location}</TableCell>
+                  <TableCell>{userMap.get(project.facilitatorId) || 'Unassigned'}</TableCell>
+                  <TableCell>
+                    <Badge variant={getStatusVariant(latestUpdate?.remarkSubCategory)}>
+                      {latestUpdate?.remarkSubCategory || 'N/A'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">{project.targetVolume.toLocaleString()}</TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button aria-haspopup="true" size="icon" variant="ghost">
+                          <MoreHorizontal className="h-4 w-4" />
+                          <span className="sr-only">Toggle menu</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/dashboard/projects/${project.id}`}><Eye className="mr-2 h-4 w-4" />View/Update</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem><FileText className="mr-2 h-4 w-4" />View Documents</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              )
+            })
+          ) : (
+            <TableRow>
+              <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                <div className="flex justify-center items-center gap-2">
+                  <FolderSearch className="h-5 w-5" />
+                  No projects found.
+                </div>
+              </TableCell>
+            </TableRow>
+          )}
         </TableBody>
       </Table>
     </div>
