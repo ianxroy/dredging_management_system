@@ -40,7 +40,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         slidesPerView={'auto'}
         loop={false}
         autoplay={{
-          delay: 10000,
+          delay: 5000,
           disableOnInteraction: false,
         }}
         speed={1000}
