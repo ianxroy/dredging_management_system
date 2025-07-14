@@ -22,20 +22,11 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import type { Project, RemarkCategory, Material } from "@/lib/types";
-import { remarkCategoriesMap } from "@/lib/data";
-import { suggestRemark } from "@/ai/flows/suggest-remark";
+import type { Project, Material } from "@/lib/types";
 import { submitProgressUpdate } from "@/app/actions";
-import { Sparkles, Loader2, PlusCircle, Trash2 } from "lucide-react";
+import { Loader2, PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "./ui/separator";
 
 const materialSchema = z.object({
@@ -46,11 +37,20 @@ const materialSchema = z.object({
 });
 
 const progressFormSchema = z.object({
-  volume: z.coerce.number().min(0, "Volume must be a positive number."),
-  notes: z.string().min(10, "Please provide detailed progress notes."),
-  coordinates: z.string().regex(/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/, "Invalid coordinates format (e.g., 13.6215, 123.1843)."),
-  remarkCategory: z.enum(["Planning / Prep", "Operational"]),
-  remarkSubCategory: z.string().min(1, "Please select a sub-category."),
+  dredgingHours: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Invalid time format (HH:MM)."),
+  hourMeterReading: z.coerce.number().min(0, "Hour meter reading must be a positive number."),
+  cutDepth: z.coerce.number().min(0, "Depth must be a positive number."),
+  cutAdvance: z.coerce.number().min(0, "Advance must be a positive number."),
+  cutWidth: z.coerce.number().min(0, "Width must be a positive number."),
+  volumeDredged: z.coerce.number().min(0, "Volume must be a positive number."),
+  fuelConsumedDredge: z.coerce.number().min(0, "Fuel consumed must be a positive number."),
+  fuelConsumedSupport: z.coerce.number().min(0, "Fuel consumed must be a positive number."),
+  fuelIssuanceNo: z.string().min(1, "Issuance No. is required."),
+  fuelIssuanceLitres: z.coerce.number().min(0, "Issuance must be a positive number."),
+  fuelBalanceInStock: z.coerce.number().min(0, "Balance must be a positive number."),
+  fuelTotalStock: z.coerce.number().min(0, "Total stock must be a positive number."),
+  fuelCost: z.coerce.number().min(0, "Fuel cost must be a positive number."),
+  activitiesPerformed: z.string().min(10, "Please provide detailed activity notes."),
   materials: z.array(materialSchema).optional(),
 });
 
@@ -64,58 +64,32 @@ interface ProjectProgressFormProps {
 export function ProjectProgressForm({ project, authorId }: ProjectProgressFormProps) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
-  const [isSuggesting, setIsSuggesting] = useState(false);
 
   const form = useForm<ProgressFormValues>({
     resolver: zodResolver(progressFormSchema),
     defaultValues: {
-      volume: 0,
-      notes: "",
-      coordinates: "",
-      remarkCategory: "Operational",
-      remarkSubCategory: "",
+      dredgingHours: "00:00",
+      hourMeterReading: 0,
+      cutDepth: 0,
+      cutAdvance: 0,
+      cutWidth: 0,
+      volumeDredged: 0,
+      fuelConsumedDredge: 0,
+      fuelConsumedSupport: 0,
+      fuelIssuanceNo: "",
+      fuelIssuanceLitres: 0,
+      fuelBalanceInStock: 0,
+      fuelTotalStock: 0,
+      fuelCost: 0,
+      activitiesPerformed: "",
       materials: [],
     },
   });
   
-  const selectedCategory = form.watch("remarkCategory");
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "materials",
   });
-
-  const handleSuggestRemark = () => {
-    const dailyProgressNotes = form.getValues("notes");
-    if (!dailyProgressNotes || dailyProgressNotes.length < 10) {
-      toast({
-        title: "Cannot Suggest Remark",
-        description: "Please enter more detailed progress notes (at least 10 characters).",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsSuggesting(true);
-    startTransition(async () => {
-      try {
-        const result = await suggestRemark({ dailyProgressNotes });
-        form.setValue("remarkCategory", result.category, { shouldValidate: true });
-        form.setValue("remarkSubCategory", result.subCategory, { shouldValidate: true });
-        toast({
-          title: "Suggestion Applied!",
-          description: `Category set to "${result.category}" and sub-category to "${result.subCategory}".`,
-        });
-      } catch (error) {
-        toast({
-          title: "AI Suggestion Failed",
-          description: "Could not get a suggestion. Please select manually.",
-          variant: "destructive",
-        });
-      } finally {
-        setIsSuggesting(false);
-      }
-    });
-  };
 
   function onSubmit(data: ProgressFormValues) {
     startTransition(async () => {
@@ -123,7 +97,6 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
         projectId: project.id,
         authorId,
         ...data,
-        materials: data.materials || [],
       });
 
       if (result.success) {
@@ -153,13 +126,40 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="space-y-6">
-            <div className="grid md:grid-cols-2 gap-4">
-              <FormField
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+               <FormField
                 control={form.control}
-                name="volume"
+                name="dredgingHours"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Volume Dredged Today (m³)</FormLabel>
+                    <FormLabel>Dredging Hours</FormLabel>
+                    <FormControl>
+                      <Input placeholder="HH:MM" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="hourMeterReading"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Hour Meter Reading</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="e.g., 1522.20" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="volumeDredged"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Volume Dredged (m³)</FormLabel>
                     <FormControl>
                       <Input type="number" placeholder="e.g., 500" {...field} />
                     </FormControl>
@@ -167,14 +167,14 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   </FormItem>
                 )}
               />
-              <FormField
+               <FormField
                 control={form.control}
-                name="coordinates"
+                name="fuelCost"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Coordinates (Lat, Long)</FormLabel>
+                    <FormLabel>Fuel Cost</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., 13.6215, 123.1843" {...field} />
+                      <Input type="number" placeholder="e.g., 30000" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -182,28 +182,146 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
               />
             </div>
 
+            <Separator />
+            <h3 className="text-lg font-medium">Cut Dimensions</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+               <FormField
+                control={form.control}
+                name="cutDepth"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Depth</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="cutAdvance"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Advance</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="cutWidth"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Width</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <Separator />
+            <h3 className="text-lg font-medium">Fuel Consumption (L)</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="fuelConsumedDredge"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Dredge</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="fuelConsumedSupport"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Support</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <Separator />
+            <h3 className="text-lg font-medium">Fuel Delivery and Issuance Log</h3>
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <FormField
+                control={form.control}
+                name="fuelIssuanceNo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Issuance No.</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="fuelIssuanceLitres"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Issuance (L)</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="fuelBalanceInStock"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Balance in Stock (L)</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="fuelTotalStock"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Total Stock (L)</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <Separator />
+
             <FormField
               control={form.control}
-              name="notes"
+              name="activitiesPerformed"
               render={({ field }) => (
                 <FormItem>
-                  <div className="flex justify-between items-center">
-                    <FormLabel>Daily Progress Notes</FormLabel>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleSuggestRemark}
-                      disabled={isSuggesting || isPending}
-                    >
-                      {isSuggesting ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <Sparkles className="mr-2 h-4 w-4" />
-                      )}
-                      AI Suggest Remark
-                    </Button>
-                  </div>
+                  <FormLabel>Activities Performed</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Describe today's activities, challenges, and observations..."
@@ -215,57 +333,6 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                 </FormItem>
               )}
             />
-
-            <div className="grid md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="remarkCategory"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Remark Category</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a category" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {Object.keys(remarkCategoriesMap).map((cat) => (
-                          <SelectItem key={cat} value={cat}>
-                            {cat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="remarkSubCategory"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Remark Sub-category</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a sub-category" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {remarkCategoriesMap[selectedCategory as RemarkCategory]?.map((subCat) => (
-                          <SelectItem key={subCat} value={subCat}>
-                            {subCat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
 
             <Separator />
             
@@ -313,8 +380,8 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
 
           </CardContent>
           <CardFooter>
-            <Button type="submit" disabled={isPending || isSuggesting} className="ml-auto">
-              {(isPending || isSuggesting) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="submit" disabled={isPending} className="ml-auto">
+              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Submit Progress
             </Button>
           </CardFooter>

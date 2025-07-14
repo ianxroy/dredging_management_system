@@ -38,13 +38,32 @@ export type Material = {
 
 export type ProgressUpdate = {
   id: string;
-  date: string;
-  volume: number;
+  authorId: string;
+  date: string; // ISO string for the day of the update
+  
+  // New detailed fields
+  dredgingHours: string; // Format hh:mm
+  hourMeterReading: number;
+  cutDepth: number;
+  cutAdvance: number;
+  cutWidth: number;
+  volumeDredged: number; // Replaces 'volume'
+  fuelConsumedDredge: number;
+  fuelConsumedSupport: number;
+  fuelIssuanceNo: string;
+  fuelIssuanceLitres: number;
+  fuelBalanceInStock: number;
+  fuelTotalStock: number;
+  fuelCost: number;
+  activitiesPerformed: string; // Replaces 'notes'
+
+  // Legacy fields for compatibility - will be phased out or repurposed
+  volume: number; // Will be same as volumeDredged for now
   remarkCategory: RemarkCategory;
   remarkSubCategory: RemarkSubCategory;
-  notes: string;
-  coordinates: string;
-  authorId: string;
+  notes: string; // Will be same as activitiesPerformed for now
+  coordinates: string; // Will be set to N/A
+
   materials?: Material[];
 };
 

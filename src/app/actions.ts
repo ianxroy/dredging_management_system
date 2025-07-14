@@ -498,24 +498,24 @@ export async function markNotificationsAsRead(userId: string) {
 }
 
 // --- Progress Update Actions (Facilitator) ---
-export async function submitProgressUpdate(data: {
-  projectId: string;
-  authorId: string;
-  volume: number;
-  notes: string;
-  coordinates: string;
-  remarkCategory: string;
-  remarkSubCategory: string;
-  materials: Omit<ProgressUpdate['materials'], 'id' | 'date'>;
-}) {
+type ProgressUpdateInput = Omit<ProgressUpdate, 'id' | 'date' | 'volume' | 'remarkCategory' | 'remarkSubCategory' | 'notes' | 'coordinates'> & {
+    projectId: string;
+};
+
+export async function submitProgressUpdate(data: ProgressUpdateInput) {
   try {
     const { projectId, materials, ...updateData } = data;
     const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
 
     const newUpdate: Omit<ProgressUpdate, 'id'> = {
       ...updateData,
+      id: doc(collection(db, 'dummy')).id,
       date: new Date().toISOString(),
-      id: doc(collection(db, 'dummy')).id, // Generate a unique ID
+      volume: data.volumeDredged,
+      notes: data.activitiesPerformed,
+      remarkCategory: 'Operational', // Placeholder
+      remarkSubCategory: 'Ongoing Operation', // Placeholder
+      coordinates: 'N/A', // Placeholder
       materials: materials?.map(m => ({
         ...m,
         id: doc(collection(db, 'dummy')).id,
@@ -564,9 +564,25 @@ export async function completeProject(data: { projectId: string } & CompletionDa
           remarkCategory: 'Operational',
           remarkSubCategory: 'Completed',
           notes: 'Project has been marked as completed by the facilitator.',
-          coordinates: progressUpdates[progressUpdates.length - 1]?.coordinates || 'N/A',
+          coordinates: 'N/A',
           authorId: project.facilitatorId,
           id: doc(collection(db, 'dummy')).id,
+
+          // Add new fields with default/zero values for the completion entry
+          dredgingHours: '00:00',
+          hourMeterReading: 0,
+          cutDepth: 0,
+          cutAdvance: 0,
+          cutWidth: 0,
+          volumeDredged: 0,
+          fuelConsumedDredge: 0,
+          fuelConsumedSupport: 0,
+          fuelIssuanceNo: '',
+          fuelIssuanceLitres: 0,
+          fuelBalanceInStock: 0,
+          fuelTotalStock: 0,
+          fuelCost: 0,
+          activitiesPerformed: 'Project has been marked as completed by the facilitator.',
         };
 
         await updateDoc(projectRef, {
