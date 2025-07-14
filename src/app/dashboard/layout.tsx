@@ -35,16 +35,10 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="min-h-screen bg-gray-50/50">
-      <header className="bg-gradient-to-r from-primary to-blue-800 text-primary-foreground shadow-md">
+      <header className="bg-card text-card-foreground shadow-md">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center py-4">
-                <div>
-                    <h1 className="text-2xl font-bold flex items-center gap-3 font-headline">
-                        <Wrench />
-                        <span>Admin Dashboard</span>
-                    </h1>
-                    <p className="text-sm text-primary-foreground/80">Dredging Management System</p>
-                </div>
+                <Logo />
                 <div className="flex items-center gap-3">
                     <Avatar>
                         <AvatarImage src={user.avatar} alt={user.name} />
@@ -52,7 +46,7 @@ export default function DashboardLayout({
                     </Avatar>
                     <div>
                         <p className="font-semibold">{user.name}</p>
-                        <p className="text-xs text-primary-foreground/80">{user.role}</p>
+                        <p className="text-xs text-muted-foreground">{user.role}</p>
                     </div>
                 </div>
             </div>

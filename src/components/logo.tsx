@@ -1,15 +1,18 @@
-import { Wrench } from 'lucide-react';
 import Link from 'next/link';
+import { DpwhLogo } from './dpwh-logo';
 
 export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2" aria-label="Dredging Management System Home">
-      <div className="p-2 rounded-lg bg-primary/10">
-        <Wrench className="h-6 w-6 text-primary" />
+      <DpwhLogo className="h-12 w-12" />
+      <div className="flex flex-col">
+        <span className="text-sm font-bold leading-tight text-primary hidden md:block">
+          DPWH Region V
+        </span>
+        <span className="text-xs font-semibold leading-tight text-foreground hidden md:block">
+          Dredging Management System
+        </span>
       </div>
-      <span className="text-xl font-bold font-headline text-primary hidden md:inline-block">
-        Dredging Management
-      </span>
     </Link>
   );
 }
