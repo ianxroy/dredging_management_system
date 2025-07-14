@@ -1,10 +1,16 @@
 import Link from 'next/link';
-import { DpwhLogo } from './dpwh-logo';
+import Image from 'next/image';
 
 export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2" aria-label="Dredging Management System Home">
-      <DpwhLogo className="h-12 w-12" />
+      <Image 
+        src="/dpwh-logo.png" 
+        alt="DPWH Logo" 
+        width={48} 
+        height={48} 
+        className="h-12 w-12"
+      />
       <div className="flex flex-col">
         <span className="text-sm font-bold leading-tight text-primary hidden md:block">
           DPWH Region V
