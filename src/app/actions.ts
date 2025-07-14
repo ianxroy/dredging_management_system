@@ -135,19 +135,19 @@ export async function submitProjectRequest(formData: FormData) {
     }
     const { riverName, location, requesterId, letterRequest, pictures } = parsed.data;
 
-    // Check request limit
+    // Check request limit by fetching all requests for the LGU and filtering in code
     const currentYear = new Date().getFullYear();
-    const yearStart = new Date(currentYear, 0, 1);
-    const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59);
-
     const q = query(
       collection(db, REQUESTS_COLLECTION),
-      where("requesterId", "==", requesterId),
-      where("requestDate", ">=", Timestamp.fromDate(yearStart)),
-      where("requestDate", "<=", Timestamp.fromDate(yearEnd))
+      where("requesterId", "==", requesterId)
     );
     const snapshot = await getDocs(q);
-    if (snapshot.size >= 3) {
+    const requestsThisYear = snapshot.docs.filter(doc => {
+        const requestDate = (doc.data().requestDate as Timestamp).toDate();
+        return requestDate.getFullYear() === currentYear;
+    });
+
+    if (requestsThisYear.length >= 3) {
         return { success: false, message: `You have reached the maximum of 3 project requests for ${currentYear}.` };
     }
 
@@ -210,6 +210,9 @@ export async function submitProjectRequest(formData: FormData) {
 
   } catch (error) {
     console.error("Error submitting project request:", error);
+    if (error instanceof Error && error.message.includes('firestore/indexes')) {
+       return { success: false, message: "Database is being configured. Please try again in a few minutes." };
+    }
     return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
   }
 }
@@ -654,8 +657,6 @@ export async function completeProject(data: { projectId: string } & Omit<Complet
           notes: 'Project has been marked as completed by the facilitator.',
           coordinates: 'N/A',
           authorId: project.facilitatorId,
-          id: doc(collection(db, 'dummy')).id,
-
           // Add new fields with default/zero values for the completion entry
           dredgingHours: '00:00',
           hourMeterReading: completionData.finalHourmeterReading,
@@ -678,7 +679,7 @@ export async function completeProject(data: { projectId: string } & Omit<Complet
                 ...completionData,
                 completionDate: new Date().toISOString()
             },
-            progressUpdates: [...progressUpdates, completionUpdate]
+            progressUpdates: [...progressUpdates, { ...completionUpdate, id: doc(collection(db, 'dummy')).id }]
         });
 
         revalidatePath(`/dashboard/projects/${projectId}`);
@@ -776,3 +777,64 @@ export async function submitInquiry(data: { projectId: string; projectName: stri
         return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
     }
 }
+
+export async function updateProjectStatus(data: {
+  projectId: string;
+  authorId: string;
+  remarkCategory: RemarkCategory;
+  remarkSubCategory: RemarkSubCategory;
+}) {
+  const { projectId, authorId, remarkCategory, remarkSubCategory } = data;
+  const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
+
+  try {
+    const projectDoc = await getDoc(projectRef);
+    if (!projectDoc.exists()) {
+      throw new Error("Project not found.");
+    }
+
+    const project = projectDoc.data() as Project;
+    const progressUpdates = project.progressUpdates || [];
+
+    const newUpdate: Omit<ProgressUpdate, 'id'> = {
+      authorId: authorId,
+      date: new Date().toISOString(),
+      remarkCategory: remarkCategory,
+      remarkSubCategory: remarkSubCategory,
+      notes: remarkSubCategory, // The note is simply the new status
+      activitiesPerformed: remarkSubCategory,
+      // All operational fields are explicitly set to 0 or empty
+      dredgingHours: '00:00',
+      hourMeterReading: 0,
+      cutDepth: 0,
+      cutAdvance: 0,
+      cutWidth: 0,
+      volume: 0,
+      volumeDredged: 0,
+      fuelConsumedDredge: 0,
+      fuelConsumedSupport: 0,
+      fuelIssuanceNo: '',
+      fuelIssuanceLitres: 0,
+      fuelBalanceInStock: 0,
+      fuelTotalStock: 0,
+      fuelCost: 0,
+      coordinates: project.coordinates || 'N/A',
+      attachmentUrl: '',
+      materials: [],
+    };
+    
+    await updateDoc(projectRef, {
+      progressUpdates: [...progressUpdates, { ...newUpdate, id: doc(collection(db, 'dummy')).id }]
+    });
+
+    revalidatePath(`/dashboard/projects/${projectId}`);
+    revalidatePath(`/facilitator-dashboard/projects/${projectId}`);
+
+    return { success: true, message: 'Project status updated successfully.' };
+  } catch (error) {
+    console.error("Error updating project status:", error);
+    return { success: false, message: error instanceof Error ? error.message : 'An unknown error occurred.' };
+  }
+}
+
+    
