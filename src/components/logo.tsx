@@ -5,7 +5,7 @@ export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2" aria-label="Dredging Management System Home">
       <Image 
-        src="/dpwh-logo.png" 
+        src="/images/dpwh-logo.png" 
         alt="DPWH Logo" 
         width={48} 
         height={48} 
