@@ -25,10 +25,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import type { Project, RemarkCategory, RemarkSubCategory } from "@/lib/types";
+import type { Project, RemarkCategory } from "@/lib/types";
 import { activityOptions } from "@/lib/types";
 import { submitProgressUpdate } from "@/app/actions";
-import { CalendarIcon, Loader2, PlusCircle, Save, Sparkles, Trash2 } from "lucide-react";
+import { CalendarIcon, Loader2, PlusCircle, Save, Trash2 } from "lucide-react";
 import { Separator } from "./ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,6 @@ import { Calendar } from "./ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Textarea } from "./ui/textarea";
 import { remarkCategoriesMap } from "@/lib/data";
-import { suggestRemark } from "@/ai/flows/suggest-remark";
 
 const materialSchema = z.object({
   id: z.string().optional(),
@@ -52,7 +51,7 @@ const progressFormSchema = z.object({
   remarkCategory: z.enum(['Planning / Prep', 'Operational']),
   remarkSubCategory: z.string().min(1, "Sub-category is required."),
   attachment: z.custom<FileList>().optional(),
-  notes: z.string().min(1, "Notes are required to log progress."),
+  notes: z.string().optional(),
   
   dredgingHours: z.string().regex(/^(?:[0-9]\d{0,2}):[0-5]\d$/, "Invalid time format (e.g., 4:30 or 12:00).").optional(),
   hourMeterReading: z.coerce.number().min(0, "Hour meter reading must be a positive number.").optional(),
@@ -81,7 +80,6 @@ interface ProjectProgressFormProps {
 export function ProjectProgressForm({ project, authorId }: ProjectProgressFormProps) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
-  const [isSuggesting, setIsSuggesting] = useState(false);
   const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
   
   const isCompleted = latestUpdate?.remarkSubCategory === 'Completed';
@@ -108,42 +106,6 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
   const selectedCategory = form.watch('remarkCategory');
   const subCategoryOptions = remarkCategoriesMap[selectedCategory] || [];
   
-  const handleSuggestRemark = async () => {
-    const notes = form.getValues('notes');
-    if (!notes) {
-      toast({
-        title: "Notes Required",
-        description: "Please enter some progress notes before using the AI suggestion tool.",
-        variant: "destructive",
-      });
-      return;
-    }
-    setIsSuggesting(true);
-    try {
-      const result = await suggestRemark({ dailyProgressNotes: notes });
-      form.setValue('remarkCategory', result.category, { shouldValidate: true });
-      // A short delay to allow sub-category options to update
-      setTimeout(() => {
-        form.setValue('remarkSubCategory', result.subCategory, { shouldValidate: true });
-      }, 100);
-
-      toast({
-        title: "AI Suggestion Applied!",
-        description: `Category set to "${result.category}" and sub-category to "${result.subCategory}".`
-      });
-    } catch (error) {
-      console.error("Error suggesting remark:", error);
-      toast({
-        title: "Suggestion Failed",
-        description: "Could not get an AI suggestion at this time.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSuggesting(false);
-    }
-  };
-
-
   function onSubmit(data: ProgressFormValues) {
     if (data.remarkCategory === 'Planning / Prep' && (!data.attachment || data.attachment.length === 0)) {
         form.setError('attachment', { type: 'custom', message: 'An attachment is required for Planning / Prep updates.' });
@@ -223,7 +185,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Log Progress / Update Status</CardTitle>
         <CardDescription>
-          Log daily activities for "{project.name}" or update its high-level status. The AI Suggestion tool can help you pick the right status based on your notes.
+          Log daily activities for "{project.name}" or update its high-level status.
         </CardDescription>
       </CardHeader>
         <Form {...form}>
@@ -234,23 +196,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   name="notes"
                   render={({ field }) => (
                     <FormItem>
-                        <div className="flex justify-between items-center">
-                            <FormLabel>Daily Progress Notes</FormLabel>
-                             <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={handleSuggestRemark}
-                                disabled={isSuggesting}
-                            >
-                                {isSuggesting ? (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                ) : (
-                                <Sparkles className="mr-2 h-4 w-4" />
-                                )}
-                                Suggest Status
-                            </Button>
-                        </div>
+                        <FormLabel>Daily Progress Notes (Optional)</FormLabel>
                         <FormControl>
                           <Textarea placeholder="Describe today's progress, activities, or any issues encountered..." {...field} />
                         </FormControl>
