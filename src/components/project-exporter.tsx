@@ -151,33 +151,29 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     data: project.progressUpdates
                         .filter(update => update.remarkCategory === 'Operational')
                         .map(update => ([
-                        format(new Date(update.date), 'd'), update.dredgingHours || 0, update.hourMeterReading || 0,
-                        update.cutDepth || 0, update.cutAdvance || 0, update.cutWidth || 0, update.volumeDredged || 0,
-                        update.fuelConsumedDredge || 0, update.fuelConsumedSupport || 0, update.fuelIssuanceNo || '',
-                        update.fuelIssuanceLitres || 0, update.fuelBalanceInStock || 0, update.fuelTotalStock || 0,
-                        update.fuelCost || 0, update.activitiesPerformed || ''
+                        format(new Date(update.date), 'd'), update.dredgingHours, update.hourMeterReading,
+                        update.cutDepth, update.cutAdvance, update.cutWidth, update.volumeDredged,
+                        update.fuelConsumedDredge, update.fuelConsumedSupport, update.fuelIssuanceNo,
+                        update.fuelIssuanceLitres, update.fuelBalanceInStock, update.fuelTotalStock,
+                        update.fuelCost, update.activitiesPerformed
                     ])),
-                    headerCount: 1
                 },
                 {
                     placeholder: '{{CrewListStart}}',
                     data: (project.crew || []).map(member => [member.name, member.position]),
-                     headerCount: 1
                 },
                 {
                     placeholder: '{{MaterialsListStart}}',
                     data: project.progressUpdates.flatMap(u => u.materials || []).map(mat => [
                         mat.quantity, mat.unit, mat.description, mat.cost, format(new Date(mat.dateDelivered), 'MM/dd/yyyy')
                     ]),
-                     headerCount: 1
                 }
             ];
 
-            tables.forEach(({ placeholder, data, headerCount }) => {
+            tables.forEach(({ placeholder, data }) => {
                 const startPos = findPlaceholderPosition(worksheet, placeholder);
                 if (startPos) {
-                    const placeholderRow = worksheet.getRow(startPos.row);
-                    const placeholderCell = placeholderRow.getCell(startPos.col);
+                    const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
                     
                     if (placeholderCell.value && typeof placeholderCell.value === 'object' && 'richText' in placeholderCell.value) {
                          const richText = (placeholderCell.value as any).richText;
@@ -189,23 +185,23 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     } else if (typeof placeholderCell.value === 'string') {
                         placeholderCell.value = placeholderCell.value.replace(placeholder, '');
                     }
-                    if(placeholderCell.value === '') placeholderCell.value = null;
+                    if(String(placeholderCell.value).trim() === '') placeholderCell.value = null;
 
 
                     if (data.length > 0) {
-                        worksheet.spliceRows(startPos.row + headerCount, 0, ...data.map(d => [])); // Insert empty rows first
+                        const templateStyleRow = worksheet.getRow(startPos.row);
+                        worksheet.spliceRows(startPos.row, 1, ...data); // Replace placeholder row with data
 
                         for(let i = 0; i < data.length; i++) {
-                            const newRow = worksheet.getRow(startPos.row + headerCount + i);
-                            const templateStyleRow = worksheet.getRow(startPos.row); 
-                            
+                            const newRow = worksheet.getRow(startPos.row + i);
                             newRow.height = templateStyleRow.height;
                             
                             data[i].forEach((cellData, j) => {
                                 const templateCell = templateStyleRow.getCell(startPos.col + j);
                                 const newCell = newRow.getCell(startPos.col + j);
-                                newCell.value = cellData;
-                                newCell.style = JSON.parse(JSON.stringify(templateCell.style));
+                                if (templateCell?.style) {
+                                  newCell.style = JSON.parse(JSON.stringify(templateCell.style));
+                                }
                             });
                         }
                     }
