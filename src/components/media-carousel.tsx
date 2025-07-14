@@ -3,7 +3,7 @@
 import React from 'react';
 import type { CarouselItem } from '@/lib/types';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectCoverflow, Pagination, Navigation, Autoplay } from 'swiper/modules';
+import { EffectCoverflow, Navigation, Autoplay } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
 import 'swiper/css/pagination';
@@ -39,10 +39,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           modifier: 1,
           slideShadows: false,
         }}
-        pagination={{
-          clickable: true,
-        }}
-        modules={[EffectCoverflow, Pagination, Navigation, Autoplay]}
+        modules={[EffectCoverflow, Navigation, Autoplay]}
         className="media-carousel"
       >
         {items.map((item, index) => (
