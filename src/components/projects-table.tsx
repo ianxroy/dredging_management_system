@@ -55,18 +55,12 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
     }
 
     return (
-        <div className="flex items-center justify-center gap-2">
-            <Button variant="outline" size="sm" asChild>
-                <Link href={projectLink}>
-                    <Eye className="mr-2 h-4 w-4" />
-                    View
-                </Link>
-            </Button>
-            <Button variant="ghost" size="sm">
-                <FileText className="mr-2 h-4 w-4" />
-                Documents
-            </Button>
-        </div>
+      <Button variant="outline" size="sm" asChild>
+          <Link href={projectLink}>
+              <Eye className="mr-2 h-4 w-4" />
+              View
+          </Link>
+      </Button>
     );
   }
 
@@ -80,6 +74,7 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
             <TableHead>Facilitator</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Target Volume (m³)</TableHead>
+            <TableHead className="text-center">Documents</TableHead>
             <TableHead className="text-center">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -98,6 +93,12 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">{project.targetVolume > 0 ? project.targetVolume.toLocaleString() : 'N/A'}</TableCell>
+                   <TableCell className="text-center">
+                    <Button variant="ghost" size="sm">
+                      <FileText className="mr-2 h-4 w-4" />
+                      Documents
+                    </Button>
+                  </TableCell>
                   <TableCell className="text-center">
                      {getActionButtons(project)}
                   </TableCell>
@@ -106,7 +107,7 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
             })
           ) : (
             <TableRow>
-              <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+              <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                 <div className="flex justify-center items-center gap-2">
                   <FolderSearch className="h-5 w-5" />
                   No projects found.
