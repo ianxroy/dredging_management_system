@@ -1,3 +1,4 @@
+
 'use client'
 
 import React from 'react';
@@ -30,6 +31,12 @@ export function RequestsTable({ requests, facilitators }: RequestsTableProps) {
     setSelectedRequest(request);
     setIsDialogOpen(true);
   }
+
+  React.useEffect(() => {
+    if (!isDialogOpen) {
+      setSelectedRequest(null);
+    }
+  }, [isDialogOpen]);
 
   return (
     <>
@@ -90,14 +97,12 @@ export function RequestsTable({ requests, facilitators }: RequestsTableProps) {
         </TableBody>
       </Table>
     </div>
-    {selectedRequest && (
-        <NewProjectFormDialog
-            isOpen={isDialogOpen}
-            setIsOpen={setIsDialogOpen}
-            request={selectedRequest}
-            facilitators={facilitators}
-        />
-    )}
+    <NewProjectFormDialog
+        isOpen={isDialogOpen}
+        setIsOpen={setIsDialogOpen}
+        request={selectedRequest}
+        facilitators={facilitators}
+    />
     </>
   )
 }

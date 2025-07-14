@@ -43,7 +43,7 @@ type NewProjectFormValues = z.infer<typeof newProjectSchema>;
 interface NewProjectFormDialogProps {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
-    request: ProjectRequest;
+    request: ProjectRequest | null;
     facilitators: User[];
 }
 
@@ -54,8 +54,8 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
   const form = useForm<NewProjectFormValues>({
     resolver: zodResolver(newProjectSchema),
     defaultValues: {
-      projectName: `Dredging of ${request.riverName}`,
-      projectLocation: request.location,
+      projectName: '',
+      projectLocation: '',
       dredgeDpcn: '',
       equipmentType: '',
       facilitatorId: '',
@@ -63,6 +63,18 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
   });
 
   const selectedDpcn = form.watch('dredgeDpcn');
+
+  React.useEffect(() => {
+    if (request) {
+        form.reset({
+            projectName: `Dredging of ${request.riverName}`,
+            projectLocation: request.location,
+            dredgeDpcn: '',
+            equipmentType: '',
+            facilitatorId: '',
+        });
+    }
+  }, [request, form]);
 
   React.useEffect(() => {
     if (selectedDpcn) {
@@ -74,6 +86,8 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
   }, [selectedDpcn, form]);
 
   async function onSubmit(data: NewProjectFormValues) {
+    if (!request) return;
+
     setIsSubmitting(true);
     
     const result = await createProjectFromRequest({
@@ -97,6 +111,10 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
     }
 
     setIsSubmitting(false);
+  }
+
+  if (!request) {
+    return null;
   }
 
   return (
@@ -146,7 +164,7 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a DPCN" />
-                        </SelectTrigger>
+                        </Trigger>
                       </FormControl>
                       <SelectContent>
                         {allDpcn.map((dpcn) => (
