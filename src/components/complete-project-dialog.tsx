@@ -26,7 +26,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save } from 'lucide-react';
-import type { Project, CrewMember } from '@/lib/types';
+import type { Project } from '@/lib/types';
 import { completeProject } from '@/app/actions';
 import { ScrollArea } from './ui/scroll-area';
 import { Separator } from './ui/separator';
@@ -40,8 +40,6 @@ const crewMemberSchema = z.object({
 });
 
 const completeProjectSchema = z.object({
-  hourmeterReading: z.coerce.number().min(0, "Hourmeter reading is required."),
-  totalHoursOperated: z.coerce.number().min(0, "Total hours are required."),
   crew: z.array(crewMemberSchema),
 });
 
@@ -52,19 +50,41 @@ interface CompleteProjectDialogProps {
   children: React.ReactNode;
 }
 
+const ConsolidatedDataRow = ({ label, value }: { label: string, value: string | number }) => (
+    <div className="flex justify-between items-center py-2">
+        <p className="text-muted-foreground">{label}</p>
+        <p className="font-bold text-lg">{value}</p>
+    </div>
+);
+
+function parseAndSumHours(timeStrings: string[]): string {
+    const totalMinutes = timeStrings.reduce((acc, time) => {
+        const parts = time.split(':');
+        const hours = parseInt(parts[0], 10) || 0;
+        const minutes = parseInt(parts[1], 10) || 0;
+        return acc + (hours * 60) + minutes;
+    }, 0);
+
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+}
+
+
 export function CompleteProjectDialog({ project, children }: CompleteProjectDialogProps) {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const totalVolumeDredged = project.progressUpdates.reduce((acc, update) => acc + update.volume, 0);
+  const totalVolumeDredged = project.progressUpdates.reduce((acc, update) => acc + (update.volumeDredged || 0), 0);
   const operatedDays = new Set(project.progressUpdates.map(u => new Date(u.date).toDateString())).size;
+  const finalHourmeterReading = Math.max(0, ...project.progressUpdates.map(u => u.hourMeterReading || 0));
+  const totalHoursOperated = parseAndSumHours(project.progressUpdates.map(u => u.dredgingHours || "00:00"));
 
   const form = useForm<CompleteProjectFormValues>({
     resolver: zodResolver(completeProjectSchema),
     defaultValues: {
-      hourmeterReading: 0,
-      totalHoursOperated: 0,
       crew: project.crew.map(c => ({ ...c, rate: 0, days: 0, cost: 0 })),
     },
   });
@@ -79,6 +99,8 @@ export function CompleteProjectDialog({ project, children }: CompleteProjectDial
         const result = await completeProject({
             projectId: project.id,
             completionDate: new Date().toISOString(),
+            finalHourmeterReading: finalHourmeterReading,
+            totalHoursOperated: totalHoursOperated,
             ...data,
         });
 
@@ -115,47 +137,12 @@ export function CompleteProjectDialog({ project, children }: CompleteProjectDial
             <ScrollArea className="h-[60vh] p-4">
               <div className="space-y-6">
 
-                <div className="p-4 border rounded-lg bg-muted/50 space-y-4">
-                    <h4 className="font-semibold text-lg">Consolidated Data</h4>
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div>
-                            <p className="text-muted-foreground">Total Volume Dredged</p>
-                            <p className="font-bold text-lg">{totalVolumeDredged.toLocaleString()} m³</p>
-                        </div>
-                        <div>
-                            <p className="text-muted-foreground">Number of Days Operated</p>
-                            <p className="font-bold text-lg">{operatedDays}</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                   <FormField
-                    control={form.control}
-                    name="hourmeterReading"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Final Hourmeter Reading</FormLabel>
-                        <FormControl>
-                            <Input type="number" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    <FormField
-                    control={form.control}
-                    name="totalHoursOperated"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Total Hours Operated</FormLabel>
-                        <FormControl>
-                             <Input type="number" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
+                <div className="p-4 border rounded-lg bg-muted/50 space-y-2">
+                    <h4 className="font-semibold text-lg mb-2">Consolidated Data</h4>
+                    <ConsolidatedDataRow label="Total Volume Dredged" value={`${totalVolumeDredged.toLocaleString()} m³`} />
+                    <ConsolidatedDataRow label="Final Hourmeter Reading" value={finalHourmeterReading.toLocaleString()} />
+                    <ConsolidatedDataRow label="Number of Days Operated" value={operatedDays} />
+                    <ConsolidatedDataRow label="Total Hours Operated" value={totalHoursOperated} />
                 </div>
                 
                 <Separator />
@@ -172,17 +159,17 @@ export function CompleteProjectDialog({ project, children }: CompleteProjectDial
                             <FormField
                                 control={form.control}
                                 name={`crew.${index}.rate`}
-                                render={({ field }) => <FormItem className="col-span-2"><FormControl><Input {...field} placeholder="Rate" type="number" /></FormControl></FormItem>}
+                                render={({ field }) => <FormItem className="col-span-2"><FormControl><Input {...field} placeholder="Rate" type="number" step="0.01" /></FormControl></FormItem>}
                             />
                             <FormField
                                 control={form.control}
                                 name={`crew.${index}.days`}
-                                render={({ field }) => <FormItem className="col-span-2"><FormControl><Input {...field} placeholder="Days" type="number" /></FormControl></FormItem>}
+                                render={({ field }) => <FormItem className="col-span-2"><FormControl><Input {...field} placeholder="Days" type="number" step="0.01" /></FormControl></FormItem>}
                             />
                             <FormField
                                 control={form.control}
                                 name={`crew.${index}.cost`}
-                                render={({ field }) => <FormItem className="col-span-4"><FormControl><Input {...field} placeholder="Total Cost" type="number" /></FormControl></FormItem>}
+                                render={({ field }) => <FormItem className="col-span-4"><FormControl><Input {...field} placeholder="Total Cost" type="number" step="0.01" /></FormControl></FormItem>}
                             />
                         </div>
                     ))}

@@ -21,10 +21,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import type { Project, Material } from "@/lib/types";
+import type { Project } from "@/lib/types";
+import { activityOptions } from "@/lib/types";
 import { submitProgressUpdate } from "@/app/actions";
 import { CalendarIcon, Loader2, PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "./ui/separator";
@@ -32,6 +32,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "./ui/calendar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { remarkCategoriesMap } from "@/lib/data";
+
 
 const materialSchema = z.object({
   quantity: z.coerce.number().min(0, "Quantity must be positive."),
@@ -42,7 +45,9 @@ const materialSchema = z.object({
 });
 
 const progressFormSchema = z.object({
-  dredgingHours: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Invalid time format (HH:MM)."),
+  remarkCategory: z.enum(['Planning / Prep', 'Operational']),
+  remarkSubCategory: z.string().min(1, "Status is required."),
+  dredgingHours: z.string().regex(/^(?:[0-9]\d{0,2}):[0-5]\d$/, "Invalid time format (H:MM or HH:MM or HHH:MM).").optional(),
   hourMeterReading: z.coerce.number().min(0, "Hour meter reading must be a positive number."),
   cutDepth: z.coerce.number().min(0, "Depth must be a positive number."),
   cutAdvance: z.coerce.number().min(0, "Advance must be a positive number."),
@@ -55,7 +60,7 @@ const progressFormSchema = z.object({
   fuelBalanceInStock: z.coerce.number().min(0, "Balance must be a positive number."),
   fuelTotalStock: z.coerce.number().min(0, "Total stock must be a positive number."),
   fuelCost: z.coerce.number().min(0, "Fuel cost must be a positive number."),
-  activitiesPerformed: z.string().min(10, "Please provide detailed activity notes."),
+  activitiesPerformed: z.string().min(1, "Please select an activity."),
   materials: z.array(materialSchema).optional(),
 });
 
@@ -70,9 +75,13 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
+  const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
+  
   const form = useForm<ProgressFormValues>({
     resolver: zodResolver(progressFormSchema),
     defaultValues: {
+      remarkCategory: latestUpdate?.remarkCategory || 'Operational',
+      remarkSubCategory: latestUpdate?.remarkSubCategory || 'Ongoing Operation',
       dredgingHours: "00:00",
       hourMeterReading: 0,
       cutDepth: 0,
@@ -96,6 +105,9 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
     name: "materials",
   });
 
+  const selectedCategory = form.watch('remarkCategory');
+  const subCategoryOptions = remarkCategoriesMap[selectedCategory] || [];
+
   function onSubmit(data: any) {
     startTransition(async () => {
       const result = await submitProgressUpdate({
@@ -113,7 +125,11 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
           title: "Progress Submitted",
           description: `Successfully logged daily progress for ${project.name}.`,
         });
-        form.reset();
+        form.reset({
+           ...form.getValues(),
+           remarkCategory: data.remarkCategory,
+           remarkSubCategory: data.remarkSubCategory,
+        });
       } else {
         toast({
           title: "Submission Failed",
@@ -135,7 +151,77 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="space-y-6">
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="remarkCategory"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status Category</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Object.keys(remarkCategoriesMap).map((cat) => (
+                          <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="remarkSubCategory"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Detailed Status</FormLabel>
+                     <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {subCategoryOptions.map((subCat) => (
+                          <SelectItem key={subCat} value={subCat}>{subCat}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             
+            <FormField
+              control={form.control}
+              name="activitiesPerformed"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Activities Performed</FormLabel>
+                   <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select an activity..." />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {activityOptions.map((activity) => (
+                        <SelectItem key={activity} value={activity}>
+                          {activity}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <Separator />
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                <FormField
                 control={form.control}
@@ -157,7 +243,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Hour Meter Reading</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 1522.20" {...field} />
+                      <Input type="number" step="0.01" placeholder="e.g., 1522.20" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -183,7 +269,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Fuel Cost</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 30000" {...field} />
+                      <Input type="number" step="0.01" placeholder="e.g., 30000" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -201,7 +287,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Depth</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} />
+                      <Input type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -214,7 +300,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Advance</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} />
+                      <Input type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -227,7 +313,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Width</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} />
+                      <Input type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -245,7 +331,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Dredge</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} />
+                      <Input type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -258,7 +344,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Support</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} />
+                      <Input type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -289,7 +375,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Issuance (L)</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} />
+                      <Input type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -302,7 +388,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Balance in Stock (L)</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} />
+                      <Input type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -315,33 +401,13 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   <FormItem>
                     <FormLabel>Total Stock (L)</FormLabel>
                     <FormControl>
-                      <Input type="number" {...field} />
+                      <Input type="number" step="0.01" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
-
-            <Separator />
-
-            <FormField
-              control={form.control}
-              name="activitiesPerformed"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Activities Performed</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Describe today's activities, challenges, and observations..."
-                      className="min-h-[120px]"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
 
             <Separator />
             
@@ -389,7 +455,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                     <FormField
                       control={form.control}
                       name={`materials.${index}.quantity`}
-                      render={({ field }) => <FormItem className="col-span-3 sm:col-span-1"><Input {...field} placeholder="Qty" type="number" /></FormItem>}
+                      render={({ field }) => <FormItem className="col-span-3 sm:col-span-1"><Input {...field} placeholder="Qty" type="number" step="0.01" /></FormItem>}
                     />
                     <FormField
                       control={form.control}
@@ -404,7 +470,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                     <FormField
                       control={form.control}
                       name={`materials.${index}.cost`}
-                      render={({ field }) => <FormItem className="col-span-4 sm:col-span-2"><Input {...field} placeholder="Cost" type="number" /></FormItem>}
+                      render={({ field }) => <FormItem className="col-span-4 sm:col-span-2"><Input {...field} placeholder="Cost" type="number" step="0.01" /></FormItem>}
                     />
                     <div className="col-span-2 sm:col-span-1 flex items-center">
                         <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>

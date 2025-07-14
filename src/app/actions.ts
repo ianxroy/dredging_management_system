@@ -423,7 +423,7 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
         if (snapshot.docs.length < allUsers.length) {
             const batch = writeBatch(db);
             allUsers.forEach(user => {
-                const docRef = doc(db, USERS_COLlection, user.id);
+                const docRef = doc(db, USERS_COLLECTION, user.id);
                 batch.set(docRef, user);
             });
             await batch.commit();
@@ -507,28 +507,41 @@ export async function markNotificationsAsRead(userId: string) {
 }
 
 // --- Progress Update Actions (Facilitator) ---
-type ProgressUpdateInput = Omit<ProgressUpdate, 'id' | 'date' | 'volume' | 'remarkCategory' | 'remarkSubCategory' | 'notes' | 'coordinates'> & {
-    projectId: string;
-};
 
-export async function submitProgressUpdate(data: ProgressUpdateInput) {
+export async function submitProgressUpdate(data: Partial<ProgressUpdate> & { projectId: string; authorId: string }) {
   try {
-    const { projectId, materials, ...updateData } = data;
+    const { projectId, ...updateData } = data;
     const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
 
     const newUpdate: Omit<ProgressUpdate, 'id'> = {
+      ...({
+        dredgingHours: '00:00',
+        hourMeterReading: 0,
+        cutDepth: 0,
+        cutAdvance: 0,
+        cutWidth: 0,
+        volumeDredged: 0,
+        fuelConsumedDredge: 0,
+        fuelConsumedSupport: 0,
+        fuelIssuanceNo: '',
+        fuelIssuanceLitres: 0,
+        fuelBalanceInStock: 0,
+        fuelTotalStock: 0,
+        fuelCost: 0,
+        activitiesPerformed: 'Dredging Operation',
+        remarkCategory: 'Operational',
+        remarkSubCategory: 'Ongoing Operation',
+        notes: '',
+        coordinates: 'N/A',
+      }),
       ...updateData,
       id: doc(collection(db, 'dummy')).id,
       date: new Date().toISOString(),
-      volume: data.volumeDredged,
-      notes: data.activitiesPerformed,
-      remarkCategory: 'Operational', // Placeholder
-      remarkSubCategory: 'Ongoing Operation', // Placeholder
-      coordinates: 'N/A', // Placeholder
-      materials: materials?.map(m => ({
+      volume: updateData.volumeDredged || 0,
+      notes: updateData.activitiesPerformed || '',
+      materials: updateData.materials?.map(m => ({
         ...m,
         id: doc(collection(db, 'dummy')).id,
-        dateDelivered: new Date(m.dateDelivered).toISOString(),
       })) || []
     };
 
@@ -554,7 +567,7 @@ export async function submitProgressUpdate(data: ProgressUpdateInput) {
 }
 
 // --- Project Completion ---
-export async function completeProject(data: { projectId: string } & CompletionData) {
+export async function completeProject(data: { projectId: string } & Omit<CompletionData, 'completionDate'>) {
     try {
         const { projectId, ...completionData } = data;
         const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
@@ -579,7 +592,7 @@ export async function completeProject(data: { projectId: string } & CompletionDa
 
           // Add new fields with default/zero values for the completion entry
           dredgingHours: '00:00',
-          hourMeterReading: 0,
+          hourMeterReading: completionData.finalHourmeterReading,
           cutDepth: 0,
           cutAdvance: 0,
           cutWidth: 0,
@@ -591,11 +604,14 @@ export async function completeProject(data: { projectId: string } & CompletionDa
           fuelBalanceInStock: 0,
           fuelTotalStock: 0,
           fuelCost: 0,
-          activitiesPerformed: 'Project has been marked as completed by the facilitator.',
+          activitiesPerformed: 'Demobilization',
         };
 
         await updateDoc(projectRef, {
-            completionData,
+            completionData: {
+                ...completionData,
+                completionDate: new Date().toISOString()
+            },
             progressUpdates: [...progressUpdates, completionUpdate]
         });
 

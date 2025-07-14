@@ -27,6 +27,21 @@ export type RemarkSubCategory =
   | 'Idle'
   | 'Completed';
 
+export const activityOptions = [
+    'Dredging Operation',
+    'Upkeep and Maintenance - PM1',
+    'Preventive Maintenance - PM2',
+    'Preventive Maintenance - PM3',
+    'Preventive Maintenance - PM4',
+    'Security of Equipment - Idle',
+    'Security of Equipment - Typhoon',
+    'Mobilization',
+    'Demobilization',
+    'Corrective Maintenance'
+] as const;
+
+export type ActivityPerformed = (typeof activityOptions)[number];
+
 export type Material = {
     id: string;
     dateDelivered: string; // ISO string
@@ -55,7 +70,7 @@ export type ProgressUpdate = {
   fuelBalanceInStock: number;
   fuelTotalStock: number;
   fuelCost: number;
-  activitiesPerformed: string; // Replaces 'notes'
+  activitiesPerformed: ActivityPerformed; 
 
   // Legacy fields for compatibility - will be phased out or repurposed
   volume: number; // Will be same as volumeDredged for now
@@ -77,8 +92,8 @@ export type CrewMember = {
 
 export type CompletionData = {
     completionDate: string; // ISO string
-    hourmeterReading: number;
-    totalHoursOperated: number;
+    finalHourmeterReading: number;
+    totalHoursOperated: string; // hh:mm format
     crew: CrewMember[];
 }
 
