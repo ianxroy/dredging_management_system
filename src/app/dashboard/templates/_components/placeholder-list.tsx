@@ -7,12 +7,15 @@ import { useToast } from '@/hooks/use-toast';
 import { ClipboardCopy } from 'lucide-react';
 
 const placeholders = [
+    // Simple Placeholders
     'ProjectName', 'ProjectLocation', 'DredgingProjectId', 'Office', 'Region', 
     'PeriodCovered', 'DredgeDpcn', 'EquipmentType', 'FinalHourmeterReading', 
     'TotalHoursOperated', 'ProjectDurationDays', 'NumberOfDaysOperated', 
     'EccCncNumber', 'TargetVolume', 'TotalVolumeDredged', 'DateStarted', 
     'FundingSource', 'ProjectCost', 'SupportEquipment', 'ProjectEngineer', 
-    'DredgeMaster'
+    'DredgeMaster',
+    // Structural Placeholders
+    'DailyUpdatesStart', 'CrewListStart', 'MaterialsListStart'
 ];
 
 export function PlaceholderList() {
@@ -40,7 +43,7 @@ export function PlaceholderList() {
             {placeholders.map(placeholder => (
                 <Badge 
                     key={placeholder} 
-                    variant="outline" 
+                    variant={placeholder.includes('Start') ? 'destructive' : 'outline'}
                     className="font-mono cursor-pointer hover:bg-muted"
                     onClick={() => handleCopy(placeholder)}
                     title={`Click to copy {{${placeholder}}}`}

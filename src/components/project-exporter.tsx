@@ -52,13 +52,17 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       }
   };
 
-  const findHeaderRow = (ws: XLSX.WorkSheet, header: string, colIndex: number = 0): number => {
+  const findPlaceholderRow = (ws: XLSX.WorkSheet, placeholder: string): number => {
       const range = XLSX.utils.decode_range(ws['!ref'] as string);
       for (let R = range.s.r; R <= range.e.r; ++R) {
-          const cellAddress = XLSX.utils.encode_cell({c: colIndex, r: R});
-          const cell = ws[cellAddress];
-          if (cell && cell.v && typeof cell.v === 'string' && cell.v.trim().toLowerCase().includes(header.toLowerCase())) {
-              return R;
+          for (let C = range.s.c; C <= range.e.c; ++C) {
+              const cellAddress = XLSX.utils.encode_cell({c: C, r: R});
+              const cell = ws[cellAddress];
+              if (cell && cell.v && typeof cell.v === 'string' && cell.v.trim() === placeholder) {
+                  // Clear the placeholder cell
+                  cell.v = '';
+                  return R;
+              }
           }
       }
       return -1;
@@ -85,25 +89,25 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         const finalHourmeterReading = Math.max(0, ...project.progressUpdates.map(u => u.hourMeterReading || 0));
 
         const projectData: Record<string, any> = {
-            'Project Name': project.name,
-            'Project Location': project.location,
-            'Project Id': project.dredgingProjectId,
+            'ProjectName': project.name,
+            'ProjectLocation': project.location,
+            'DredgingProjectId': project.dredgingProjectId,
             'Office': project.office,
             'Region': 'V',
             'PeriodCovered': periodCovered,
-            'Dredge DPCN': project.equipment?.[0] || 'N/A',
-            'Equipment Type': 'N/A', // This data is not in the project model
-            'Hourmeter Reading': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
-            'No. of Hours Operated': completionData?.totalHoursOperated ?? 'N/A',
-            'Prject Duration Days': project.durationDays,
-            'No. of Days Operated': daysOperated,
-            'ECC/CNS NO.': project.eccCncNumber,
+            'DredgeDpcn': project.equipment?.[0] || 'N/A',
+            'EquipmentType': 'N/A', // This data is not in the project model
+            'FinalHourmeterReading': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
+            'TotalHoursOperated': completionData?.totalHoursOperated ?? 'N/A',
+            'ProjectDurationDays': project.durationDays,
+            'NumberOfDaysOperated': daysOperated,
+            'EccCncNumber': project.eccCncNumber,
             'TargetVolume': project.targetVolume.toLocaleString(),
-            'Total Volume Dredged': totalVolumeDredged.toLocaleString(),
-            'Date Started': format(new Date(project.startDate), 'MM/dd/yyyy'),
+            'TotalVolumeDredged': totalVolumeDredged.toLocaleString(),
+            'DateStarted': format(new Date(project.startDate), 'MM/dd/yyyy'),
             'FundingSource': project.fundingSource,
-            'Project Cost': `₱${project.projectCost.toLocaleString()}`,
-            'Support Equipment': project.equipment.slice(1).join(', '),
+            'ProjectCost': `₱${project.projectCost.toLocaleString()}`,
+            'SupportEquipment': project.equipment.slice(1).join(', '),
             'ProjectEngineer': project.projectEngineer,
             'DredgeMaster': project.dredgeMaster,
         };
@@ -113,8 +117,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             
             replacePlaceholdersInSheet(ws, projectData);
             
-            const dailyLogHeaderRowIndex = findHeaderRow(ws, 'date', 0);
-            if (dailyLogHeaderRowIndex !== -1) {
+            const dailyLogStartRow = findPlaceholderRow(ws, '{{DailyUpdatesStart}}');
+            if (dailyLogStartRow !== -1) {
                 const dailyLogData = project.progressUpdates.map(update => {
                     return [
                         format(new Date(update.date), 'd'),
@@ -134,20 +138,20 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                         update.activitiesPerformed,
                     ];
                 });
-                XLSX.utils.sheet_add_aoa(ws, dailyLogData, { origin: `A${dailyLogHeaderRowIndex + 2}`, skipHeader: true });
+                XLSX.utils.sheet_add_aoa(ws, dailyLogData, { origin: `A${dailyLogStartRow + 1}`, skipHeader: true });
             }
 
-            const crewHeaderRowIndex = findHeaderRow(ws, 'crew members', 0);
-            if (crewHeaderRowIndex !== -1) {
+            const crewStartRow = findPlaceholderRow(ws, '{{CrewListStart}}');
+            if (crewStartRow !== -1) {
                 const crewData = (project.crew || []).map(member => [
                     member.name,
                     member.position,
                 ]);
-                 XLSX.utils.sheet_add_aoa(ws, crewData, { origin: `A${crewHeaderRowIndex + 2}`, skipHeader: true });
+                 XLSX.utils.sheet_add_aoa(ws, crewData, { origin: `A${crewStartRow + 1}`, skipHeader: true });
             }
             
-            const materialsHeaderRowIndex = findHeaderRow(ws, 'other materials supplied', 8); // Column 'I'
-            if (materialsHeaderRowIndex !== -1) {
+            const materialsStartRow = findPlaceholderRow(ws, '{{MaterialsListStart}}');
+            if (materialsStartRow !== -1) {
                  const allMaterials = project.progressUpdates.flatMap(u => u.materials || []);
                  const materialData = allMaterials.map(mat => [
                     mat.quantity,
@@ -156,7 +160,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     mat.cost,
                     format(new Date(mat.dateDelivered), 'MM/dd/yyyy'),
                  ]);
-                 XLSX.utils.sheet_add_aoa(ws, materialData, { origin: `I${materialsHeaderRowIndex + 2}`, skipHeader: true });
+                 XLSX.utils.sheet_add_aoa(ws, materialData, { origin: `I${materialsStartRow + 1}`, skipHeader: true });
             }
 
              if (ws['!cols']) {
