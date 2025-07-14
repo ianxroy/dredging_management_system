@@ -102,6 +102,7 @@ export type Project = {
   dredgingProjectId: string;
   name: string;
   location: string;
+  coordinates: string;
   targetVolume: number;
   startDate: string; // ISO string
   durationDays: number;

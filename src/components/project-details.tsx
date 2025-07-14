@@ -3,8 +3,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import type { Project } from "@/lib/types";
 import { Badge } from "./ui/badge";
-import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2, Building, UserCheck } from "lucide-react";
+import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2, Building, UserCheck, MapPin, Download } from "lucide-react";
 import { UpdateProjectDialog } from './update-project-dialog';
+import { Button } from './ui/button';
+import { ProjectExporter } from './project-exporter';
 
 interface ProjectDetailsProps {
   project: Project;
@@ -17,35 +19,38 @@ const DetailItem = ({ Icon, label, value }: { Icon: React.ElementType, label: st
     <Icon className="h-5 w-5 text-muted-foreground mt-1 flex-shrink-0" />
     <div className="flex flex-col">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="font-medium">{value}</span>
+      <span className="font-medium">{value || 'N/A'}</span>
     </div>
   </div>
 );
 
 export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDetailsProps) {
   const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
-  const canUpdate = userRole === 'Admin' || (userRole === 'Facilitator' && !project.dredgingProjectId);
+  const canUpdate = userRole === 'Admin' || userRole === 'Facilitator';
 
   return (
     <Card className="sticky top-24">
       <CardHeader>
-        <div className="flex justify-between items-start">
+        <div className="flex justify-between items-start gap-2">
             <div>
                 <CardTitle className="font-headline text-2xl">{project.name}</CardTitle>
                 <CardDescription>{project.location}</CardDescription>
             </div>
-            {canUpdate && (
-              <UpdateProjectDialog project={project}>
-                  <Edit className="h-4 w-4" />
-                  Update
-              </UpdateProjectDialog>
-            )}
+            <div className="flex gap-2 flex-shrink-0">
+                {canUpdate && (
+                  <UpdateProjectDialog project={project}>
+                      <Edit className="h-4 w-4" />
+                      Update
+                  </UpdateProjectDialog>
+                )}
+                <ProjectExporter project={project} />
+            </div>
         </div>
       </CardHeader>
       <CardContent className="grid gap-6">
         <div className="grid grid-cols-2 gap-4">
           <DetailItem Icon={User} label="Facilitator" value={facilitatorName} />
-          <DetailItem Icon={FileText} label="ECC/CNC No." value={project.eccCncNumber || 'N/A'} />
+          <DetailItem Icon={FileText} label="ECC/CNC No." value={project.eccCncNumber} />
           <DetailItem Icon={Calendar} label="Start Date" value={new Date(project.startDate).toLocaleDateString()} />
           <DetailItem Icon={Clock} label="Duration" value={`${project.durationDays} days`} />
           <DetailItem Icon={Target} label="Target Volume" value={`${project.targetVolume.toLocaleString()} m³`} />
@@ -53,9 +58,10 @@ export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDe
         </div>
         <Separator />
         <div className="grid grid-cols-2 gap-4">
-           <DetailItem Icon={Building} label="Office" value={project.office || 'N/A'} />
-           <DetailItem Icon={UserCheck} label="Dredge Master" value={project.dredgeMaster || 'N/A'} />
-           <DetailItem Icon={UserCheck} label="Project Engineer" value={project.projectEngineer || 'N/A'} />
+           <DetailItem Icon={Building} label="Office" value={project.office} />
+           <DetailItem Icon={UserCheck} label="Dredge Master" value={project.dredgeMaster} />
+           <DetailItem Icon={UserCheck} label="Project Engineer" value={project.projectEngineer} />
+           <DetailItem Icon={MapPin} label="Coordinates" value={project.coordinates} />
         </div>
         <Separator />
         <div className="grid gap-4">

@@ -229,6 +229,7 @@ export async function createProjectFromRequest(data: {
         office: projectData.office,
         dredgeMaster: projectData.dredgeMaster,
         projectEngineer: projectData.projectEngineer,
+        coordinates: '',
     };
     
     batch.set(projectRef, newProject);
@@ -283,6 +284,7 @@ const updateProjectSchema = z.object({
     name: z.string().min(1, "Crew member name is required."),
     position: z.string().min(1, "Crew member position is required."),
   })).optional(),
+  coordinates: z.string().optional(),
 });
 
 export async function updateProjectDetails(formData: FormData) {
@@ -298,6 +300,7 @@ export async function updateProjectDetails(formData: FormData) {
       equipment: formData.getAll('equipment'),
       eccCncNumber: formData.get('eccCncNumber'),
       crew: JSON.parse(formData.get('crew') as string || '[]'),
+      coordinates: formData.get('coordinates'),
     };
     
     const parsed = updateProjectSchema.safeParse(rawData);
@@ -346,6 +349,7 @@ export async function getProjects(): Promise<Project[]> {
                 office: data.office || 'N/A',
                 dredgeMaster: data.dredgeMaster || 'N/A',
                 projectEngineer: data.projectEngineer || 'N/A',
+                coordinates: data.coordinates || '',
             } as Project;
 
             // Convert Firestore Timestamps to ISO strings if they exist

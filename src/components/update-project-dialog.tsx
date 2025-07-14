@@ -53,6 +53,7 @@ const updateProjectSchema = z.object({
   startDate: z.date({ required_error: "Start date is required." }),
   equipment: z.array(z.string()).min(1, "At least one piece of equipment is required."),
   eccCncNumber: z.string().optional(),
+  coordinates: z.string().optional(),
   crew: z.array(z.object({
     name: z.string().min(1, "Crew member name is required."),
     position: z.string().min(1, "Crew member position is required."),
@@ -82,6 +83,7 @@ export function UpdateProjectDialog({ project, children }: UpdateProjectDialogPr
       startDate: new Date(project.startDate),
       equipment: project.equipment,
       eccCncNumber: project.eccCncNumber,
+      coordinates: project.coordinates,
       crew: project.crew,
     },
   });
@@ -103,6 +105,7 @@ export function UpdateProjectDialog({ project, children }: UpdateProjectDialogPr
       formData.append('startDate', data.startDate.toISOString());
       data.equipment.forEach(eq => formData.append('equipment', eq));
       formData.append('eccCncNumber', data.eccCncNumber || '');
+      formData.append('coordinates', data.coordinates || '');
       formData.append('crew', JSON.stringify(data.crew));
       
       const result = await updateProjectDetails(formData);
@@ -264,6 +267,19 @@ export function UpdateProjectDialog({ project, children }: UpdateProjectDialogPr
                     )}
                     />
                 </div>
+                 <FormField
+                    control={form.control}
+                    name="coordinates"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Coordinates</FormLabel>
+                        <FormControl>
+                            <Input placeholder="e.g., 13.6366, 123.1816" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                 />
                  <FormField
                     control={form.control}
                     name="equipment"
