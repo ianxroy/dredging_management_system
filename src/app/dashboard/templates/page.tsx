@@ -26,7 +26,7 @@ export default async function TemplatesPage() {
           <CardTitle>Excel Export Template</CardTitle>
           <CardDescription>
             Upload a styled Excel (.xlsx) file with placeholders to serve as the template. 
-            The system will replace placeholders like `{{ProjectName}}` with actual project data during export.
+            The system will replace placeholders like <code>{`{{ProjectName}}`}</code> with actual project data during export.
             This preserves all your original formatting and styling.
           </CardDescription>
         </CardHeader>
