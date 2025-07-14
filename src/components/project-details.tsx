@@ -20,7 +20,7 @@ const DetailItem = ({ Icon, label, value }: { Icon: React.ElementType, label: st
     <Icon className="h-5 w-5 text-muted-foreground mt-1 flex-shrink-0" />
     <div className="flex flex-col">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="font-medium">{value || 'N/A'}</span>
+      <span className="font-medium break-words">{value || 'N/A'}</span>
     </div>
   </div>
 );
@@ -33,26 +33,26 @@ export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDe
     <Card className="sticky top-24">
       <CardHeader>
         <div className="flex flex-wrap justify-between items-start gap-4">
-            <div className="flex-1 min-w-[200px]">
+            <div className="flex-1 min-w-0">
                 <CardTitle className="font-headline text-2xl break-words">{project.name}</CardTitle>
-                <CardDescription>{project.location}</CardDescription>
+                <CardDescription className="break-words">{project.location}</CardDescription>
             </div>
-            <div className="flex gap-2 flex-shrink-0">
+            <div className="flex flex-wrap gap-2 flex-shrink-0">
                 {canUpdate && (
                   <UpdateProjectDialog project={project}>
-                      <Edit />
-                      <span className="sr-only sm:not-sr-only">Update</span>
+                      <Edit className="md:mr-2" />
+                      <span className="hidden md:inline">Update</span>
                   </UpdateProjectDialog>
                 )}
                 <ProjectExporter project={project}>
-                    <Download />
-                    <span className="sr-only sm:not-sr-only">Export</span>
+                    <Download className="md:mr-2" />
+                    <span className="hidden md:inline">Export</span>
                 </ProjectExporter>
             </div>
         </div>
       </CardHeader>
-      <CardContent className="grid gap-6">
-        <div className="grid grid-cols-2 gap-4">
+      <CardContent className="space-y-6">
+        <div className="flex flex-wrap gap-x-4 gap-y-6">
           <DetailItem Icon={User} label="Facilitator" value={facilitatorName} />
           <DetailItem Icon={FileText} label="ECC/CNC No." value={project.eccCncNumber} />
           <DetailItem Icon={Calendar} label="Start Date" value={new Date(project.startDate).toLocaleDateString()} />
@@ -61,7 +61,7 @@ export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDe
           <DetailItem Icon={Banknote} label="Project Cost" value={`₱${project.projectCost.toLocaleString()}`} />
         </div>
         <Separator />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="flex flex-wrap gap-x-4 gap-y-6">
            <DetailItem Icon={Building} label="Office" value={project.office} />
            <DetailItem Icon={UserCheck} label="Dredge Master" value={project.dredgeMaster} />
            <DetailItem Icon={UserCheck} label="Project Engineer" value={project.projectEngineer} />

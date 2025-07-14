@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp } from "firebase/firestore";
+import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate } from "@/lib/types";
@@ -693,3 +693,15 @@ export async function getExcelTemplate(): Promise<ExcelTemplate | null> {
     return null;
   }
 }
+
+export async function deleteExcelTemplate() {
+    try {
+      const templateRef = doc(db, CONFIG_COLLECTION, "excel-template");
+      await deleteDoc(templateRef);
+      revalidatePath('/dashboard/templates');
+      return { success: true, message: "Excel template deleted successfully." };
+    } catch (error) {
+      console.error("Error deleting Excel template:", error);
+      return { success: false, message: "Failed to delete the template." };
+    }
+  }

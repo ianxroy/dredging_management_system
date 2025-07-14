@@ -9,9 +9,22 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Save, Upload, FileCheck } from 'lucide-react';
-import { saveExcelTemplate } from '@/app/actions';
+import { Loader2, Save, Upload, FileCheck, Download, Trash2 } from 'lucide-react';
+import { saveExcelTemplate, deleteExcelTemplate } from '@/app/actions';
 import type { ExcelTemplate } from '@/lib/types';
+import { saveAs } from 'file-saver';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+
 
 const formSchema = z.object({
   templateFile: z
@@ -30,10 +43,21 @@ interface TemplateEditorProps {
     initialTemplate: ExcelTemplate | null;
 }
 
+const base64ToBlob = (base64: string, type: string) => {
+    const byteCharacters = atob(base64);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    return new Blob([byteArray], { type });
+};
+
+
 export function TemplateEditor({ initialTemplate }: TemplateEditorProps) {
     const { toast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [currentTemplateName, setCurrentTemplateName] = useState(initialTemplate?.name || '');
+    const [currentTemplate, setCurrentTemplate] = useState(initialTemplate);
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -58,17 +82,19 @@ export function TemplateEditor({ initialTemplate }: TemplateEditorProps) {
             const fileAsDataUrl = await fileToDataUrl(file);
             const base64Data = fileAsDataUrl.split(',')[1];
             
-            const result = await saveExcelTemplate({
+            const templateData = {
                 name: file.name,
                 data: base64Data,
-            });
+            };
+
+            const result = await saveExcelTemplate(templateData);
 
             if (result.success) {
                 toast({
                     title: "Template Saved!",
                     description: `The template "${file.name}" has been uploaded successfully.`,
                 });
-                setCurrentTemplateName(file.name);
+                setCurrentTemplate(templateData);
                 form.reset();
             } else {
                 toast({
@@ -88,16 +114,84 @@ export function TemplateEditor({ initialTemplate }: TemplateEditorProps) {
         setIsSubmitting(false);
     }
 
+    const handleDownload = () => {
+        if (!currentTemplate) return;
+        try {
+            const blob = base64ToBlob(currentTemplate.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            saveAs(blob, currentTemplate.name);
+        } catch(e) {
+            console.error(e);
+            toast({
+                title: 'Download Error',
+                description: 'Could not download the template file.',
+                variant: 'destructive'
+            })
+        }
+    }
+
+    const handleDelete = async () => {
+        setIsSubmitting(true);
+        const result = await deleteExcelTemplate();
+         if (result.success) {
+            toast({
+                title: "Template Deleted!",
+                description: `The template has been removed.`,
+            });
+            setCurrentTemplate(null);
+        } else {
+            toast({
+                title: "Error",
+                description: result.message,
+                variant: 'destructive',
+            })
+        }
+        setIsSubmitting(false);
+    }
+
+
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 <div className="space-y-4">
-                    {currentTemplateName && (
-                        <div className="p-4 border rounded-md bg-muted/50 flex items-center gap-3">
-                            <FileCheck className="h-5 w-5 text-green-600" />
-                            <div>
-                                <p className="font-medium">Current Template</p>
-                                <p className="text-sm text-muted-foreground">{currentTemplateName}</p>
+                    {currentTemplate && (
+                        <div className="p-4 border rounded-md bg-muted/50 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div className="flex items-center gap-3 flex-grow">
+                                <FileCheck className="h-6 w-6 text-green-600 flex-shrink-0" />
+                                <div>
+                                    <p className="font-medium">Current Template</p>
+                                    <p className="text-sm text-muted-foreground break-all">{currentTemplate.name}</p>
+                                </div>
+                            </div>
+                            <div className="flex gap-2 self-end sm:self-center">
+                                <Button type="button" variant="outline" size="sm" onClick={handleDownload}>
+                                    <Download className="h-4 w-4 mr-2" />
+                                    Download
+                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button type="button" variant="destructive" size="sm">
+                                            <Trash2 className="h-4 w-4 mr-2" />
+                                            Delete
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            This action cannot be undone. This will permanently delete the
+                                            current Excel template.
+                                        </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleDelete} disabled={isSubmitting}>
+                                            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Continue
+                                        </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                               
                             </div>
                         </div>
                     )}
@@ -107,7 +201,7 @@ export function TemplateEditor({ initialTemplate }: TemplateEditorProps) {
                         name="templateFile"
                         render={() => (
                             <FormItem>
-                                <FormLabel>{currentTemplateName ? 'Upload New Template' : 'Upload Template'}</FormLabel>
+                                <FormLabel>{currentTemplate ? 'Upload New Template' : 'Upload Template'}</FormLabel>
                                 <FormControl>
                                     <Input type="file" accept=".xlsx,.xls" {...templateFileRef} />
                                 </FormControl>
@@ -124,7 +218,7 @@ export function TemplateEditor({ initialTemplate }: TemplateEditorProps) {
                         ) : (
                             <Save className="mr-2 h-4 w-4" />
                         )}
-                        Save Template
+                        {currentTemplate ? 'Save New Template' : 'Save Template'}
                     </Button>
                 </div>
             </form>
