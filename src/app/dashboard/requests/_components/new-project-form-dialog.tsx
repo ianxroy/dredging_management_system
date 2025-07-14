@@ -1,0 +1,213 @@
+'use client';
+
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { Send, Loader2 } from 'lucide-react';
+import { allDpcn, dpcnToTypeMap } from '@/lib/equipment';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { User } from '@/lib/types';
+
+const newProjectSchema = z.object({
+  projectName: z.string().min(1, 'Project name is required.'),
+  projectLocation: z.string().min(1, 'Project location is required.'),
+  dredgeDpcn: z.string().min(1, 'A Dredge DPCN must be selected.'),
+  equipmentType: z.string().min(1, 'Equipment type is required.'),
+  facilitatorId: z.string().min(1, 'A facilitator must be assigned.'),
+});
+
+type NewProjectFormValues = z.infer<typeof newProjectSchema>;
+
+type ProjectRequest = {
+    id: string;
+    riverName: string;
+    location: string;
+};
+
+interface NewProjectFormDialogProps {
+    isOpen: boolean;
+    setIsOpen: (open: boolean) => void;
+    request: ProjectRequest;
+    facilitators: User[];
+}
+
+export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators }: NewProjectFormDialogProps) {
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  const form = useForm<NewProjectFormValues>({
+    resolver: zodResolver(newProjectSchema),
+    defaultValues: {
+      projectName: `Dredging of ${request.riverName}`,
+      projectLocation: request.location,
+      dredgeDpcn: '',
+      equipmentType: '',
+      facilitatorId: '',
+    },
+  });
+
+  const selectedDpcn = form.watch('dredgeDpcn');
+
+  React.useEffect(() => {
+    if (selectedDpcn) {
+      const equipmentType = dpcnToTypeMap[selectedDpcn] || '';
+      form.setValue('equipmentType', equipmentType, { shouldValidate: true });
+    } else {
+        form.setValue('equipmentType', '', { shouldValidate: true });
+    }
+  }, [selectedDpcn, form]);
+
+  async function onSubmit(data: NewProjectFormValues) {
+    setIsSubmitting(true);
+    // In a real app, you would save this data to your database.
+    console.log('New Project Data:', data);
+
+    await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate API call
+
+    toast({
+      title: 'Project Created!',
+      description: `The project "${data.projectName}" has been created and assigned.`,
+    });
+
+    setIsSubmitting(false);
+    setIsOpen(false);
+    form.reset();
+  }
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle className="font-headline text-2xl">Create New Project</DialogTitle>
+          <DialogDescription>
+            Create a new project from the request for "{request.riverName}".
+          </DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
+            <FormField
+              control={form.control}
+              name="projectName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Project Name</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="projectLocation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Project Location</FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+                control={form.control}
+                name="dredgeDpcn"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Dredge DPCN</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a DPCN" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {allDpcn.map((dpcn) => (
+                          <SelectItem key={dpcn} value={dpcn}>
+                            {dpcn}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            <FormField
+              control={form.control}
+              name="equipmentType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Equipment Type</FormLabel>
+                  <FormControl>
+                    <Input {...field} readOnly className="bg-muted" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+                control={form.control}
+                name="facilitatorId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Assign Facilitator</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a facilitator" />
+                        </Trigger>
+                      </FormControl>
+                      <SelectContent>
+                        {facilitators.map((facilitator) => (
+                          <SelectItem key={facilitator.id} value={facilitator.id}>
+                            {facilitator.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                 {isSubmitting ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                 ) : (
+                    <Send className="mr-2 h-4 w-4" />
+                 )}
+                Create Project
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

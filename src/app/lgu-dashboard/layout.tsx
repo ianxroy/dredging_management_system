@@ -5,6 +5,7 @@ import {
   Home,
   BarChart,
   LogOut,
+  Bell,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -35,14 +36,20 @@ export default function LGUDashboardLayout({
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center py-4">
                 <Logo />
-                <div className="flex items-center gap-3">
-                    <Avatar>
-                        <AvatarImage src={user.avatar} alt={user.name} />
-                        <AvatarFallback>{user.name.split(' ').map(n=>n[0]).join('')}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <p className="font-semibold">{user.name}</p>
-                        <p className="text-xs text-muted-foreground">{user.role}</p>
+                <div className="flex items-center gap-4">
+                     <Button variant="ghost" size="icon">
+                        <Bell />
+                        <span className="sr-only">Notifications</span>
+                    </Button>
+                    <div className="flex items-center gap-3">
+                        <Avatar>
+                            <AvatarImage src={user.avatar} alt={user.name} />
+                            <AvatarFallback>{user.name.split(' ').map(n=>n[0]).join('')}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="font-semibold">{user.name}</p>
+                            <p className="text-xs text-muted-foreground">{user.role}</p>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -8,6 +8,8 @@ import {
   BarChart,
   Users,
   Wrench,
+  Bell,
+  Mail,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -40,14 +42,23 @@ export default function DashboardLayout({
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center py-4">
                 <Logo />
-                <div className="flex items-center gap-3">
-                    <Avatar>
-                        <AvatarImage src={user.avatar} alt={user.name} />
-                        <AvatarFallback>{user.name.split(' ').map(n=>n[0]).join('')}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <p className="font-semibold">{user.name}</p>
-                        <p className="text-xs text-muted-foreground">{user.role}</p>
+                <div className="flex items-center gap-4">
+                     <div className="relative">
+                        <Button variant="ghost" size="icon">
+                            <Bell />
+                            <span className="sr-only">Notifications</span>
+                        </Button>
+                        <span className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-destructive border-2 border-card"></span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <Avatar>
+                            <AvatarImage src={user.avatar} alt={user.name} />
+                            <AvatarFallback>{user.name.split(' ').map(n=>n[0]).join('')}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="font-semibold">{user.name}</p>
+                            <p className="text-xs text-muted-foreground">{user.role}</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -64,11 +75,14 @@ export default function DashboardLayout({
                 <Button variant="ghost" className="justify-start gap-3" asChild>
                     <Link href="/dashboard"><Home />Dashboard</Link>
                 </Button>
-                 <Button variant="ghost" className="justify-between gap-3" asChild>
-                    <Link href="/dashboard/projects">
-                        <span className="flex items-center gap-3"><Package />Manage Projects</span>
-                        <Badge variant="destructive">2</Badge>
+                <Button variant="ghost" className="justify-between gap-3" asChild>
+                    <Link href="/dashboard/requests">
+                        <span className="flex items-center gap-3"><Mail />Project Requests</span>
+                        <Badge variant="destructive">1</Badge>
                     </Link>
+                </Button>
+                 <Button variant="ghost" className="justify-start gap-3" asChild>
+                    <Link href="/dashboard/projects"><Package />Manage Projects</Link>
                 </Button>
                  <Button variant="ghost" className="justify-start gap-3" asChild>
                     <Link href="#"><Users />Manage Users</Link>
