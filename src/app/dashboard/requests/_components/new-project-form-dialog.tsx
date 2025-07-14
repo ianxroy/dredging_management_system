@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -94,7 +95,6 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
             variant: "destructive",
         });
     }
-
 
     setIsSubmitting(false);
   }
