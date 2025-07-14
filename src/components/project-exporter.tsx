@@ -40,10 +40,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
               const cell = ws[cellAddress];
               if (cell && cell.v && typeof cell.v === 'string') {
                   const originalValue = cell.v;
-                  // Use a regular expression to find all placeholders
                   const newValue = originalValue.replace(/\{\{([\w\s.-]+)\}\}/g, (match, key) => {
                       const trimmedKey = key.trim();
-                      // If the key exists in projectData, replace it. Otherwise, keep the placeholder.
                       return projectData.hasOwnProperty(trimmedKey) ? projectData[trimmedKey] : match;
                   });
                    if (originalValue !== newValue) {
@@ -61,8 +59,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
               const cellAddress = XLSX.utils.encode_cell({c: C, r: R});
               const cell = ws[cellAddress];
               if (cell && cell.v && typeof cell.v === 'string' && cell.v.trim() === placeholder) {
-                  // Clear the placeholder cell
-                  cell.v = '';
+                  cell.v = ''; // Clear the placeholder cell
                   return {r: R, c: C};
               }
           }
@@ -80,7 +77,6 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     try {
         const workbook = XLSX.read(template.data, { type: 'base64', cellStyles: true });
 
-        // --- Prepare Project Data for Mail Merge ---
         const completionData = project.completionData;
         const totalVolumeDredged = project.progressUpdates.reduce((acc, u) => acc + (u.volumeDredged || 0), 0);
         const daysOperated = completionData ? new Set(project.progressUpdates.map(u => new Date(u.date).toDateString())).size : 'N/A';
@@ -98,7 +94,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             'Region': 'V',
             'PeriodCovered': periodCovered,
             'DredgeDpcn': project.equipment?.[0] || 'N/A',
-            'EquipmentType': 'N/A', // This data is not in the project model
+            'EquipmentType': 'N/A',
             'FinalHourmeterReading': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
             'TotalHoursOperated': completionData?.totalHoursOperated ?? 'N/A',
             'ProjectDurationDays': project.durationDays,
@@ -121,26 +117,24 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             
             const dailyLogStartPos = findPlaceholderRow(ws, '{{DailyUpdatesStart}}');
             if (dailyLogStartPos) {
-                const dailyLogData = project.progressUpdates.map(update => {
-                    return [
-                        format(new Date(update.date), 'd'),
-                        update.dredgingHours,
-                        update.hourMeterReading,
-                        update.cutDepth,
-                        update.cutAdvance,
-                        update.cutWidth,
-                        update.volumeDredged,
-                        update.fuelConsumedDredge,
-                        update.fuelConsumedSupport,
-                        update.fuelIssuanceNo,
-                        update.fuelIssuanceLitres,
-                        update.fuelBalanceInStock,
-                        update.fuelTotalStock,
-                        update.fuelCost,
-                        update.activitiesPerformed,
-                    ];
-                });
-                XLSX.utils.sheet_add_aoa(ws, dailyLogData, { origin: { r: dailyLogStartPos.r, c: dailyLogStartPos.c}, skipHeader: true });
+                const dailyLogData = project.progressUpdates.map(update => ([
+                    format(new Date(update.date), 'd'),
+                    update.dredgingHours,
+                    update.hourMeterReading,
+                    update.cutDepth,
+                    update.cutAdvance,
+                    update.cutWidth,
+                    update.volumeDredged,
+                    update.fuelConsumedDredge,
+                    update.fuelConsumedSupport,
+                    update.fuelIssuanceNo,
+                    update.fuelIssuanceLitres,
+                    update.fuelBalanceInStock,
+                    update.fuelTotalStock,
+                    update.fuelCost,
+                    update.activitiesPerformed,
+                ]));
+                XLSX.utils.sheet_add_aoa(ws, dailyLogData, { origin: dailyLogStartPos, skipHeader: true });
             }
 
             const crewStartPos = findPlaceholderRow(ws, '{{CrewListStart}}');
@@ -149,7 +143,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     member.name,
                     member.position,
                 ]);
-                 XLSX.utils.sheet_add_aoa(ws, crewData, { origin: { r: crewStartPos.r, c: crewStartPos.c }, skipHeader: true });
+                 XLSX.utils.sheet_add_aoa(ws, crewData, { origin: crewStartPos, skipHeader: true });
             }
             
             const materialsStartPos = findPlaceholderRow(ws, '{{MaterialsListStart}}');
@@ -162,7 +156,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     mat.cost,
                     format(new Date(mat.dateDelivered), 'MM/dd/yyyy'),
                  ]);
-                 XLSX.utils.sheet_add_aoa(ws, materialData, { origin: { r: materialsStartPos.r, c: materialsStartPos.c }, skipHeader: true });
+                 XLSX.utils.sheet_add_aoa(ws, materialData, { origin: materialsStartPos, skipHeader: true });
             }
         });
 
