@@ -8,6 +8,16 @@ import {
 } from "@/components/ui/card";
 import { TemplateEditor } from "./_components/template-editor";
 import { getExcelTemplate } from "@/app/actions";
+import { Badge } from "@/components/ui/badge";
+
+const placeholders = [
+    'ProjectName', 'ProjectLocation', 'DredgingProjectId', 'Office', 'Region', 
+    'PeriodCovered', 'DredgeDpcn', 'EquipmentType', 'FinalHourmeterReading', 
+    'TotalHoursOperated', 'ProjectDurationDays', 'NumberOfDaysOperated', 
+    'EccCncNumber', 'TargetVolume', 'TotalVolumeDredged', 'DateStarted', 
+    'FundingSource', 'ProjectCost', 'SupportEquipment', 'ProjectEngineer', 
+    'DredgeMaster'
+];
 
 export default async function TemplatesPage() {
   const initialTemplate = await getExcelTemplate();
@@ -33,6 +43,24 @@ export default async function TemplatesPage() {
         <CardContent>
           <TemplateEditor initialTemplate={initialTemplate} />
         </CardContent>
+      </Card>
+      
+      <Card>
+          <CardHeader>
+            <CardTitle>Available Placeholders</CardTitle>
+            <CardDescription>
+                Use these placeholders in your Excel template file. They will be replaced with the corresponding project data upon export. The daily progress log, crew members, and materials tables are generated automatically.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+                {placeholders.map(placeholder => (
+                    <Badge key={placeholder} variant="outline" className="font-mono">
+                        {`{{${placeholder}}}`}
+                    </Badge>
+                ))}
+            </div>
+          </CardContent>
       </Card>
     </div>
   );
