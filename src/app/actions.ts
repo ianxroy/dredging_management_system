@@ -595,34 +595,42 @@ export async function submitProgressUpdate(formData: FormData) {
             id: doc(collection(db, 'dummy')).id,
         }));
     
-    const updateData: Omit<ProgressUpdate, 'id'> = {
+    const updateData: Partial<ProgressUpdate> = {
+        id: newUpdateId,
         authorId,
         date: new Date().toISOString(),
         remarkCategory: formData.get('remarkCategory') as RemarkCategory,
         remarkSubCategory: formData.get('remarkSubCategory') as RemarkSubCategory,
-        dredgingHours: formData.get('dredgingHours') as string || '00:00',
-        hourMeterReading: Number(formData.get('hourMeterReading')) || 0,
-        cutDepth: Number(formData.get('cutDepth')) || 0,
-        cutAdvance: Number(formData.get('cutAdvance')) || 0,
-        cutWidth: Number(formData.get('cutWidth')) || 0,
-        volume: Number(formData.get('volumeDredged')) || 0,
-        volumeDredged: Number(formData.get('volumeDredged')) || 0,
-        fuelConsumedDredge: Number(formData.get('fuelConsumedDredge')) || 0,
-        fuelConsumedSupport: Number(formData.get('fuelConsumedSupport')) || 0,
-        fuelIssuanceNo: formData.get('fuelIssuanceNo') as string || '',
-        fuelIssuanceLitres: Number(formData.get('fuelIssuanceLitres')) || 0,
-        fuelBalanceInStock: Number(formData.get('fuelBalanceInStock')) || 0,
-        fuelTotalStock: Number(formData.get('fuelTotalStock')) || 0,
-        fuelCost: Number(formData.get('fuelCost')) || 0,
-        activitiesPerformed: formData.get('activitiesPerformed') as any,
         notes: formData.get('notes') as string || '',
         coordinates: project.coordinates || 'N/A',
-        attachmentUrl,
-        materials,
     };
 
+    if (updateData.remarkCategory === 'Operational') {
+        Object.assign(updateData, {
+            dredgingHours: formData.get('dredgingHours') as string || '00:00',
+            hourMeterReading: Number(formData.get('hourMeterReading')) || 0,
+            cutDepth: Number(formData.get('cutDepth')) || 0,
+            cutAdvance: Number(formData.get('cutAdvance')) || 0,
+            cutWidth: Number(formData.get('cutWidth')) || 0,
+            volumeDredged: Number(formData.get('volumeDredged')) || 0,
+            fuelConsumedDredge: Number(formData.get('fuelConsumedDredge')) || 0,
+            fuelConsumedSupport: Number(formData.get('fuelConsumedSupport')) || 0,
+            fuelIssuanceNo: formData.get('fuelIssuanceNo') as string || '',
+            fuelIssuanceLitres: Number(formData.get('fuelIssuanceLitres')) || 0,
+            fuelBalanceInStock: Number(formData.get('fuelBalanceInStock')) || 0,
+            fuelTotalStock: Number(formData.get('fuelTotalStock')) || 0,
+            fuelCost: Number(formData.get('fuelCost')) || 0,
+            activitiesPerformed: formData.get('activitiesPerformed') as any,
+            materials,
+        });
+    }
+
+    if (updateData.remarkCategory === 'Planning / Prep') {
+        Object.assign(updateData, { attachmentUrl });
+    }
+
     await updateDoc(projectRef, {
-      progressUpdates: [...progressUpdates, { ...updateData, id: newUpdateId }],
+      progressUpdates: [...progressUpdates, updateData],
     });
 
     revalidatePath(`/dashboard/projects/${projectId}`);
@@ -651,11 +659,9 @@ export async function completeProject(data: { projectId: string } & Omit<Complet
         
         const completionUpdate: Omit<ProgressUpdate, 'id'> = {
           date: new Date().toISOString(),
-          volume: 0,
           remarkCategory: 'Operational',
           remarkSubCategory: 'Completed',
           notes: 'Project has been marked as completed by the facilitator.',
-          coordinates: 'N/A',
           authorId: project.facilitatorId,
           // Add new fields with default/zero values for the completion entry
           dredgingHours: '00:00',
@@ -778,13 +784,15 @@ export async function submitInquiry(data: { projectId: string; projectName: stri
     }
 }
 
-export async function updateProjectStatus(data: {
-  projectId: string;
-  authorId: string;
-  remarkCategory: RemarkCategory;
-  remarkSubCategory: RemarkSubCategory;
-}) {
-  const { projectId, authorId, remarkCategory, remarkSubCategory } = data;
+export async function updateProjectStatus(formData: FormData) {
+  const projectId = formData.get('projectId') as string;
+  const authorId = formData.get('authorId') as string;
+  const remarkCategory = formData.get('remarkCategory') as RemarkCategory;
+  const remarkSubCategory = formData.get('remarkSubCategory') as RemarkSubCategory;
+  const notes = formData.get('notes') as string | null;
+  const attachmentFile = formData.get('attachment') as File | null;
+  let attachmentUrl = '';
+  
   const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
 
   try {
@@ -792,39 +800,29 @@ export async function updateProjectStatus(data: {
     if (!projectDoc.exists()) {
       throw new Error("Project not found.");
     }
+    
+    if (attachmentFile && attachmentFile.size > 0) {
+        const attachmentRef = ref(storage, `projects/${projectId}/attachments/${doc(collection(db, 'dummy')).id}-${attachmentFile.name}`);
+        await uploadBytes(attachmentRef, attachmentFile);
+        attachmentUrl = await getDownloadURL(attachmentRef);
+    }
 
     const project = projectDoc.data() as Project;
     const progressUpdates = project.progressUpdates || [];
 
-    const newUpdate: Omit<ProgressUpdate, 'id'> = {
+    const newUpdate: Partial<ProgressUpdate> = {
+      id: doc(collection(db, 'dummy')).id,
       authorId: authorId,
       date: new Date().toISOString(),
       remarkCategory: remarkCategory,
       remarkSubCategory: remarkSubCategory,
-      notes: remarkSubCategory, // The note is simply the new status
-      activitiesPerformed: remarkSubCategory,
-      // All operational fields are explicitly set to 0 or empty
-      dredgingHours: '00:00',
-      hourMeterReading: 0,
-      cutDepth: 0,
-      cutAdvance: 0,
-      cutWidth: 0,
-      volume: 0,
-      volumeDredged: 0,
-      fuelConsumedDredge: 0,
-      fuelConsumedSupport: 0,
-      fuelIssuanceNo: '',
-      fuelIssuanceLitres: 0,
-      fuelBalanceInStock: 0,
-      fuelTotalStock: 0,
-      fuelCost: 0,
+      notes: notes || remarkSubCategory,
       coordinates: project.coordinates || 'N/A',
-      attachmentUrl: '',
-      materials: [],
+      attachmentUrl: attachmentUrl || '',
     };
     
     await updateDoc(projectRef, {
-      progressUpdates: [...progressUpdates, { ...newUpdate, id: doc(collection(db, 'dummy')).id }]
+      progressUpdates: [...progressUpdates, newUpdate]
     });
 
     revalidatePath(`/dashboard/projects/${projectId}`);
@@ -836,5 +834,3 @@ export async function updateProjectStatus(data: {
     return { success: false, message: error instanceof Error ? error.message : 'An unknown error occurred.' };
   }
 }
-
-    

@@ -58,11 +58,9 @@ export function ProjectDetails({ project, facilitatorName, userRole, children }:
                 <CardDescription className="break-words">{project.location}</CardDescription>
             </div>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {latestUpdate && (
-          <div className="space-y-2">
-              <h3 className="font-semibold text-md flex items-center gap-2 text-muted-foreground"><GanttChartSquare className="h-5 w-5"/> Project Status</h3>
+         {latestUpdate && (
+          <div className="space-y-2 pt-4">
+              <h3 className="font-semibold text-md flex items-center gap-2 text-muted-foreground"><GanttChartSquare className="h-5 w-5"/> Current Status</h3>
               <div className='flex flex-wrap gap-2'>
                 <Badge variant={getStatusVariant(latestUpdate.remarkSubCategory)}>
                   {latestUpdate.remarkCategory}
@@ -73,9 +71,8 @@ export function ProjectDetails({ project, facilitatorName, userRole, children }:
               </div>
           </div>
         )}
-        
-        <Separator />
-
+      </CardHeader>
+      <CardContent className="space-y-6">
         <div className="flex flex-wrap justify-end items-start gap-2">
             {canUpdate && (
               <UpdateProjectDialog project={project}>
@@ -90,21 +87,24 @@ export function ProjectDetails({ project, facilitatorName, userRole, children }:
             {children}
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-6">
-          <DetailItem Icon={User} label="Facilitator" value={facilitatorName} />
-          <DetailItem Icon={FileText} label="ECC/CNC No." value={project.eccCncNumber} />
-          <DetailItem Icon={Calendar} label="Start Date" value={new Date(project.startDate).toLocaleDateString()} />
-          <DetailItem Icon={Clock} label="Duration" value={`${project.durationDays} days`} />
-          <DetailItem Icon={Target} label="Target Volume" value={`${project.targetVolume.toLocaleString()} m³`} />
-          <DetailItem Icon={Banknote} label="Project Cost" value={`₱${project.projectCost.toLocaleString()}`} />
-        </div>
         <Separator />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-6">
-           <DetailItem Icon={Building} label="Office" value={project.office} />
-           <DetailItem Icon={UserCheck} label="Dredge Master" value={project.dredgeMaster} />
-           <DetailItem Icon={UserCheck} label="Project Engineer" value={project.projectEngineer} />
-           <DetailItem Icon={MapPin} label="Coordinates" value={project.coordinates} />
+        
+        <div className="space-y-6">
+            <h3 className="font-semibold text-md">Project Information</h3>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-6">
+              <DetailItem Icon={User} label="Facilitator" value={facilitatorName} />
+              <DetailItem Icon={FileText} label="ECC/CNC No." value={project.eccCncNumber} />
+              <DetailItem Icon={Calendar} label="Start Date" value={new Date(project.startDate).toLocaleDateString()} />
+              <DetailItem Icon={Clock} label="Duration" value={`${project.durationDays} days`} />
+              <DetailItem Icon={Target} label="Target Volume" value={`${project.targetVolume.toLocaleString()} m³`} />
+              <DetailItem Icon={Banknote} label="Project Cost" value={`₱${project.projectCost.toLocaleString()}`} />
+              <DetailItem Icon={Building} label="Office" value={project.office} />
+              <DetailItem Icon={UserCheck} label="Dredge Master" value={project.dredgeMaster} />
+              <DetailItem Icon={UserCheck} label="Project Engineer" value={project.projectEngineer} />
+              <DetailItem Icon={MapPin} label="Coordinates" value={project.coordinates} />
+            </div>
         </div>
+
         <Separator />
         <div className="grid gap-4">
             <h3 className="font-semibold text-md flex items-center gap-2"><HardHat className="h-4 w-4" /> Equipment</h3>

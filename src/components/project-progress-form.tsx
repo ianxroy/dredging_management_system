@@ -28,7 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Project, RemarkCategory } from "@/lib/types";
 import { activityOptions } from "@/lib/types";
 import { submitProgressUpdate } from "@/app/actions";
-import { CalendarIcon, Loader2, PlusCircle, Save, Sparkles, Trash2 } from "lucide-react";
+import { CalendarIcon, Loader2, PlusCircle, Save, Trash2 } from "lucide-react";
 import { Separator } from "./ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { cn } from "@/lib/utils";
@@ -36,8 +36,6 @@ import { format } from "date-fns";
 import { Calendar } from "./ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Textarea } from "./ui/textarea";
-import { remarkCategoriesMap } from "@/lib/data";
-import { suggestRemark } from "@/ai/flows/suggest-remark";
 
 const materialSchema = z.object({
   quantity: z.coerce.number().min(0, "Quantity must be positive.").optional(),
@@ -48,9 +46,6 @@ const materialSchema = z.object({
 });
 
 const progressFormSchema = z.object({
-  remarkCategory: z.enum(['Planning / Prep', 'Operational']),
-  remarkSubCategory: z.string().min(1, "Status is required."),
-  attachment: z.custom<FileList>().optional(),
   dredgingHours: z.string().regex(/^(?:[0-9]\d{0,2}):[0-5]\d$/, "Invalid time format (H:MM or HH:MM or HHH:MM).").optional(),
   hourMeterReading: z.coerce.number().min(0, "Hour meter reading must be a positive number.").optional(),
   cutDepth: z.coerce.number().min(0, "Depth must be a positive number.").optional(),
@@ -79,23 +74,17 @@ interface ProjectProgressFormProps {
 export function ProjectProgressForm({ project, authorId }: ProjectProgressFormProps) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
-  const [isSuggesting, setIsSuggesting] = useState(false);
-  const latestUpdate = project.progressUpdates?.[project.progressUpdates.length-1];
+  const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
   
-  const isOperationalPhase = latestUpdate?.remarkCategory === 'Operational' && latestUpdate?.remarkSubCategory !== 'Completed';
+  const isOngoingOperation = latestUpdate?.remarkSubCategory === 'Ongoing Operation';
 
   const form = useForm<ProgressFormValues>({
     resolver: zodResolver(progressFormSchema),
     defaultValues: {
-      remarkCategory: latestUpdate?.remarkCategory || 'Planning / Prep',
-      remarkSubCategory: latestUpdate?.remarkSubCategory || '',
       activitiesPerformed: "",
       notes: "",
       materials: [],
       dredgingHours: "",
-      hourMeterReading: undefined,
-      volumeDredged: undefined,
-      fuelCost: undefined,
     },
   });
 
@@ -104,33 +93,30 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
     name: "materials",
   });
   
-  const attachmentRef = form.register("attachment");
-  const selectedCategory = form.watch('remarkCategory');
-  const subCategoryOptions = remarkCategoriesMap[selectedCategory] || [];
-
-
   function onSubmit(data: ProgressFormValues) {
     startTransition(async () => {
       const formData = new FormData();
       formData.append('projectId', project.id);
       formData.append('authorId', authorId);
       
+      // We always include the latest status with the submission
+      formData.append('remarkCategory', latestUpdate.remarkCategory);
+      formData.append('remarkSubCategory', latestUpdate.remarkSubCategory);
+
       const dataToSubmit: Partial<ProgressFormValues> & { activitiesPerformed: string } = {
         ...data,
-        activitiesPerformed: data.activitiesPerformed || data.remarkSubCategory,
+        activitiesPerformed: data.activitiesPerformed || data.notes || latestUpdate.remarkSubCategory,
       };
 
       Object.entries(dataToSubmit).forEach(([key, value]) => {
-        if (key === 'attachment' && value instanceof FileList && value.length > 0) {
-            formData.append('attachment', value[0]);
-        } else if (key === 'materials') {
+        if (key === 'materials') {
             formData.append('materials', JSON.stringify(
                 (value as any[])?.map(m => ({
                     ...m,
                     dateDelivered: m.dateDelivered.toISOString(),
                 })) || []
             ));
-        } else if (value !== undefined && value !== null) {
+        } else if (value !== undefined && value !== null && value !== '') {
           formData.append(key, String(value));
         }
       });
@@ -143,8 +129,6 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
           description: `Successfully logged progress for ${project.name}.`,
         });
         form.reset({
-          remarkCategory: data.remarkCategory,
-          remarkSubCategory: data.remarkSubCategory,
           activitiesPerformed: "",
           notes: "",
           materials: [],
@@ -158,49 +142,17 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       }
     });
   }
-
-  const handleSuggestRemark = async () => {
-    const notes = form.getValues('notes');
-    if (!notes) {
-      toast({
-        title: "Notes Required",
-        description: "Please enter some progress notes before suggesting a remark.",
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    setIsSuggesting(true);
-    try {
-      const result = await suggestRemark({ dailyProgressNotes: notes });
-      form.setValue('remarkCategory', result.category);
-      form.setValue('remarkSubCategory', result.subCategory, { shouldValidate: true });
-      toast({
-        title: "Remark Suggested!",
-        description: "AI has suggested a category and sub-category based on your notes.",
-      });
-    } catch (error) {
-      console.error("Error suggesting remark:", error);
-      toast({
-        title: "Suggestion Failed",
-        description: "Could not generate a remark suggestion at this time.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSuggesting(false);
-    }
-  };
-
-  if (!isOperationalPhase) {
+  
+  if (!isOngoingOperation) {
     return null;
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">Daily Progress Log</CardTitle>
+        <CardTitle className="font-headline text-2xl">Daily Operational Log</CardTitle>
         <CardDescription>
-          Log daily activities and status changes for "{project.name}".
+          Log daily activities for "{project.name}". Status is set to "Ongoing Operation".
         </CardDescription>
       </CardHeader>
         <Form {...form}>
@@ -211,23 +163,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                   name="notes"
                   render={({ field }) => (
                     <FormItem>
-                        <div className="flex justify-between items-center">
-                            <FormLabel>Daily Progress Notes</FormLabel>
-                            <Button 
-                                type="button" 
-                                variant="outline" 
-                                size="sm"
-                                onClick={handleSuggestRemark}
-                                disabled={isSuggesting}
-                            >
-                                {isSuggesting ? (
-                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                ) : (
-                                    <Sparkles className="mr-2 h-4 w-4" />
-                                )}
-                                Suggest Remark
-                            </Button>
-                        </div>
+                        <FormLabel>Daily Progress Notes</FormLabel>
                         <FormControl>
                           <Textarea placeholder="Describe today's progress, activities, or any issues encountered..." {...field} />
                         </FormControl>
@@ -235,54 +171,8 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                     </FormItem>
                   )}
                 />
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="remarkCategory"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Status Category</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Select a category..." /></SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {Object.keys(remarkCategoriesMap).map((cat) => (
-                              <SelectItem key={cat} value={cat as RemarkCategory}>{cat}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="remarkSubCategory"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Detailed Status</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger><SelectValue placeholder="Select a detailed status..." /></SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {subCategoryOptions.map((subCat) => (
-                              <SelectItem key={subCat} value={subCat}>{subCat}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                
-                <Separator/>
 
-                {selectedCategory === 'Operational' ? (
-                  <div className="space-y-6">
+                <div className="space-y-6">
                     <FormField
                       control={form.control}
                       name="activitiesPerformed"
@@ -577,28 +467,10 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                         </Button>
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  <FormField
-                    control={form.control}
-                    name="attachment"
-                    render={() => (
-                      <FormItem>
-                        <FormLabel>Required Attachment</FormLabel>
-                        <FormControl>
-                          <Input type="file" {...attachmentRef} />
-                        </FormControl>
-                         <FormDescription>
-                          Every status update in the "Planning / Prep" phase requires a supporting document.
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
+                </div>
               </CardContent>
               <CardFooter>
-                <Button type="submit" disabled={isPending || isSuggesting} className="ml-auto">
+                <Button type="submit" disabled={isPending} className="ml-auto">
                   {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4"/>}
                   Submit Log
                 </Button>
@@ -608,5 +480,3 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
     </Card>
   );
 }
-
-    
