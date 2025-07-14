@@ -49,7 +49,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
 
       <div className="grid gap-8 md:grid-cols-3">
         <div className="md:col-span-2 flex flex-col gap-8">
-            <ProjectProgressForm project={project} />
+            <ProjectProgressForm project={project} authorId="user-admin-01" />
             <Separator />
             <ProgressHistory project={project} userMap={userMap} />
         </div>
@@ -60,3 +60,5 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
     </div>
   );
 }
+
+    

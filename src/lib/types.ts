@@ -38,17 +38,27 @@ export type ProgressUpdate = {
   authorId: string;
 };
 
+export type CrewMember = {
+    name: string;
+    position: string;
+}
+
 export type Project = {
   id: string;
+  dredgingProjectId: string;
   name: string;
   location: string;
   targetVolume: number;
-  startDate: string;
+  startDate: string; // ISO string
   durationDays: number;
+  projectCost: number;
+  fundingSource: string;
+  eccCncNumber: string;
   equipment: string[];
   facilitatorId: string;
   adminNotes: string[];
   progressUpdates: ProgressUpdate[];
+  crew: CrewMember[];
 };
 
 export type CarouselItem = {
@@ -77,5 +87,7 @@ export type Notification = {
     message: string;
     link: string;
     read: boolean;
-    timestamp: any; // Firestore ServerTimestamp
+    timestamp: any; // Firestore ServerTimestamp or ISO string
 };
+
+    

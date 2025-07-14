@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -24,29 +24,28 @@ interface NotificationBellProps {
 export function NotificationBell({ userId, initialNotifications }: NotificationBellProps) {
   const [notifications, setNotifications] = useState(initialNotifications);
   const [isOpen, setIsOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const handleOpenChange = async (open: boolean) => {
     setIsOpen(open);
     if (open && unreadCount > 0) {
-      const unreadIds = notifications.filter(n => !n.read).map(n => n.id);
-      await markNotificationsAsRead(userId, unreadIds);
-      
-      const updatedNotifications = await getNotifications(userId);
-      setNotifications(updatedNotifications);
+      startTransition(async () => {
+        await markNotificationsAsRead(userId);
+        const updatedNotifications = await getNotifications(userId);
+        setNotifications(updatedNotifications);
+      });
     }
   };
 
   useEffect(() => {
-      // This could be replaced with a real-time listener (e.g., Firestore onSnapshot)
-      // for a more dynamic experience.
       const interval = setInterval(async () => {
-          if (!isOpen) {
+          if (!isOpen && document.visibilityState === 'visible') {
               const latestNotifications = await getNotifications(userId);
               setNotifications(latestNotifications);
           }
-      }, 30000); // Poll for new notifications every 30 seconds
+      }, 30000); // Poll every 30 seconds
 
       return () => clearInterval(interval);
   }, [userId, isOpen]);
@@ -59,7 +58,7 @@ export function NotificationBell({ userId, initialNotifications }: NotificationB
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
-              className="absolute top-1 right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+              className="absolute top-1 right-1 h-5 w-5 flex items-center justify-center p-0 text-xs animate-pulse"
             >
               {unreadCount}
             </Badge>
@@ -79,9 +78,10 @@ export function NotificationBell({ userId, initialNotifications }: NotificationB
                         <Link
                             key={notif.id}
                             href={notif.link}
-                            className="p-4 text-sm hover:bg-muted/50"
+                            onClick={() => setIsOpen(false)}
+                            className="p-4 text-sm hover:bg-muted/50 transition-colors"
                         >
-                            <p className={!notif.read ? 'font-semibold' : ''}>{notif.message}</p>
+                            <p className={!notif.read ? 'font-semibold text-foreground' : 'text-muted-foreground'}>{notif.message}</p>
                             <p className="text-xs text-muted-foreground mt-1">
                                 {new Date(notif.timestamp).toLocaleString()}
                             </p>
@@ -100,3 +100,5 @@ export function NotificationBell({ userId, initialNotifications }: NotificationB
     </Popover>
   );
 }
+
+    

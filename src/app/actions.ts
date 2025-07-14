@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId } from "firebase/firestore";
+import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User, Notification } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate } from "@/lib/types";
 import { z } from "zod";
 
 const CAROUSEL_COLLECTION = "carousel-items";
@@ -205,41 +205,57 @@ export async function createProjectFromRequest(data: {
     const { requestId, requesterId, ...projectData } = data;
     const projectRef = doc(collection(db, PROJECTS_COLLECTION));
     const requestRef = doc(db, REQUESTS_COLLECTION, requestId);
-    const notificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
-
+    
     const batch = writeBatch(db);
 
     const newProject: Omit<Project, 'id'> = {
         name: projectData.projectName,
         location: projectData.projectLocation,
-        equipment: [projectData.dredgeDpcn], // Start with the main dredge
+        equipment: [projectData.dredgeDpcn],
         facilitatorId: projectData.facilitatorId,
         startDate: new Date().toISOString(),
-        durationDays: 0, // Admin can set this later
-        targetVolume: 0, // Admin can set this later
+        durationDays: 0, 
+        targetVolume: 0,
         adminNotes: [],
         progressUpdates: [],
+        dredgingProjectId: projectRef.id, // Default to Firestore ID
+        fundingSource: '',
+        projectCost: 0,
+        eccCncNumber: '',
+        crew: [],
     };
     
     batch.set(projectRef, newProject);
     batch.update(requestRef, { status: 'Accepted' });
 
     // Create notification for LGU user
-    const notification = {
+    const lguNotificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+    const lguNotification: Omit<Notification, 'id' | 'timestamp'> = {
         userId: requesterId,
         message: `Your project request "${projectData.projectName}" has been approved.`,
         link: `/lgu-dashboard/projects/${projectRef.id}`,
         read: false,
-        timestamp: serverTimestamp(),
     };
-    batch.set(notificationRef, notification);
+    batch.set(lguNotificationRef, { ...lguNotification, timestamp: serverTimestamp() });
+
+    // Create notification for Facilitator
+    const facilitatorNotificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+    const facilitatorNotification: Omit<Notification, 'id' | 'timestamp'> = {
+        userId: projectData.facilitatorId,
+        message: `You have been assigned to a new project: "${projectData.projectName}".`,
+        link: `/facilitator-dashboard/projects/${projectRef.id}`,
+        read: false,
+    };
+    batch.set(facilitatorNotificationRef, { ...facilitatorNotification, timestamp: serverTimestamp() });
+
 
     try {
         await batch.commit();
         revalidatePath('/dashboard/requests');
         revalidatePath('/dashboard/projects');
         revalidatePath('/dashboard');
-        revalidatePath(`/lgu-dashboard`); // Revalidate LGU dashboard for new notifications
+        revalidatePath(`/lgu-dashboard`);
+        revalidatePath(`/facilitator-dashboard`);
         return { success: true, message: 'Project created successfully!' };
     } catch (error) {
         console.error("Error creating project:", error);
@@ -247,19 +263,99 @@ export async function createProjectFromRequest(data: {
     }
 }
 
+const updateProjectSchema = z.object({
+  id: z.string(),
+  dredgingProjectId: z.string().min(1, "Dredging Project ID is required."),
+  targetVolume: z.coerce.number().min(0, "Target volume must be a positive number."),
+  fundingSource: z.string().min(1, "Funding source is required."),
+  durationDays: z.coerce.number().int().min(0, "Duration must be a positive number of days."),
+  projectCost: z.coerce.number().min(0, "Project cost must be a positive number."),
+  startDate: z.string().min(1, "Start date is required."),
+  equipment: z.array(z.string()).min(1, "At least one piece of equipment is required."),
+  eccCncNumber: z.string().optional(),
+  crew: z.array(z.object({
+    name: z.string().min(1, "Crew member name is required."),
+    position: z.string().min(1, "Crew member position is required."),
+  })).optional(),
+});
+
+export async function updateProjectDetails(formData: FormData) {
+  try {
+    const rawData = {
+      id: formData.get('id'),
+      dredgingProjectId: formData.get('dredgingProjectId'),
+      targetVolume: formData.get('targetVolume'),
+      fundingSource: formData.get('fundingSource'),
+      durationDays: formData.get('durationDays'),
+      projectCost: formData.get('projectCost'),
+      startDate: formData.get('startDate'),
+      equipment: formData.getAll('equipment'),
+      eccCncNumber: formData.get('eccCncNumber'),
+      crew: JSON.parse(formData.get('crew') as string || '[]'),
+    };
+    
+    const parsed = updateProjectSchema.safeParse(rawData);
+
+    if (!parsed.success) {
+      throw new Error(parsed.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', '));
+    }
+    
+    const { id, ...projectData } = parsed.data;
+
+    const projectRef = doc(db, PROJECTS_COLLECTION, id);
+    await updateDoc(projectRef, {
+      ...projectData,
+    });
+    
+    revalidatePath(`/dashboard/projects/${id}`);
+    revalidatePath('/dashboard/projects');
+
+    return { success: true, message: 'Project details updated successfully.' };
+  } catch (error) {
+     console.error("Error updating project details:", error);
+    return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
+  }
+}
+
+
 export async function getProjects(): Promise<Project[]> {
     try {
         const snapshot = await getDocs(collection(db, PROJECTS_COLLECTION));
         if(snapshot.empty) return [];
-        return snapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        } as Project));
+        return snapshot.docs.map(doc => {
+            const data = doc.data();
+            const project = {
+                id: doc.id,
+                ...data,
+                // Ensure defaults for new fields if they don't exist in Firestore
+                dredgingProjectId: data.dredgingProjectId || doc.id,
+                fundingSource: data.fundingSource || '',
+                projectCost: data.projectCost || 0,
+                eccCncNumber: data.eccCncNumber || '',
+                crew: data.crew || [],
+            } as Project;
+
+            // Convert Firestore Timestamps to ISO strings if they exist
+            if (data.startDate instanceof Timestamp) {
+              project.startDate = data.startDate.toDate().toISOString();
+            }
+             if (Array.isArray(data.progressUpdates)) {
+                project.progressUpdates = data.progressUpdates.map((update: any) => {
+                    if (update.date instanceof Timestamp) {
+                        return { ...update, date: update.date.toDate().toISOString() };
+                    }
+                    return update;
+                });
+            }
+
+            return project;
+        });
     } catch (error) {
         console.error("Error fetching projects:", error);
         return [];
     }
 }
+
 
 export async function getUsers(role?: User['role']): Promise<User[]> {
      try {
@@ -330,6 +426,9 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
 // --- Notification Actions ---
 
 export async function getNotifications(userId: string): Promise<Notification[]> {
+    if (!userId) {
+        return [];
+    }
     try {
         const q = query(
             collection(db, NOTIFICATIONS_COLLECTION), 
@@ -353,12 +452,23 @@ export async function getNotifications(userId: string): Promise<Notification[]> 
     }
 }
 
-export async function markNotificationsAsRead(userId: string, notificationIds: string[]) {
+export async function markNotificationsAsRead(userId: string) {
+    if (!userId) return { success: false, message: "User ID is required." };
+    
     try {
+        const q = query(
+            collection(db, NOTIFICATIONS_COLLECTION),
+            where("userId", "==", userId),
+            where("read", "==", false)
+        );
+        const snapshot = await getDocs(q);
+        if (snapshot.empty) {
+            return { success: true }; // No unread notifications
+        }
+
         const batch = writeBatch(db);
-        notificationIds.forEach(id => {
-            const notifRef = doc(db, NOTIFICATIONS_COLLECTION, id);
-            batch.update(notifRef, { read: true });
+        snapshot.docs.forEach(doc => {
+            batch.update(doc.ref, { read: true });
         });
         await batch.commit();
 
@@ -371,3 +481,46 @@ export async function markNotificationsAsRead(userId: string, notificationIds: s
         return { success: false, message: "Failed to update notifications." };
     }
 }
+
+// --- Progress Update Actions (Facilitator) ---
+export async function submitProgressUpdate(data: {
+  projectId: string;
+  authorId: string;
+  volume: number;
+  notes: string;
+  coordinates: string;
+  remarkCategory: string;
+  remarkSubCategory: string;
+}) {
+  try {
+    const { projectId, ...updateData } = data;
+    const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
+
+    const newUpdate: Omit<ProgressUpdate, 'id'> = {
+      ...updateData,
+      date: new Date().toISOString(),
+      id: doc(collection(db, 'dummy')).id, // Generate a unique ID
+    };
+
+    const projectDoc = await getDoc(projectRef);
+    if (!projectDoc.exists()) {
+      throw new Error("Project not found.");
+    }
+    const project = projectDoc.data() as Project;
+    const progressUpdates = project.progressUpdates || [];
+    
+    await updateDoc(projectRef, {
+      progressUpdates: [...progressUpdates, newUpdate],
+    });
+
+    revalidatePath(`/dashboard/projects/${projectId}`);
+    revalidatePath(`/facilitator-dashboard/projects/${projectId}`);
+
+    return { success: true, message: "Progress update submitted successfully." };
+  } catch (error) {
+    console.error("Error submitting progress update:", error);
+    return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
+  }
+}
+
+    

@@ -8,8 +8,7 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, FileText, Eye, FolderSearch } from "lucide-react"
+import { Eye, FolderSearch, FileText } from "lucide-react"
 import type { Project, User } from "@/lib/types"
 import Link from "next/link"
 
@@ -49,15 +48,13 @@ export function ProjectsTable({ projects, users }: ProjectsTableProps) {
             <TableHead>Facilitator</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Target Volume (m³)</TableHead>
-            <TableHead>
-              <span className="sr-only">Actions</span>
-            </TableHead>
+            <TableHead className="text-center">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {projects.length > 0 ? (
             projects.map((project) => {
-              const latestUpdate = project.progressUpdates[project.progressUpdates.length - 1];
+              const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
               return (
                 <TableRow key={project.id}>
                   <TableCell className="font-medium">{project.name}</TableCell>
@@ -69,22 +66,19 @@ export function ProjectsTable({ projects, users }: ProjectsTableProps) {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">{project.targetVolume.toLocaleString()}</TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
+                  <TableCell className="text-center">
+                     <div className="flex items-center justify-center gap-2">
+                        <Button variant="outline" size="sm" asChild>
+                           <Link href={`/dashboard/projects/${project.id}`}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            View
+                           </Link>
                         </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem asChild>
-                          <Link href={`/dashboard/projects/${project.id}`}><Eye className="mr-2 h-4 w-4" />View/Update</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem><FileText className="mr-2 h-4 w-4" />View Documents</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                        <Button variant="ghost" size="sm">
+                            <FileText className="mr-2 h-4 w-4" />
+                            Documents
+                        </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               )
@@ -104,3 +98,5 @@ export function ProjectsTable({ projects, users }: ProjectsTableProps) {
     </div>
   )
 }
+
+    

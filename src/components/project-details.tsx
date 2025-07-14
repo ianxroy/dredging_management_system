@@ -1,8 +1,10 @@
+import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Project } from "@/lib/types";
 import { Badge } from "./ui/badge";
-import { User, Calendar, Clock, Target, HardHat, FileText } from "lucide-react";
+import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2 } from "lucide-react";
+import { UpdateProjectDialog } from './update-project-dialog';
 
 interface ProjectDetailsProps {
   project: Project;
@@ -11,7 +13,7 @@ interface ProjectDetailsProps {
 
 const DetailItem = ({ Icon, label, value }: { Icon: React.ElementType, label: string, value: React.ReactNode }) => (
   <div className="flex items-start gap-3">
-    <Icon className="h-5 w-5 text-muted-foreground mt-1" />
+    <Icon className="h-5 w-5 text-muted-foreground mt-1 flex-shrink-0" />
     <div className="flex flex-col">
       <span className="text-sm text-muted-foreground">{label}</span>
       <span className="font-medium">{value}</span>
@@ -20,34 +22,58 @@ const DetailItem = ({ Icon, label, value }: { Icon: React.ElementType, label: st
 );
 
 export function ProjectDetails({ project, facilitatorName }: ProjectDetailsProps) {
-  const latestUpdate = project.progressUpdates[project.progressUpdates.length - 1];
+  const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
 
   return (
     <Card className="sticky top-24">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">{project.name}</CardTitle>
-        <CardDescription>{project.location}</CardDescription>
+        <div className="flex justify-between items-start">
+            <div>
+                <CardTitle className="font-headline text-2xl">{project.name}</CardTitle>
+                <CardDescription>{project.location}</CardDescription>
+            </div>
+            <UpdateProjectDialog project={project}>
+                <Edit className="h-4 w-4" />
+                Update
+            </UpdateProjectDialog>
+        </div>
       </CardHeader>
       <CardContent className="grid gap-6">
-        <div className="grid gap-4">
+        <div className="grid grid-cols-2 gap-4">
           <DetailItem Icon={User} label="Facilitator" value={facilitatorName} />
+          <DetailItem Icon={FileText} label="ECC/CNC No." value={project.eccCncNumber || 'N/A'} />
           <DetailItem Icon={Calendar} label="Start Date" value={new Date(project.startDate).toLocaleDateString()} />
           <DetailItem Icon={Clock} label="Duration" value={`${project.durationDays} days`} />
           <DetailItem Icon={Target} label="Target Volume" value={`${project.targetVolume.toLocaleString()} m³`} />
-          <DetailItem Icon={FileText} label="Latest Status" value={<Badge variant={latestUpdate?.remarkSubCategory === 'Completed' ? 'default' : 'secondary'}>{latestUpdate?.remarkSubCategory}</Badge>} />
+          <DetailItem Icon={Banknote} label="Project Cost" value={`₱${project.projectCost.toLocaleString()}`} />
         </div>
         <Separator />
         <div className="grid gap-4">
-            <h3 className="font-semibold text-md">Equipment</h3>
+            <h3 className="font-semibold text-md flex items-center gap-2"><HardHat className="h-4 w-4" /> Equipment</h3>
             <div className="flex flex-wrap gap-2">
             {project.equipment.map((item, index) => (
-                <Badge key={index} variant="outline" className="flex items-center gap-2">
-                    <HardHat className="h-3 w-3" />
+                <Badge key={index} variant="outline">
                     {item}
                 </Badge>
             ))}
             </div>
         </div>
+         {project.crew && project.crew.length > 0 && (
+            <>
+                <Separator />
+                <div className="grid gap-4">
+                    <h3 className="font-semibold text-md flex items-center gap-2"><Users2 className="h-4 w-4" /> Crew Members</h3>
+                    <div className="space-y-2">
+                        {project.crew.map((member, index) => (
+                            <div key={index} className="flex justify-between items-center text-sm p-2 bg-muted/50 rounded-md">
+                                <span className="font-medium">{member.name}</span>
+                                <span className="text-muted-foreground">{member.position}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </>
+        )}
         {project.adminNotes.length > 0 && (
           <>
             <Separator />
@@ -63,3 +89,5 @@ export function ProjectDetails({ project, facilitatorName }: ProjectDetailsProps
     </Card>
   );
 }
+
+    

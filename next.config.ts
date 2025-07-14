@@ -25,6 +25,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Adding this experimental flag can sometimes help with HMR issues in development.
+  experimental: {
+    serverComponentsExternalPackages: ['firebase-admin'],
+  },
 };
 
 export default nextConfig;
+
+    

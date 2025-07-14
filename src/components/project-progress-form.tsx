@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -34,7 +34,8 @@ import { useToast } from "@/hooks/use-toast";
 import type { Project, RemarkCategory } from "@/lib/types";
 import { remarkCategoriesMap } from "@/lib/data";
 import { suggestRemark } from "@/ai/flows/suggest-remark";
-import { Sparkles, Loader2, Send } from "lucide-react";
+import { submitProgressUpdate } from "@/app/actions";
+import { Sparkles, Loader2 } from "lucide-react";
 
 const progressFormSchema = z.object({
   volume: z.coerce.number().min(0, "Volume must be a positive number."),
@@ -48,9 +49,10 @@ type ProgressFormValues = z.infer<typeof progressFormSchema>;
 
 interface ProjectProgressFormProps {
   project: Project;
+  authorId: string;
 }
 
-export function ProjectProgressForm({ project }: ProjectProgressFormProps) {
+export function ProjectProgressForm({ project, authorId }: ProjectProgressFormProps) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [isSuggesting, setIsSuggesting] = useState(false);
@@ -102,14 +104,26 @@ export function ProjectProgressForm({ project }: ProjectProgressFormProps) {
   };
 
   function onSubmit(data: ProgressFormValues) {
-    startTransition(() => {
-      // Mock submission
-      console.log(data);
-      toast({
-        title: "Progress Submitted",
-        description: `Successfully logged daily progress for ${project.name}.`,
+    startTransition(async () => {
+      const result = await submitProgressUpdate({
+        projectId: project.id,
+        authorId,
+        ...data,
       });
-      form.reset();
+
+      if (result.success) {
+        toast({
+          title: "Progress Submitted",
+          description: `Successfully logged daily progress for ${project.name}.`,
+        });
+        form.reset();
+      } else {
+        toast({
+          title: "Submission Failed",
+          description: result.message,
+          variant: "destructive",
+        });
+      }
     });
   }
 
@@ -165,7 +179,7 @@ export function ProjectProgressForm({ project }: ProjectProgressFormProps) {
                       variant="outline"
                       size="sm"
                       onClick={handleSuggestRemark}
-                      disabled={isSuggesting}
+                      disabled={isSuggesting || isPending}
                     >
                       {isSuggesting ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -249,3 +263,5 @@ export function ProjectProgressForm({ project }: ProjectProgressFormProps) {
     </Card>
   );
 }
+
+    
