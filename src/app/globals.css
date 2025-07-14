@@ -90,6 +90,7 @@
     }
     .media-carousel .swiper-slide {
         @apply !w-auto flex-shrink-0;
+        background: transparent;
     }
     .media-carousel .swiper-slide video,
     .media-carousel .swiper-slide img {
@@ -104,10 +105,27 @@
         filter: none;
         transform: scale(1);
     }
+    .media-carousel .swiper-pagination {
+        @apply !bottom-0;
+    }
     .media-carousel .swiper-pagination-bullet {
         @apply bg-white;
     }
     .media-carousel .swiper-pagination-bullet-active {
         @apply bg-primary;
+    }
+
+    .media-carousel .swiper-button-next,
+    .media-carousel .swiper-button-prev {
+        @apply text-white bg-black/30 rounded-full w-10 h-10;
+        transition: background-color 0.3s ease;
+    }
+    .media-carousel .swiper-button-next:hover,
+    .media-carousel .swiper-button-prev:hover {
+        @apply bg-black/60;
+    }
+    .media-carousel .swiper-button-next::after,
+    .media-carousel .swiper-button-prev::after {
+        @apply !text-xl;
     }
 }
