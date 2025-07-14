@@ -4,7 +4,6 @@ import { ArrowLeft, Construction } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ProjectDetails } from '@/components/project-details';
-import { ProjectProgressForm } from '@/components/project-progress-form';
 import { ProgressHistory } from '@/components/progress-history';
 import { Separator } from '@/components/ui/separator';
 
@@ -49,8 +48,6 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
 
       <div className="grid gap-8 md:grid-cols-3">
         <div className="md:col-span-2 flex flex-col gap-8">
-            <ProjectProgressForm project={project} authorId="user-admin-01" />
-            <Separator />
             <ProgressHistory project={project} userMap={userMap} />
         </div>
         <div className="md:col-span-1">

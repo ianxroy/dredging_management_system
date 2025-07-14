@@ -90,7 +90,7 @@ export default async function DashboardLayout({
                     <Link href="#"><Wrench />Equipment</Link>
                 </Button>
                  <Button variant="ghost" className="justify-start gap-3" asChild>
-                    <Link href="#"><BarChart />View Reports</Link>
+                    <Link href="#"><BarChart />Reports & Templates</Link>
                 </Button>
                  <Button variant="ghost" className="justify-start gap-3" asChild>
                     <Link href="/dashboard/settings"><Settings />Settings</Link>
