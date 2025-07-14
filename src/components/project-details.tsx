@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -31,9 +32,9 @@ export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDe
   return (
     <Card className="sticky top-24">
       <CardHeader>
-        <div className="flex justify-between items-start gap-2">
-            <div>
-                <CardTitle className="font-headline text-2xl">{project.name}</CardTitle>
+        <div className="flex justify-between items-start gap-4">
+            <div className="flex-1 min-w-0">
+                <CardTitle className="font-headline text-2xl break-words">{project.name}</CardTitle>
                 <CardDescription>{project.location}</CardDescription>
             </div>
             <div className="flex gap-2 flex-shrink-0">
