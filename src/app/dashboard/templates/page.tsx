@@ -17,7 +17,7 @@ export default async function TemplatesPage() {
       <div>
         <h2 className="text-2xl font-bold tracking-tight font-headline">Reports & Templates</h2>
         <p className="text-muted-foreground">
-          Configure the layout for Excel exports.
+          Manage the template used for Excel exports.
         </p>
       </div>
 
@@ -25,8 +25,9 @@ export default async function TemplatesPage() {
         <CardHeader>
           <CardTitle>Excel Export Template</CardTitle>
           <CardDescription>
-            Map project data fields to specific cells in the Excel export.
-            For table data like progress history, specify the starting row and the columns will be generated automatically.
+            Upload a styled Excel (.xlsx) file with placeholders to serve as the template. 
+            The system will replace placeholders like `{{ProjectName}}` with actual project data during export.
+            This preserves all your original formatting and styling.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -36,5 +37,3 @@ export default async function TemplatesPage() {
     </div>
   );
 }
-
-    

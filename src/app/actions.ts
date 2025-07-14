@@ -668,10 +668,10 @@ export async function completeProject(data: { projectId: string } & Omit<Complet
 
 // --- Excel Template Actions ---
 
-export async function saveExcelTemplate(template: ExcelTemplate) {
+export async function saveExcelTemplate(templateData: { name: string; data: string }) {
   try {
     const templateRef = doc(db, CONFIG_COLLECTION, "excel-template");
-    await setDoc(templateRef, template);
+    await setDoc(templateRef, templateData);
     revalidatePath('/dashboard/templates');
     return { success: true, message: "Excel template saved successfully." };
   } catch (error) {
@@ -680,18 +680,16 @@ export async function saveExcelTemplate(template: ExcelTemplate) {
   }
 }
 
-export async function getExcelTemplate(): Promise<ExcelTemplate> {
+export async function getExcelTemplate(): Promise<ExcelTemplate | null> {
   try {
     const templateRef = doc(db, CONFIG_COLLECTION, "excel-template");
     const docSnap = await getDoc(templateRef);
     if (docSnap.exists()) {
       return docSnap.data() as ExcelTemplate;
     }
-    return {}; // Return empty object if no template is saved
+    return null; 
   } catch (error) {
     console.error("Error fetching Excel template:", error);
-    return {};
+    return null;
   }
 }
-
-    

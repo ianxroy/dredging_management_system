@@ -62,7 +62,7 @@ export type ProgressUpdate = {
   hourMeterReading: number;
   cutDepth: number;
   cutAdvance: number;
-  cutWidth: number;
+cutWidth: number;
   volumeDredged: number; // Replaces 'volume'
   fuelConsumedDredge: number;
   fuelConsumedSupport: number;
@@ -152,7 +152,6 @@ export type Notification = {
 };
 
 export type ExcelTemplate = {
-    [key: string]: string;
+    name: string;
+    data: string; // Base64 encoded .xlsx file
 };
-
-    
