@@ -27,9 +27,10 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         slidesPerView={'auto'}
         loop={false}
         autoplay={{
-          delay: 3000,
+          delay: 10000,
           disableOnInteraction: false,
         }}
+        speed={1000}
         navigation={true}
         coverflowEffect={{
           rotate: 0,
