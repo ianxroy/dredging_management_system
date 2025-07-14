@@ -132,6 +132,8 @@ export async function submitProjectRequest(formData: FormData) {
     }
     const { riverName, location, requesterId, letterRequest, pictures } = parsed.data;
 
+    const batch = writeBatch(db);
+    
     const requestDocRef = doc(collection(db, REQUESTS_COLLECTION));
     const requestId = requestDocRef.id;
 
@@ -150,7 +152,7 @@ export async function submitProjectRequest(formData: FormData) {
     );
 
     // Save to Firestore
-    await setDoc(requestDocRef, {
+    batch.set(requestDocRef, {
       riverName,
       location,
       requesterId,
@@ -160,7 +162,31 @@ export async function submitProjectRequest(formData: FormData) {
       status: 'Pending',
     });
 
+    // Create notification for Admin
+    const adminNotificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+    const adminNotification: Omit<Notification, 'id' | 'timestamp'> = {
+        userId: 'user-admin-01', // Hardcoded admin user ID
+        message: `New project request submitted for "${riverName}".`,
+        link: `/dashboard/requests`,
+        read: false,
+    };
+    batch.set(adminNotificationRef, { ...adminNotification, timestamp: serverTimestamp() });
+
+    // Create notification for LGU user
+    const lguNotificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+    const lguNotification: Omit<Notification, 'id' | 'timestamp'> = {
+        userId: requesterId,
+        message: `Your project request for "${riverName}" has been submitted.`,
+        link: `/lgu-dashboard/requests`,
+        read: false,
+    };
+    batch.set(lguNotificationRef, { ...lguNotification, timestamp: serverTimestamp() });
+
+
+    await batch.commit();
+
     revalidatePath('/dashboard/requests');
+    revalidatePath('/lgu-dashboard/requests');
     return { success: true, message: "Project request submitted successfully." };
 
   } catch (error) {
@@ -169,9 +195,15 @@ export async function submitProjectRequest(formData: FormData) {
   }
 }
 
-export async function getProjectRequests(): Promise<ProjectRequest[]> {
+export async function getProjectRequests(lguId?: string): Promise<ProjectRequest[]> {
     try {
-        const q = query(collection(db, REQUESTS_COLLECTION), where("status", "==", "Pending"));
+        let q;
+        if (lguId) {
+            q = query(collection(db, REQUESTS_COLLECTION), where("requesterId", "==", lguId));
+        } else {
+            q = query(collection(db, REQUESTS_COLLECTION), where("status", "==", "Pending"));
+        }
+        
         const snapshot = await getDocs(q);
         if (snapshot.empty) {
             return [];
@@ -183,7 +215,7 @@ export async function getProjectRequests(): Promise<ProjectRequest[]> {
                 ...data,
                 requestDate: data.requestDate.toDate().toISOString(),
             } as ProjectRequest;
-        });
+        }).sort((a,b) => new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime());
     } catch (error) {
         console.error("Error fetching project requests:", error);
         return [];

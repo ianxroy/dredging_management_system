@@ -5,6 +5,7 @@ import {
   Home,
   BarChart,
   LogOut,
+  FileText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -67,6 +68,9 @@ export default async function LGUDashboardLayout({
               <CardContent className="flex flex-col gap-2">
                 <Button variant="ghost" className="justify-start gap-3" asChild>
                     <Link href="/lgu-dashboard"><Home />Dashboard</Link>
+                </Button>
+                <Button variant="ghost" className="justify-start gap-3" asChild>
+                    <Link href="/lgu-dashboard/requests"><FileText />My Requests</Link>
                 </Button>
                  <Button variant="ghost" className="justify-between gap-3" asChild>
                     <Link href="#">
