@@ -4,10 +4,11 @@ import React, { useState, useEffect } from 'react';
 import type { CarouselItem } from '@/lib/types';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import type SwiperCore from 'swiper';
-import { EffectCoverflow, Navigation, Autoplay } from 'swiper/modules';
+import { EffectCoverflow, Navigation, Autoplay, Pagination } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
 import 'swiper/css/navigation';
+import 'swiper/css/pagination';
 
 interface MediaCarouselProps {
   items: CarouselItem[];
@@ -17,12 +18,11 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [swiperInstance, setSwiperInstance] = useState<SwiperCore | null>(null);
   
-  // Key to force re-render of text content for animation
   const [contentKey, setContentKey] = useState(0);
 
   const handleSlideChange = (swiper: SwiperCore) => {
     setActiveIndex(swiper.realIndex);
-    setContentKey(prev => prev + 1); // Update key to re-trigger animation
+    setContentKey(prev => prev + 1); 
   };
 
   if (!items || items.length === 0) {
@@ -32,7 +32,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   const activeItem = items[activeIndex];
 
   return (
-    <div className="w-full max-w-7xl relative">
+    <div className="w-full max-w-7xl relative pb-10">
       <Swiper
         effect={'coverflow'}
         grabCursor={true}
@@ -45,6 +45,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         }}
         speed={1000}
         navigation={true}
+        pagination={{ clickable: true }}
         coverflowEffect={{
           rotate: 0,
           stretch: 0,
@@ -52,7 +53,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           modifier: 1,
           slideShadows: false,
         }}
-        modules={[EffectCoverflow, Navigation, Autoplay]}
+        modules={[EffectCoverflow, Navigation, Autoplay, Pagination]}
         className="media-carousel"
         onSlideChange={handleSlideChange}
         onSwiper={setSwiperInstance}
