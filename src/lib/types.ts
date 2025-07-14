@@ -29,7 +29,7 @@ export type RemarkSubCategory =
 
 export type Material = {
     id: string;
-    date: string; // ISO string
+    dateDelivered: string; // ISO string
     quantity: number;
     unit: string;
     description: string;
@@ -99,6 +99,10 @@ export type Project = {
   progressUpdates: ProgressUpdate[];
   crew: CrewMember[];
   completionData?: CompletionData;
+  // New fields from admin
+  office: string;
+  dredgeMaster: string;
+  projectEngineer: string;
 };
 
 export type CarouselItem = {

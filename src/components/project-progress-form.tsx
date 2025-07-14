@@ -26,14 +26,19 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Project, Material } from "@/lib/types";
 import { submitProgressUpdate } from "@/app/actions";
-import { Loader2, PlusCircle, Trash2 } from "lucide-react";
+import { CalendarIcon, Loader2, PlusCircle, Trash2 } from "lucide-react";
 import { Separator } from "./ui/separator";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { Calendar } from "./ui/calendar";
 
 const materialSchema = z.object({
   quantity: z.coerce.number().min(0, "Quantity must be positive."),
   unit: z.string().min(1, "Unit is required."),
   description: z.string().min(1, "Description is required."),
   cost: z.coerce.number().min(0, "Cost must be positive."),
+  dateDelivered: z.date({ required_error: "Date delivered is required." }),
 });
 
 const progressFormSchema = z.object({
@@ -91,12 +96,16 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
     name: "materials",
   });
 
-  function onSubmit(data: ProgressFormValues) {
+  function onSubmit(data: any) {
     startTransition(async () => {
       const result = await submitProgressUpdate({
         projectId: project.id,
         authorId,
         ...data,
+        materials: data.materials?.map((m: any) => ({
+          ...m,
+          dateDelivered: m.dateDelivered.toISOString(),
+        })),
       });
 
       if (result.success) {
@@ -341,36 +350,74 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
               <div className="space-y-4">
                 {fields.map((field, index) => (
                   <div key={field.id} className="grid grid-cols-12 gap-2 p-3 border rounded-lg">
+                     <FormField
+                      control={form.control}
+                      name={`materials.${index}.dateDelivered`}
+                      render={({ field }) => (
+                        <FormItem className="col-span-12 sm:col-span-3">
+                           <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-full pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  {field.value ? (
+                                    format(field.value, "PPP")
+                                  ) : (
+                                    <span>Pick a date</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={form.control}
                       name={`materials.${index}.quantity`}
-                      render={({ field }) => <Input {...field} placeholder="Qty" className="col-span-2" />}
+                      render={({ field }) => <FormItem className="col-span-3 sm:col-span-1"><Input {...field} placeholder="Qty" type="number" /></FormItem>}
                     />
                     <FormField
                       control={form.control}
                       name={`materials.${index}.unit`}
-                      render={({ field }) => <Input {...field} placeholder="Unit" className="col-span-2" />}
+                      render={({ field }) => <FormItem className="col-span-3 sm:col-span-2"><Input {...field} placeholder="Unit" /></FormItem>}
                     />
                      <FormField
                       control={form.control}
                       name={`materials.${index}.description`}
-                      render={({ field }) => <Input {...field} placeholder="Item Description" className="col-span-4" />}
+                      render={({ field }) => <FormItem className="col-span-6 sm:col-span-3"><Input {...field} placeholder="Item Description" /></FormItem>}
                     />
                     <FormField
                       control={form.control}
                       name={`materials.${index}.cost`}
-                      render={({ field }) => <Input {...field} placeholder="Cost" type="number" className="col-span-3" />}
+                      render={({ field }) => <FormItem className="col-span-4 sm:col-span-2"><Input {...field} placeholder="Cost" type="number" /></FormItem>}
                     />
-                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="col-span-1">
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="col-span-2 sm:col-span-1 flex items-center">
+                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </div>
                   </div>
                 ))}
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => append({ quantity: 0, unit: '', description: '', cost: 0 })}
+                  onClick={() => append({ quantity: 0, unit: '', description: '', cost: 0, dateDelivered: new Date() })}
                 >
                   <PlusCircle className="mr-2 h-4 w-4" />
                   Add Material

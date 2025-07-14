@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import type { Project } from "@/lib/types";
 import { Badge } from "./ui/badge";
-import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2 } from "lucide-react";
+import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2, Building, UserCheck } from "lucide-react";
 import { UpdateProjectDialog } from './update-project-dialog';
 
 interface ProjectDetailsProps {
@@ -50,6 +50,12 @@ export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDe
           <DetailItem Icon={Clock} label="Duration" value={`${project.durationDays} days`} />
           <DetailItem Icon={Target} label="Target Volume" value={`${project.targetVolume.toLocaleString()} m³`} />
           <DetailItem Icon={Banknote} label="Project Cost" value={`₱${project.projectCost.toLocaleString()}`} />
+        </div>
+        <Separator />
+        <div className="grid grid-cols-2 gap-4">
+           <DetailItem Icon={Building} label="Office" value={project.office || 'N/A'} />
+           <DetailItem Icon={UserCheck} label="Dredge Master" value={project.dredgeMaster || 'N/A'} />
+           <DetailItem Icon={UserCheck} label="Project Engineer" value={project.projectEngineer || 'N/A'} />
         </div>
         <Separator />
         <div className="grid gap-4">

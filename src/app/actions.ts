@@ -201,6 +201,9 @@ export async function createProjectFromRequest(data: {
     dredgeDpcn: string;
     equipmentType: string;
     facilitatorId: string;
+    office: string;
+    dredgeMaster: string;
+    projectEngineer: string;
 }) {
     const { requestId, requesterId, ...projectData } = data;
     const projectRef = doc(collection(db, PROJECTS_COLLECTION));
@@ -223,6 +226,9 @@ export async function createProjectFromRequest(data: {
         projectCost: 0,
         eccCncNumber: '',
         crew: [],
+        office: projectData.office,
+        dredgeMaster: projectData.dredgeMaster,
+        projectEngineer: projectData.projectEngineer,
     };
     
     batch.set(projectRef, newProject);
@@ -337,6 +343,9 @@ export async function getProjects(): Promise<Project[]> {
                 eccCncNumber: data.eccCncNumber || '',
                 crew: data.crew || [],
                 completionData: data.completionData || undefined,
+                office: data.office || 'N/A',
+                dredgeMaster: data.dredgeMaster || 'N/A',
+                projectEngineer: data.projectEngineer || 'N/A',
             } as Project;
 
             // Convert Firestore Timestamps to ISO strings if they exist
@@ -350,8 +359,8 @@ export async function getProjects(): Promise<Project[]> {
                     }
                     if (update.materials) {
                         update.materials = update.materials.map((material: any) => {
-                             if (material.date instanceof Timestamp) {
-                                return { ...material, date: material.date.toDate().toISOString() };
+                             if (material.dateDelivered instanceof Timestamp) {
+                                return { ...material, dateDelivered: material.dateDelivered.toDate().toISOString() };
                             }
                             return material;
                         });
@@ -414,7 +423,7 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
         if (snapshot.docs.length < allUsers.length) {
             const batch = writeBatch(db);
             allUsers.forEach(user => {
-                const docRef = doc(db, USERS_COLLECTION, user.id);
+                const docRef = doc(db, USERS_COLlection, user.id);
                 batch.set(docRef, user);
             });
             await batch.commit();
@@ -519,7 +528,7 @@ export async function submitProgressUpdate(data: ProgressUpdateInput) {
       materials: materials?.map(m => ({
         ...m,
         id: doc(collection(db, 'dummy')).id,
-        date: new Date().toISOString(),
+        dateDelivered: new Date(m.dateDelivered).toISOString(),
       })) || []
     };
 

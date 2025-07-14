@@ -15,12 +15,15 @@ interface ProgressHistoryProps {
   userMap: Map<string, User>;
 }
 
-const DetailRow = ({ label, value, unit = '' }: { label: string, value: string | number, unit?: string }) => (
-    <div className="flex justify-between">
-        <span className="text-muted-foreground">{label}:</span>
-        <span className="font-medium">{value}{unit}</span>
-    </div>
-);
+const DetailRow = ({ label, value, unit = '' }: { label: string, value: React.ReactNode, unit?: string }) => {
+    if (value === null || value === undefined || value === '') return null;
+    return (
+        <div className="flex justify-between">
+            <span className="text-muted-foreground">{label}:</span>
+            <span className="font-medium text-right">{value}{unit}</span>
+        </div>
+    );
+}
 
 export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
   const sortedUpdates = [...project.progressUpdates].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -76,7 +79,7 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
 
                     <DetailRow label="Fuel - Dredge" value={update.fuelConsumedDredge?.toLocaleString()} unit=" L" />
                     <DetailRow label="Fuel - Support" value={update.fuelConsumedSupport?.toLocaleString()} unit=" L" />
-                    <DetailRow label="Fuel Cost" value={`₱${update.fuelCost?.toLocaleString()}`} />
+                    <DetailRow label="Fuel Cost" value={update.fuelCost ? `₱${update.fuelCost?.toLocaleString()}`: 'N/A'} />
 
                     <DetailRow label="Fuel Issuance No." value={update.fuelIssuanceNo} />
                     <DetailRow label="Fuel Issued" value={update.fuelIssuanceLitres?.toLocaleString()} unit=" L" />
@@ -89,10 +92,11 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
                         <h4 className="font-medium">Materials Supplied</h4>
                         <div className="text-sm space-y-2">
                         {update.materials.map(mat => (
-                            <div key={mat.id} className="grid grid-cols-4 gap-4 p-2 bg-muted/30 rounded-md">
-                                <span>{mat.quantity} {mat.unit}</span>
-                                <span className="col-span-2">{mat.description}</span>
-                                <span>₱{mat.cost.toLocaleString()}</span>
+                            <div key={mat.id} className="grid grid-cols-12 gap-4 p-2 bg-muted/30 rounded-md">
+                                <span className="col-span-3 text-muted-foreground">{new Date(mat.dateDelivered).toLocaleDateString()}</span>
+                                <span className="col-span-2">{mat.quantity} {mat.unit}</span>
+                                <span className="col-span-4">{mat.description}</span>
+                                <span className="col-span-3 text-right">₱{mat.cost.toLocaleString()}</span>
                             </div>
                         ))}
                         </div>
