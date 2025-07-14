@@ -85,6 +85,10 @@ export function ProjectDetails({ project, facilitatorName, userRole, authorId, c
     }
   }, [latestUpdate, form]);
 
+  React.useEffect(() => {
+    form.setValue('remarkSubCategory', '');
+  }, [selectedCategory, form]);
+
   const onStatusSubmit = (data: StatusUpdateFormValues) => {
     if (!authorId) return;
 
@@ -126,7 +130,7 @@ export function ProjectDetails({ project, facilitatorName, userRole, authorId, c
            <Form {...form}>
             <form onSubmit={form.handleSubmit(onStatusSubmit)} className="space-y-4 p-4 border rounded-lg bg-muted/50">
                <h3 className="font-semibold text-md flex items-center gap-2 text-muted-foreground"><GanttChartSquare className="h-5 w-5"/> Project Status</h3>
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+               <div className="space-y-4">
                  <FormField
                   control={form.control}
                   name="remarkCategory"
@@ -155,7 +159,7 @@ export function ProjectDetails({ project, facilitatorName, userRole, authorId, c
                       <FormLabel>Detailed Status</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectTrigger><SelectValue placeholder="Select a detailed status..." /></SelectTrigger>
                         </FormControl>
                         <SelectContent>
                           {subCategoryOptions.map((subCat) => (
@@ -169,7 +173,7 @@ export function ProjectDetails({ project, facilitatorName, userRole, authorId, c
                 />
                </div>
                <Button type="submit" size="sm" className="w-full" disabled={isPending || !form.formState.isDirty}>
-                {isPending ? <Loader2 className="animate-spin"/> : <Save />}
+                {isPending ? <Loader2 className="animate-spin mr-2"/> : <Save className="mr-2"/>}
                 {form.formState.isDirty ? "Save Status Change" : "Status is Up-to-Date"}
                </Button>
             </form>

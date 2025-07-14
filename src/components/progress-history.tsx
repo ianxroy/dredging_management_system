@@ -1,3 +1,4 @@
+
 import {
   Card,
   CardContent,
@@ -9,7 +10,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { Project, User } from "@/lib/types";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
-import { Calendar, Clock, Droplets, Fuel, Gauge, Package, Tractor, Wrench } from "lucide-react";
+import { Calendar, Droplets, Fuel, Gauge, Package, Tractor, Wrench, ChevronDown } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
+import { cn } from "@/lib/utils";
+import React from 'react';
 
 interface ProgressHistoryProps {
   project: Project;
@@ -50,40 +54,46 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Progress History</CardTitle>
         <CardDescription>
-          Recent updates for {project.name}.
+          Recent updates for {project.name}. Click an entry to expand or collapse.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-6">
-          {sortedUpdates.map((update) => {
+        <div className="space-y-4">
+          {sortedUpdates.map((update, index) => {
             const author = userMap.get(update.authorId);
             const authorInitials = author?.name.split(' ').map(n => n[0]).join('') || 'U';
-            const isStatusOnlyUpdate = update.activitiesPerformed === `Status changed to: ${update.remarkSubCategory}`;
+            const isStatusOnlyUpdate = update.notes === `Status changed to: ${update.remarkSubCategory}`;
+            const isOperational = update.remarkCategory === 'Operational';
 
             return (
-              <div key={update.id} className="flex flex-col gap-4 p-4 border rounded-lg bg-card">
-                <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10">
-                            <AvatarImage src={author?.avatar} />
-                            <AvatarFallback>{authorInitials}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                             <p className="font-semibold">
-                                {author?.name || 'Unknown User'}
-                            </p>
-                             <time className="text-sm text-muted-foreground">
-                                {new Date(update.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                            </time>
+            <Collapsible key={update.id} defaultOpen={index === 0} className={cn(
+                "p-4 border-l-4 rounded-lg bg-card",
+                isOperational ? "border-accent" : "border-primary"
+            )}>
+                <CollapsibleTrigger className="w-full">
+                    <div className="flex items-start justify-between group">
+                        <div className="flex items-center gap-3 text-left">
+                            <Avatar className="h-10 w-10">
+                                <AvatarImage src={author?.avatar} />
+                                <AvatarFallback>{authorInitials}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                 <p className="font-semibold">
+                                    {update.activitiesPerformed}
+                                </p>
+                                 <time className="text-sm text-muted-foreground">
+                                    {new Date(update.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                                </time>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                         <Badge variant={update.remarkSubCategory === 'Completed' ? "secondary" : "default"}>{update.remarkSubCategory}</Badge>
+                         <ChevronDown className="h-5 w-5 transition-transform duration-300 group-data-[state=open]:rotate-180" />
                         </div>
                     </div>
-                     <Badge variant={update.remarkSubCategory === 'Completed' ? "secondary" : "default"}>{update.remarkSubCategory}</Badge>
-                </div>
-                
-                 <div className="text-sm text-foreground p-3 bg-muted/50 rounded-md border text-center">
-                    <p className="font-medium">{update.activitiesPerformed || update.notes}</p>
-                 </div>
-
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-4 pt-4">
+                  <Separator />
                  {!isStatusOnlyUpdate && (
                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
                     <Section Icon={Tractor} title="Dredging Operations">
@@ -135,7 +145,8 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
                         </div>
                      </>
                  )}
-              </div>
+              </CollapsibleContent>
+            </Collapsible>
             );
           })}
            {sortedUpdates.length === 0 && (

@@ -5,7 +5,6 @@ import React, { useEffect, useState } from 'react';
 import * as ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { Button } from './ui/button';
-import { Download, Loader2 } from 'lucide-react';
 import type { Project, ExcelTemplate } from '@/lib/types';
 import { format } from 'date-fns';
 import { getExcelTemplate } from '@/app/actions';
@@ -52,8 +51,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                   position = { row: rowNumber, col: colNumber };
                   return false;
               }
-              if(cell.value && typeof cell.value === 'object' && 'richText' in cell.value) {
-                const richText = cell.value.richText;
+              if (cell.value && typeof cell.value === 'object' && cell.value !== null && 'richText' in cell.value) {
+                const richText = cell.value.richText as ExcelJS.RichText[];
                 if(richText?.some(rt => rt.text.includes(placeholder))) {
                     position = { row: rowNumber, col: colNumber };
                     return false;
@@ -121,15 +120,15 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
               return acc.replace(regex, placeholderData[key]);
             }, text);
           };
-        
-          if (typeof cell.value === 'string') {
-            cell.value = replace(cell.value);
-          } else if (cell.value && typeof cell.value === 'object' && 'richText' in cell.value && Array.isArray((cell.value as any).richText)) {
-            const newRichText = (cell.value as any).richText.map((rt: any) => ({
-              ...rt,
-              text: replace(rt.text),
+
+          if (cell.value && typeof cell.value === 'object' && 'richText' in cell.value && cell.value.richText) {
+             const newRichText = (cell.value.richText as ExcelJS.RichText[]).map((rt: ExcelJS.RichText) => ({
+                ...rt,
+                text: replace(rt.text),
             }));
             cell.value = { richText: newRichText };
+          } else if (typeof cell.value === 'string') {
+            cell.value = replace(cell.value);
           }
         };
 
@@ -144,7 +143,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                 {
                     placeholder: '{{DailyUpdatesStart}}',
                     data: project.progressUpdates.map(update => ([
-                        format(new Date(update.date), 'd'), update.dredgingHours || 0, update.hourMeterReading || 0,
+                        format(new Date(update.date), 'MM/dd/yy'), update.dredgingHours || 0, update.hourMeterReading || 0,
                         update.cutDepth || 0, update.cutAdvance || 0, update.cutWidth || 0, update.volumeDredged || 0,
                         update.fuelConsumedDredge || 0, update.fuelConsumedSupport || 0, update.fuelIssuanceNo || '',
                         update.fuelIssuanceLitres || 0, update.fuelBalanceInStock || 0, update.fuelTotalStock || 0,
@@ -172,21 +171,22 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     const placeholderRow = worksheet.getRow(startPos.row);
                     const placeholderCell = placeholderRow.getCell(startPos.col);
                     
-                    if (typeof placeholderCell.value === 'string' && placeholderCell.value.includes(placeholder)) {
-                        placeholderCell.value = placeholderCell.value.replace(placeholder, '');
-                    } else if (placeholderCell.value && typeof placeholderCell.value === 'object' && 'richText' in placeholderCell.value) {
+                    if (placeholderCell.value && typeof placeholderCell.value === 'object' && 'richText' in placeholderCell.value) {
                          const richText = (placeholderCell.value as any).richText;
                          if (richText) {
                             richText.forEach((rt: any) => {
                                 rt.text = rt.text.replace(placeholder, '');
                             });
                          }
+                    } else if (typeof placeholderCell.value === 'string') {
+                        placeholderCell.value = placeholderCell.value.replace(placeholder, '');
                     }
+                    if(placeholderCell.value === '') placeholderCell.value = null;
+
 
                     if (data.length > 0) {
                         worksheet.spliceRows(startPos.row + headerCount, 0, ...data);
 
-                        // Duplicate styles from the template row to the new data rows
                         for(let i = 0; i < data.length; i++) {
                             const newRow = worksheet.getRow(startPos.row + headerCount + i);
                             const templateStyleRow = worksheet.getRow(startPos.row); 
@@ -195,7 +195,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
 
                             templateStyleRow.eachCell({ includeEmpty: true }, (templateCell, colNumber) => {
                                 const newCell = newRow.getCell(colNumber);
-                                newCell.style = JSON.parse(JSON.stringify(templateCell.style)); // Deep copy style
+                                newCell.style = JSON.parse(JSON.stringify(templateCell.style));
                             });
                         }
                     }
@@ -215,17 +215,9 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     }
   };
 
-  if (loading) {
-    return (
-      <Button variant="outline" size="sm" disabled>
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        Loading...
-      </Button>
-    )
-  }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting || !template} className="flex-shrink-0">
+    <Button variant="outline" size="sm" onClick={handleExport} disabled={loading || exporting || !template} className="flex-shrink-0">
       {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : children}
     </Button>
   );

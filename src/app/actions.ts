@@ -586,7 +586,7 @@ export async function updateProjectStatus(data: {
             date: new Date().toISOString(),
             remarkCategory,
             remarkSubCategory,
-            activitiesPerformed: `Status changed to: ${remarkSubCategory}`,
+            activitiesPerformed: remarkSubCategory,
             // Set all operational fields to 0/empty for a pure status update
             dredgingHours: '00:00',
             hourMeterReading: 0,
@@ -659,7 +659,7 @@ export async function submitProgressUpdate(data: Partial<ProgressUpdate> & { pro
       id: doc(collection(db, 'dummy')).id,
       date: new Date().toISOString(),
       volume: updateData.volumeDredged || 0,
-      notes: updateData.activitiesPerformed || '',
+      notes: updateData.activitiesPerformed || latestUpdate?.remarkSubCategory || '',
       materials: updateData.materials?.map(m => ({
         ...m,
         id: doc(collection(db, 'dummy')).id,

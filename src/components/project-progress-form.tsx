@@ -27,13 +27,14 @@ import { useToast } from "@/hooks/use-toast";
 import type { Project } from "@/lib/types";
 import { activityOptions } from "@/lib/types";
 import { submitProgressUpdate } from "@/app/actions";
-import { CalendarIcon, Loader2, PlusCircle, Trash2 } from "lucide-react";
+import { CalendarIcon, Loader2, PlusCircle, Save, Trash2 } from "lucide-react";
 import { Separator } from "./ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "./ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Textarea } from "./ui/textarea";
 
 const materialSchema = z.object({
   quantity: z.coerce.number().min(0, "Quantity must be positive."),
@@ -57,7 +58,8 @@ const progressFormSchema = z.object({
   fuelBalanceInStock: z.coerce.number().min(0, "Balance must be a positive number.").optional(),
   fuelTotalStock: z.coerce.number().min(0, "Total stock must be a positive number.").optional(),
   fuelCost: z.coerce.number().min(0, "Fuel cost must be a positive number.").optional(),
-  activitiesPerformed: z.string().optional(),
+  activitiesPerformed: z.string().min(1, 'Please select or describe the activity.'),
+  notes: z.string().optional(),
   materials: z.array(materialSchema).optional(),
 });
 
@@ -72,6 +74,7 @@ interface ProjectProgressFormProps {
 export function ProjectProgressForm({ project, authorId, isOperational }: ProjectProgressFormProps) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
+  const latestUpdate = project.progressUpdates?.[project.progressUpdates.length-1];
 
   const form = useForm<ProgressFormValues>({
     resolver: zodResolver(progressFormSchema),
@@ -89,7 +92,8 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
       fuelBalanceInStock: 0,
       fuelTotalStock: 0,
       fuelCost: 0,
-      activitiesPerformed: "",
+      activitiesPerformed: latestUpdate?.remarkSubCategory || "",
+      notes: "",
       materials: [],
     },
   });
@@ -116,7 +120,24 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
           title: "Progress Submitted",
           description: `Successfully logged progress for ${project.name}.`,
         });
-        form.reset();
+        form.reset({
+          ...form.getValues(),
+          dredgingHours: "00:00",
+          hourMeterReading: 0,
+          cutDepth: 0,
+          cutAdvance: 0,
+          cutWidth: 0,
+          volumeDredged: 0,
+          fuelConsumedDredge: 0,
+          fuelConsumedSupport: 0,
+          fuelIssuanceNo: "",
+          fuelIssuanceLitres: 0,
+          fuelBalanceInStock: 0,
+          fuelTotalStock: 0,
+          fuelCost: 0,
+          notes: "",
+          materials: [],
+        });
       } else {
         toast({
           title: "Submission Failed",
@@ -132,7 +153,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Daily Operational Log</CardTitle>
         <CardDescription>
-          Log operational activities for "{project.name}". Status changes are now handled in the Project Details card.
+          Log operational activities for "{project.name}".
         </CardDescription>
       </CardHeader>
       <fieldset disabled={!isOperational || isPending} className="group">
@@ -161,6 +182,20 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                           ))}
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                 <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Remarks / Notes (Optional)</FormLabel>
+                        <FormControl>
+                          <Textarea placeholder="Add any additional notes or remarks..." {...field} />
+                        </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -395,28 +430,29 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                                   />
                                 </PopoverContent>
                               </Popover>
+                              <FormMessage />
                             </FormItem>
                           )}
                         />
                         <FormField
                           control={form.control}
                           name={`materials.${index}.quantity`}
-                          render={({ field }) => <FormItem className="col-span-3 sm:col-span-1"><Input {...field} placeholder="Qty" type="number" step="0.01" /></FormItem>}
+                          render={({ field }) => <FormItem className="col-span-3 sm:col-span-1"><Input {...field} placeholder="Qty" type="number" step="0.01" /><FormMessage /></FormItem>}
                         />
                         <FormField
                           control={form.control}
                           name={`materials.${index}.unit`}
-                          render={({ field }) => <FormItem className="col-span-3 sm:col-span-2"><Input {...field} placeholder="Unit" /></FormItem>}
+                          render={({ field }) => <FormItem className="col-span-3 sm:col-span-2"><Input {...field} placeholder="Unit" /><FormMessage /></FormItem>}
                         />
                         <FormField
                           control={form.control}
                           name={`materials.${index}.description`}
-                          render={({ field }) => <FormItem className="col-span-6 sm:col-span-3"><Input {...field} placeholder="Item Description" /></FormItem>}
+                          render={({ field }) => <FormItem className="col-span-6 sm:col-span-3"><Input {...field} placeholder="Item Description" /><FormMessage /></FormItem>}
                         />
                         <FormField
                           control={form.control}
                           name={`materials.${index}.cost`}
-                          render={({ field }) => <FormItem className="col-span-4 sm:col-span-2"><Input {...field} placeholder="Cost" type="number" step="0.01" /></FormItem>}
+                          render={({ field }) => <FormItem className="col-span-4 sm:col-span-2"><Input {...field} placeholder="Cost" type="number" step="0.01" /><FormMessage /></FormItem>}
                         />
                         <div className="col-span-2 sm:col-span-1 flex items-center">
                             <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
@@ -439,7 +475,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
               </CardContent>
               <CardFooter>
                 <Button type="submit" disabled={isPending} className="ml-auto">
-                  {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4"/>}
                   Submit Operational Log
                 </Button>
               </CardFooter>
