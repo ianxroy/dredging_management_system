@@ -2,6 +2,7 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Restarting server to fix HMR issue
   typescript: {
     ignoreBuildErrors: true,
   },

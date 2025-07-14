@@ -113,7 +113,7 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
     setIsSubmitting(false);
   }
 
-  if (!request) {
+  if (!isOpen || !request) {
     return null;
   }
 
@@ -164,7 +164,7 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a DPCN" />
-                        </Trigger>
+                        </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {allDpcn.map((dpcn) => (
@@ -201,7 +201,7 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a facilitator" />
-                        </Trigger>
+                        </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {facilitators.map((facilitator) => (
