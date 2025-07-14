@@ -40,11 +40,12 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     });
   };
 
-  const findHeaderRow = (ws: XLSX.WorkSheet, header: string): number => {
+  const findHeaderRow = (ws: XLSX.WorkSheet, header: string, colIndex: number = 0): number => {
       const range = XLSX.utils.decode_range(ws['!ref'] as string);
       for (let R = range.s.r; R <= range.e.r; ++R) {
-          const cell = ws[XLSX.utils.encode_cell({c: 0, r: R})]; // Assuming header is in column A
-          if (cell && cell.v === header) {
+          const cellAddress = XLSX.utils.encode_cell({c: colIndex, r: R});
+          const cell = ws[cellAddress]; 
+          if (cell && cell.v && typeof cell.v === 'string' && cell.v.trim() === header) {
               return R;
           }
       }
@@ -52,8 +53,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
   };
 
   const handleExport = () => {
-    if (!template) {
-      alert("Excel template is not available or has not been uploaded.");
+    if (!template || !template.data) {
+      alert("Excel template has not been uploaded. Please go to the 'Reports & Templates' page in the admin dashboard to upload a template.");
       return;
     }
 
@@ -68,14 +69,17 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             ? `${format(new Date(project.startDate), 'MM/dd/yyyy')} - ${format(new Date(completionData.completionDate), 'MM/dd/yyyy')}`
             : `${format(new Date(project.startDate), 'MM/dd/yyyy')} - Present`;
 
-        const projectData = {
+        const projectData: Record<string, any> = {
             'ProjectName': project.name,
+            'ProjectLocation': project.location,
+            'DredgingProjectId': project.dredgingProjectId,
+            'Office': project.office,
+            'Region': 'V',
+            'PeriodCovered': periodCovered,
             'DredgeDpcn': project.equipment?.[0] || 'N/A',
             'EquipmentType': 'N/A', // This data is not in the project model
-            'ProjectLocation': project.location,
             'FinalHourmeterReading': completionData?.finalHourmeterReading?.toLocaleString() ?? 'N/A',
             'TotalHoursOperated': completionData?.totalHoursOperated ?? 'N/A',
-            'DredgingProjectId': project.dredgingProjectId,
             'ProjectDurationDays': project.durationDays,
             'NumberOfDaysOperated': daysOperated,
             'EccCncNumber': project.eccCncNumber,
@@ -85,31 +89,28 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             'FundingSource': project.fundingSource,
             'ProjectCost': `₱${project.projectCost.toLocaleString()}`,
             'SupportEquipment': project.equipment.slice(1).join(', '),
-            'Office': project.office,
-            'Region': 'V',
             'ProjectEngineer': project.projectEngineer,
             'DredgeMaster': project.dredgeMaster,
-            'PeriodCovered': periodCovered,
         };
 
-        const newWorkbook = XLSX.utils.book_new();
-
+        // Process each sheet in the workbook
         workbook.SheetNames.forEach(sheetName => {
             const ws = workbook.Sheets[sheetName];
-            const originalJson = XLSX.utils.sheet_to_json(ws, { header: 1 });
-            
-            // 1. Replace all single placeholders
-            const replacedJson = originalJson.map(row => 
-                (row as any[]).map(cell => 
-                    typeof cell === 'string' ? replacePlaceholders(cell, projectData) : cell
-                )
-            );
-            const newWs = XLSX.utils.aoa_to_sheet(replacedJson, { cellStyles: true });
-            newWs['!merges'] = ws['!merges'];
-            newWs['!cols'] = ws['!cols'];
+            const range = XLSX.utils.decode_range(ws['!ref'] as string);
 
+            // 1. Replace single placeholders in all cells
+            for (let R = range.s.r; R <= range.e.r; ++R) {
+                for (let C = range.s.c; C <= range.e.c; ++C) {
+                    const cellAddress = XLSX.utils.encode_cell({c: C, r: R});
+                    const cell = ws[cellAddress];
+                    if (cell && cell.v && typeof cell.v === 'string') {
+                       cell.v = replacePlaceholders(cell.v, projectData);
+                    }
+                }
+            }
+            
             // 2. Handle Daily Progress Log table
-            const dailyLogHeaderRowIndex = findHeaderRow(newWs, 'Date');
+            const dailyLogHeaderRowIndex = findHeaderRow(ws, 'Date', 0);
             if (dailyLogHeaderRowIndex !== -1) {
                 const dailyLogData = project.progressUpdates.map(update => [
                     format(new Date(update.date), 'MM/dd/yyyy'),
@@ -128,11 +129,11 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     update.fuelCost,
                     update.activitiesPerformed,
                 ]);
-                XLSX.utils.sheet_add_aoa(newWs, dailyLogData, { origin: `A${dailyLogHeaderRowIndex + 2}` });
+                XLSX.utils.sheet_add_aoa(ws, dailyLogData, { origin: `A${dailyLogHeaderRowIndex + 2}`, cellStyles: true });
             }
 
             // 3. Handle Crew Members table
-            const crewHeaderRowIndex = findHeaderRow(newWs, 'Crew Members:');
+            const crewHeaderRowIndex = findHeaderRow(ws, 'Crew Members:', 0);
             if (crewHeaderRowIndex !== -1) {
                 const crewData = (project.crew || []).map(member => [
                     member.name,
@@ -141,11 +142,11 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     '', // Days
                     '', // Cost
                 ]);
-                 XLSX.utils.sheet_add_aoa(newWs, crewData, { origin: `A${crewHeaderRowIndex + 2}` });
+                 XLSX.utils.sheet_add_aoa(ws, crewData, { origin: `A${crewHeaderRowIndex + 2}`, cellStyles: true });
             }
             
             // 4. Handle Materials Supplied table
-            const materialsHeaderRowIndex = findHeaderRow(newWs, 'Other Materials Supplied:');
+            const materialsHeaderRowIndex = findHeaderRow(ws, 'Other Materials Supplied:', 8); // Column 'I' is index 8
             if (materialsHeaderRowIndex !== -1) {
                  const allMaterials = project.progressUpdates.flatMap(u => u.materials || []);
                  const materialData = allMaterials.map(mat => [
@@ -155,15 +156,12 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     mat.cost,
                     format(new Date(mat.dateDelivered), 'MM/dd/yyyy'),
                  ]);
-                 XLSX.utils.sheet_add_aoa(newWs, materialData, { origin: `I${materialsHeaderRowIndex + 2}` });
+                 XLSX.utils.sheet_add_aoa(ws, materialData, { origin: `I${materialsHeaderRowIndex + 2}`, cellStyles: true });
             }
-
-
-            XLSX.utils.book_append_sheet(newWorkbook, newWs, sheetName);
         });
 
         const fileName = `${project.dredgingProjectId || 'Project'}_Report.xlsx`;
-        XLSX.writeFile(newWorkbook, fileName);
+        XLSX.writeFile(workbook, fileName);
 
     } catch(error) {
         console.error("Error generating excel file:", error);
@@ -181,7 +179,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleExport} disabled={!template}>
+    <Button variant="outline" size="sm" onClick={handleExport}>
       {children}
     </Button>
   );
