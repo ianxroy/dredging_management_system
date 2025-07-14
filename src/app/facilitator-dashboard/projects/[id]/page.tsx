@@ -7,7 +7,6 @@ import { ProjectDetails } from '@/components/project-details';
 import { ProjectProgressForm } from '@/components/project-progress-form';
 import { ProgressHistory } from '@/components/progress-history';
 import { Separator } from '@/components/ui/separator';
-import { ProjectStatusUpdater } from '@/components/project-status-updater';
 
 export default async function FacilitatorProjectDetailPage({ params }: { params: { id: string } }) {
   const projects = await getProjects();
@@ -51,7 +50,6 @@ export default async function FacilitatorProjectDetailPage({ params }: { params:
 
       <div className="grid gap-8 md:grid-cols-3">
         <div className="md:col-span-2 flex flex-col gap-8">
-            <ProjectStatusUpdater project={project} authorId={facilitatorId} />
             <ProjectProgressForm project={project} authorId={facilitatorId} />
             <Separator />
             <ProgressHistory project={project} userMap={userMap} />
