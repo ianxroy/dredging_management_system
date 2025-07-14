@@ -1,10 +1,11 @@
+
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate } from "@/lib/types";
 import { z } from "zod";
 
 const CAROUSEL_COLLECTION = "carousel-items";
@@ -12,6 +13,7 @@ const PROJECTS_COLLECTION = "projects";
 const REQUESTS_COLLECTION = "project-requests";
 const USERS_COLLECTION = "users";
 const NOTIFICATIONS_COLLECTION = "notifications";
+const CONFIG_COLLECTION = "configuration";
 
 // Type guard to check if an object is a CarouselItem
 function isCarouselItem(item: any): item is CarouselItem {
@@ -662,3 +664,34 @@ export async function completeProject(data: { projectId: string } & Omit<Complet
         return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
     }
 }
+
+
+// --- Excel Template Actions ---
+
+export async function saveExcelTemplate(template: ExcelTemplate) {
+  try {
+    const templateRef = doc(db, CONFIG_COLLECTION, "excel-template");
+    await setDoc(templateRef, template);
+    revalidatePath('/dashboard/templates');
+    return { success: true, message: "Excel template saved successfully." };
+  } catch (error) {
+    console.error("Error saving Excel template:", error);
+    return { success: false, message: "Failed to save the template." };
+  }
+}
+
+export async function getExcelTemplate(): Promise<ExcelTemplate> {
+  try {
+    const templateRef = doc(db, CONFIG_COLLECTION, "excel-template");
+    const docSnap = await getDoc(templateRef);
+    if (docSnap.exists()) {
+      return docSnap.data() as ExcelTemplate;
+    }
+    return {}; // Return empty object if no template is saved
+  } catch (error) {
+    console.error("Error fetching Excel template:", error);
+    return {};
+  }
+}
+
+    

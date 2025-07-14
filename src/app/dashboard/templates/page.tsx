@@ -1,3 +1,4 @@
+
 import {
   Card,
   CardContent,
@@ -6,8 +7,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { TemplateEditor } from "./_components/template-editor";
+import { getExcelTemplate } from "@/app/actions";
 
-export default function TemplatesPage() {
+export default async function TemplatesPage() {
+  const initialTemplate = await getExcelTemplate();
+
   return (
     <div className="space-y-6">
       <div>
@@ -26,9 +30,11 @@ export default function TemplatesPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <TemplateEditor />
+          <TemplateEditor initialTemplate={initialTemplate} />
         </CardContent>
       </Card>
     </div>
   );
 }
+
+    

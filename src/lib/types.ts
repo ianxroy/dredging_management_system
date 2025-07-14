@@ -1,3 +1,4 @@
+
 export type UserRole = 'Admin' | 'Facilitator' | 'LGU';
 
 export type User = {
@@ -149,3 +150,9 @@ export type Notification = {
     read: boolean;
     timestamp: any; // Firestore ServerTimestamp or ISO string
 };
+
+export type ExcelTemplate = {
+    [key: string]: string;
+};
+
+    

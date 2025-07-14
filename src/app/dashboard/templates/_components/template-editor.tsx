@@ -10,31 +10,38 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save } from 'lucide-react';
+import { getExcelTemplate, saveExcelTemplate } from '@/app/actions';
+import type { ExcelTemplate } from '@/lib/types';
 
-// Define which project fields can be mapped
 const availableFields = {
-    'Project Name': 'A1',
-    'Dredging Project ID': 'A2',
-    'Location': 'A3',
-    'Coordinates': 'A4',
-    'Office': 'B1',
-    'Dredge Master': 'B2',
-    'Project Engineer': 'B3',
-    'Start Date': 'C1',
-    'Duration (days)': 'C2',
-    'Target Volume (m³)': 'C3',
-    'Project Cost (PHP)': 'D1',
-    'Funding Source': 'D2',
-    'ECC/CNC No.': 'D3',
-    'Progress Updates Table Start Row': '6', // Table data starts at a row
-    'Materials Table Start Row': '6',
-    'Crew Table Start Row': '6',
+  'ProjectName': { label: 'Project Name', default: 'C10' },
+  'DredgeDpcn': { label: 'Dredge DPCN', default: 'L10' },
+  'EquipmentType': { label: 'Equipment Type', default: 'P10' },
+  'ProjectLocation': { label: 'Project Location', default: 'C11' },
+  'FinalHourmeterReading': { label: 'Hourmeter Reading (Final)', default: 'L11' },
+  'TotalHoursOperated': { label: 'No. of Hours Operated (Total)', default: 'P11' },
+  'DredgingProjectId': { label: 'Dredging Project ID', default: 'C12' },
+  'DurationDays': { label: 'Project Duration (days)', default: 'G12' },
+  'DaysOperated': { label: 'No. of Days Operated', default: 'I12' },
+  'EccCncNumber': { label: 'ECC/CNC No.', default: 'M12' },
+  'TargetVolume': { label: 'Target Volume (m³)', default: 'C13' },
+  'TotalVolumeDredged': { label: 'Total Volume Dredged', default: 'G13' },
+  'StartDate': { label: 'Date Started', default: 'L13' },
+  'FundingSource': { label: 'Funding Source', default: 'C14' },
+  'ProjectCost': { label: 'Project Cost', default: 'G14' },
+  'SupportEquipment': { label: 'Support Equipment (DPCN) Used', default: 'K14' },
+  'Office': { label: 'Office', default: 'A4' },
+  'ProjectEngineer': { label: 'Project Engineer Name', default: 'C39' },
+  'DredgeMaster': { label: 'Dredge Master Name', default: 'K39' },
+  'ProgressUpdatesTableStartRow': { label: 'Progress Updates Table Start Row', default: '19' },
+  'MaterialsTableStartRow': { label: 'Materials Table Start Row', default: '72' },
+  'CrewTableStartRow': { label: 'Crew Table Start Row', default: '72' },
 };
 
 const formSchema = z.object(
   Object.fromEntries(
     Object.keys(availableFields).map(key => [
-      key.replace(/[^a-zA-Z0-9]/g, ''), 
+      key, 
       z.string().min(1, 'Cell location is required.')
     ])
   )
@@ -42,33 +49,40 @@ const formSchema = z.object(
 
 type FormValues = z.infer<typeof formSchema>;
 
-export function TemplateEditor() {
+interface TemplateEditorProps {
+    initialTemplate: ExcelTemplate;
+}
+
+export function TemplateEditor({ initialTemplate }: TemplateEditorProps) {
     const { toast } = useToast();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const defaultValues = Object.entries(availableFields).reduce((acc, [key, { default: defaultValue }]) => {
+        acc[key as keyof FormValues] = (initialTemplate[key as keyof ExcelTemplate] || defaultValue) as string;
+        return acc;
+    }, {} as FormValues);
+
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
-        defaultValues: Object.fromEntries(
-            Object.entries(availableFields).map(([key, value]) => [
-                key.replace(/[^a-zA-Z0-9]/g, ''),
-                value
-            ])
-        ),
+        defaultValues,
     });
 
-    // Placeholder submit function
     async function onSubmit(data: FormValues) {
         setIsSubmitting(true);
-        console.log("Template data:", data);
+        const result = await saveExcelTemplate(data);
 
-        // Here you would typically call a server action to save the template
-        // For now, we'll just simulate a delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        toast({
-            title: "Template Saved!",
-            description: "The Excel export template has been updated.",
-        });
+        if (result.success) {
+            toast({
+                title: "Template Saved!",
+                description: "The Excel export template has been updated.",
+            });
+        } else {
+            toast({
+                title: "Error",
+                description: result.message,
+                variant: 'destructive',
+            })
+        }
 
         setIsSubmitting(false);
     }
@@ -77,8 +91,8 @@ export function TemplateEditor() {
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6">
-                    {Object.entries(availableFields).map(([label, _]) => {
-                        const fieldName = label.replace(/[^a-zA-Z0-9]/g, '') as keyof FormValues;
+                    {Object.entries(availableFields).map(([key, { label }]) => {
+                        const fieldName = key as keyof FormValues;
                         return (
                              <FormField
                                 key={fieldName}
@@ -112,3 +126,5 @@ export function TemplateEditor() {
         </Form>
     )
 }
+
+    
