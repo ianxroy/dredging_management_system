@@ -8,16 +8,8 @@ import {
 } from "@/components/ui/card";
 import { TemplateEditor } from "./_components/template-editor";
 import { getExcelTemplate } from "@/app/actions";
-import { Badge } from "@/components/ui/badge";
+import { PlaceholderList } from "./_components/placeholder-list";
 
-const placeholders = [
-    'ProjectName', 'ProjectLocation', 'DredgingProjectId', 'Office', 'Region', 
-    'PeriodCovered', 'DredgeDpcn', 'EquipmentType', 'FinalHourmeterReading', 
-    'TotalHoursOperated', 'ProjectDurationDays', 'NumberOfDaysOperated', 
-    'EccCncNumber', 'TargetVolume', 'TotalVolumeDredged', 'DateStarted', 
-    'FundingSource', 'ProjectCost', 'SupportEquipment', 'ProjectEngineer', 
-    'DredgeMaster'
-];
 
 export default async function TemplatesPage() {
   const initialTemplate = await getExcelTemplate();
@@ -53,13 +45,7 @@ export default async function TemplatesPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap gap-2">
-                {placeholders.map(placeholder => (
-                    <Badge key={placeholder} variant="outline" className="font-mono">
-                        {`{{${placeholder}}}`}
-                    </Badge>
-                ))}
-            </div>
+            <PlaceholderList />
           </CardContent>
       </Card>
     </div>
