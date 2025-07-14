@@ -4,7 +4,7 @@ import { Logo } from '@/components/logo';
 
 export function Header() {
   return (
-    <header className="px-4 lg:px-6 h-20 flex items-center bg-card/80 backdrop-blur-sm sticky top-0 z-50 border-b">
+    <header className="px-4 lg:px-6 h-20 flex items-center bg-card/80 backdrop-blur-sm sticky top-0 z-50">
       <Logo />
       <nav className="ml-auto flex gap-4 sm:gap-6 items-center">
         <Link
