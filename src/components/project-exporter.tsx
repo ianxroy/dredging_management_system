@@ -11,9 +11,10 @@ import { getExcelTemplate } from '@/app/actions';
 
 interface ProjectExporterProps {
   project: Project;
+  children: React.ReactNode;
 }
 
-export function ProjectExporter({ project }: ProjectExporterProps) {
+export function ProjectExporter({ project, children }: ProjectExporterProps) {
   const [template, setTemplate] = useState<ExcelTemplate | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -121,8 +122,7 @@ export function ProjectExporter({ project }: ProjectExporterProps) {
 
   return (
     <Button variant="outline" size="sm" onClick={handleExport} disabled={!template}>
-      <Download className="mr-2 h-4 w-4" />
-      Export
+      {children}
     </Button>
   );
 }

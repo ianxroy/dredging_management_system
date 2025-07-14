@@ -32,19 +32,22 @@ export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDe
   return (
     <Card className="sticky top-24">
       <CardHeader>
-        <div className="flex justify-between items-start gap-4">
-            <div className="flex-1 min-w-0">
+        <div className="flex flex-wrap justify-between items-start gap-4">
+            <div className="flex-1 min-w-[200px]">
                 <CardTitle className="font-headline text-2xl break-words">{project.name}</CardTitle>
                 <CardDescription>{project.location}</CardDescription>
             </div>
             <div className="flex gap-2 flex-shrink-0">
                 {canUpdate && (
                   <UpdateProjectDialog project={project}>
-                      <Edit className="h-4 w-4" />
-                      Update
+                      <Edit />
+                      <span className="sr-only sm:not-sr-only">Update</span>
                   </UpdateProjectDialog>
                 )}
-                <ProjectExporter project={project} />
+                <ProjectExporter project={project}>
+                    <Download />
+                    <span className="sr-only sm:not-sr-only">Export</span>
+                </ProjectExporter>
             </div>
         </div>
       </CardHeader>
