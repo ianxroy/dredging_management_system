@@ -13,18 +13,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FileText, FolderSearch, Check } from "lucide-react"
 import { NewProjectFormDialog } from "./new-project-form-dialog";
-import type { User } from '@/lib/types';
+import type { User, ProjectRequest } from '@/lib/types';
 
-
-type ProjectRequest = {
-    id: string;
-    riverName: string;
-    location: string;
-    requestDate: string;
-    status: string;
-    letterUrl: string;
-    picturesUrl: string[];
-}
 
 interface RequestsTableProps {
   requests: ProjectRequest[];

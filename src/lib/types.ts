@@ -1,4 +1,4 @@
-export type UserRole = 'Admin' | 'Facilitator';
+export type UserRole = 'Admin' | 'Facilitator' | 'LGU';
 
 export type User = {
   id: string;
@@ -49,7 +49,6 @@ export type Project = {
   facilitatorId: string;
   adminNotes: string[];
   progressUpdates: ProgressUpdate[];
-  documents: { name: string; url: string }[];
 };
 
 export type CarouselItem = {
@@ -59,4 +58,14 @@ export type CarouselItem = {
   title: string;
   description: string;
   mediaType?: 'image' | 'video';
+};
+
+export type ProjectRequest = {
+  id: string;
+  riverName: string;
+  location: string;
+  requestDate: string; // ISO string
+  letterUrl: string;
+  pictureUrls: string[];
+  status: 'Pending' | 'Accepted' | 'Rejected';
 };

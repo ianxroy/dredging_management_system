@@ -1,10 +1,12 @@
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { ProjectCard } from "@/components/project-card";
-import { projects } from "@/lib/data";
+import { getProjects } from "@/app/actions";
 import { FolderSearch } from "lucide-react";
 
-export default function PublicProjectsPage() {
+export default async function PublicProjectsPage() {
+  const projects = await getProjects();
+
   return (
     <div className="flex flex-col min-h-screen">
       <Header />

@@ -15,14 +15,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Send, Upload, Paperclip, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Send, Image as ImageIcon, Loader2 } from 'lucide-react';
 import React from 'react';
+import { submitProjectRequest } from '@/app/actions';
 
 const requestFormSchema = z.object({
   riverName: z.string().min(1, 'River name is required.'),
   location: z.string().min(1, 'Location is required.'),
   letterRequest: z
-    .any()
+    .custom<FileList>()
     .refine((files) => files?.length === 1, 'Letter of request is required.')
     .refine((files) => files?.[0]?.size <= 5_000_000, `Max file size is 5MB.`)
     .refine(
@@ -30,7 +31,7 @@ const requestFormSchema = z.object({
       '.pdf files are supported.'
     ),
   pictures: z
-    .any()
+    .custom<FileList>()
     .refine((files) => files?.length >= 1, 'At least one picture is required.')
     .refine((files) => files?.length <= 5, 'You can upload a maximum of 5 pictures.')
     .refine((files) => Array.from(files).every((file: any) => file.size <= 5_000_000), `Max file size for each image is 5MB.`)
@@ -45,14 +46,13 @@ type RequestFormValues = z.infer<typeof requestFormSchema>;
 export function ProjectRequestForm() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const formRef = React.useRef<HTMLFormElement>(null);
 
   const form = useForm<RequestFormValues>({
     resolver: zodResolver(requestFormSchema),
     defaultValues: {
       riverName: '',
       location: '',
-      letterRequest: undefined,
-      pictures: undefined,
     },
   });
   
@@ -62,23 +62,26 @@ export function ProjectRequestForm() {
 
   async function onSubmit(data: RequestFormValues) {
     setIsSubmitting(true);
-    // In a real app, you'd upload files to storage and save the form data to a database.
-    // For this prototype, we'll just log it and show a success message.
-    console.log({
-      riverName: data.riverName,
-      location: data.location,
-      letterRequest: data.letterRequest[0].name,
-      pictures: Array.from(data.pictures).map((p: any) => p.name),
-    });
+    
+    if (!formRef.current) return;
+    const formData = new FormData(formRef.current);
+    
+    const result = await submitProjectRequest(formData);
 
-    await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate async operation
+    if (result.success) {
+      toast({
+        title: 'Request Submitted!',
+        description: 'Your project request has been sent for review.',
+      });
+      form.reset();
+    } else {
+      toast({
+        title: 'Submission Failed',
+        description: result.message,
+        variant: 'destructive',
+      });
+    }
     
-    toast({
-      title: 'Request Submitted!',
-      description: 'Your project request has been sent for review.',
-    });
-    
-    form.reset();
     setIsSubmitting(false);
   }
 
@@ -94,7 +97,7 @@ export function ProjectRequestForm() {
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <FormField
               control={form.control}
               name="riverName"
@@ -139,7 +142,7 @@ export function ProjectRequestForm() {
                 name="pictures"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Pictures (Up to 5)</FormLabel>
+                        <FormLabel>Pictures (Up to 5, Images only)</FormLabel>
                         <FormControl>
                             <Input type="file" accept="image/*" multiple {...picturesRef} />
                         </FormControl>

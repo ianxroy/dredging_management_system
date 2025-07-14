@@ -1,10 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import { ProjectsTable } from "@/components/projects-table";
-import { projects, users } from "@/lib/data";
+import { getProjects, getUsers } from "@/app/actions";
 import { Card, CardContent } from "@/components/ui/card";
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  const projects = await getProjects();
+  const users = await getUsers();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">

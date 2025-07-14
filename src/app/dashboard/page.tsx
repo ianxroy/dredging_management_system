@@ -1,14 +1,17 @@
 import { StatCard } from '@/components/stat-card';
-import { projects, users as mockUsers } from '@/lib/data';
 import { Activity, CheckCircle, Package, Users, FileText, Wrench, PlusCircle } from 'lucide-react';
 import { ProjectsTable } from '@/components/projects-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { getProjects, getUsers } from '../actions';
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const projects = await getProjects();
+  const users = await getUsers();
+
   const totalProjects = projects.length;
   const ongoingProjects = projects.filter(p => p.progressUpdates[p.progressUpdates.length-1]?.remarkSubCategory === 'Ongoing Operation').length;
-  const totalUsers = mockUsers.length;
+  const totalUsers = users.length;
   const totalEquipment = projects.reduce((acc, p) => acc + p.equipment.length, 0);
 
   return (
@@ -49,7 +52,7 @@ export default function DashboardPage() {
         
         <Card>
           <CardContent className="p-0">
-             <ProjectsTable projects={projects} users={mockUsers} />
+             <ProjectsTable projects={projects} users={users} />
           </CardContent>
         </Card>
       </div>

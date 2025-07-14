@@ -1,17 +1,14 @@
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
-import { projectRequests, users } from "@/lib/data";
+import { getProjectRequests, getUsers } from "@/app/actions";
 import { RequestsTable } from "./_components/requests-table";
 
 
-export default function ProjectRequestsPage() {
-
-  const facilitators = users.filter(u => u.role === 'Facilitator');
+export default async function ProjectRequestsPage() {
+  const requests = await getProjectRequests();
+  const facilitators = await getUsers('Facilitator');
 
   return (
     <div className="space-y-6">
@@ -24,7 +21,7 @@ export default function ProjectRequestsPage() {
 
       <Card>
         <CardContent className="p-0">
-          <RequestsTable requests={projectRequests} facilitators={facilitators} />
+          <RequestsTable requests={requests} facilitators={facilitators} />
         </CardContent>
       </Card>
     </div>

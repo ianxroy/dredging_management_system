@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -27,7 +26,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Send, Loader2 } from 'lucide-react';
 import { allDpcn, dpcnToTypeMap } from '@/lib/equipment';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { User } from '@/lib/types';
+import type { User, ProjectRequest } from '@/lib/types';
+import { createProjectFromRequest } from '@/app/actions';
 
 const newProjectSchema = z.object({
   projectName: z.string().min(1, 'Project name is required.'),
@@ -38,12 +38,6 @@ const newProjectSchema = z.object({
 });
 
 type NewProjectFormValues = z.infer<typeof newProjectSchema>;
-
-type ProjectRequest = {
-    id: string;
-    riverName: string;
-    location: string;
-};
 
 interface NewProjectFormDialogProps {
     isOpen: boolean;
@@ -80,19 +74,29 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
 
   async function onSubmit(data: NewProjectFormValues) {
     setIsSubmitting(true);
-    // In a real app, you would save this data to your database.
-    console.log('New Project Data:', data);
-
-    await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate API call
-
-    toast({
-      title: 'Project Created!',
-      description: `The project "${data.projectName}" has been created and assigned.`,
+    
+    const result = await createProjectFromRequest({
+        requestId: request.id,
+        ...data
     });
 
+    if (result.success) {
+        toast({
+          title: 'Project Created!',
+          description: `The project "${data.projectName}" has been created and assigned.`,
+        });
+        setIsOpen(false);
+        form.reset();
+    } else {
+        toast({
+            title: "Error",
+            description: result.message,
+            variant: "destructive",
+        });
+    }
+
+
     setIsSubmitting(false);
-    setIsOpen(false);
-    form.reset();
   }
 
   return (

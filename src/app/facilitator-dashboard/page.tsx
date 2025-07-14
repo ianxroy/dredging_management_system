@@ -1,13 +1,14 @@
 
-import { projects, users as mockUsers } from '@/lib/data';
+import { getProjects, getUsers } from '@/app/actions';
 import { ProjectsTable } from '@/components/projects-table';
-import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 
-export default function FacilitatorDashboardPage() {
-  const facilitatorId = 'user-facilitator-01'; // Mock facilitator
-  const myProjects = projects.filter(p => p.facilitatorId === facilitatorId);
+export default async function FacilitatorDashboardPage() {
+  const facilitatorId = 'user-facilitator-01'; // Mock facilitator for now
+  
+  const allProjects = await getProjects();
+  const myProjects = allProjects.filter(p => p.facilitatorId === facilitatorId);
+  const users = await getUsers();
 
   return (
     <>
@@ -21,7 +22,7 @@ export default function FacilitatorDashboardPage() {
         
         <Card>
           <CardContent className="p-0">
-             <ProjectsTable projects={myProjects} users={mockUsers} />
+             <ProjectsTable projects={myProjects} users={users} />
           </CardContent>
         </Card>
       </div>

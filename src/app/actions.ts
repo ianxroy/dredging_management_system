@@ -1,12 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { collection, getDocs, doc, writeBatch } from "firebase/firestore";
-import { ref, uploadString, getDownloadURL, deleteObject } from "firebase/storage";
+import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId } from "firebase/firestore";
+import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User } from "@/lib/types";
+import { z } from "zod";
 
 const CAROUSEL_COLLECTION = "carousel-items";
+const PROJECTS_COLLECTION = "projects";
+const REQUESTS_COLLECTION = "project-requests";
+const USERS_COLLECTION = "users";
 
 // Type guard to check if an object is a CarouselItem
 function isCarouselItem(item: any): item is CarouselItem {
@@ -24,18 +28,14 @@ export async function getCarouselItems(): Promise<CarouselItem[]> {
   try {
     const snapshot = await getDocs(collection(db, CAROUSEL_COLLECTION));
     if (snapshot.empty) {
-      console.log("No carousel items found, returning empty array.");
       return [];
     }
     const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a,b) => a.id.localeCompare(b.id));
-
-    // Validate data structure
     const validItems = items.filter(isCarouselItem);
     return validItems;
-
   } catch (error) {
     console.error("Error fetching carousel items:", error);
-    return []; // Return empty array on error
+    return [];
   }
 }
 
@@ -51,39 +51,31 @@ export async function updateCarouselItems(items: CarouselItem[]) {
     const batch = writeBatch(db);
     const collectionRef = collection(db, CAROUSEL_COLLECTION);
     
-    // Get existing items to determine which ones to delete
     const existingDocsSnapshot = await getDocs(collectionRef);
     const existingIds = new Set(existingDocsSnapshot.docs.map(doc => doc.id));
     const newIds = new Set(items.map((item, index) => `slide-${index}`));
 
-    // Process new/updated items
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
         const docId = `slide-${i}`;
         const docRef = doc(db, CAROUSEL_COLLECTION, docId);
         
-        // Create a copy of the item to avoid mutating the original
         const { id, ...itemData } = item; 
 
-        // Check if src is a data URL (new upload)
         if (item.src.startsWith('data:')) {
             const newSrc = await uploadMedia(item.src, docId);
-            itemData.src = newSrc; // Update src to the Firebase Storage URL
+            itemData.src = newSrc;
         }
-
         batch.set(docRef, itemData);
     }
     
-    // Delete items that are no longer in the list
     for (const oldId of existingIds) {
         if (!newIds.has(oldId)) {
             batch.delete(doc(db, CAROUSEL_COLLECTION, oldId));
-            // Also delete from storage
             const storageRef = ref(storage, `carousel/${oldId}`);
             try {
               await deleteObject(storageRef);
             } catch (error: any) {
-              // It's okay if the file doesn't exist (e.g., error state or never uploaded)
               if (error.code !== 'storage/object-not-found') {
                 console.error(`Failed to delete storage object for ${oldId}:`, error);
               }
@@ -91,10 +83,8 @@ export async function updateCarouselItems(items: CarouselItem[]) {
         }
     }
 
-
     await batch.commit();
 
-    // Revalidate paths to show updated data
     revalidatePath("/");
     revalidatePath("/dashboard/settings");
 
@@ -106,4 +96,209 @@ export async function updateCarouselItems(items: CarouselItem[]) {
     }
     return { success: false, message: "An unknown error occurred while updating carousel." };
   }
+}
+
+
+// --- Project Request Actions (LGU -> Admin) ---
+
+const requestFormSchema = z.object({
+  riverName: z.string().min(1, 'River name is required.'),
+  location: z.string().min(1, 'Location is required.'),
+  letterRequest: z
+    .instanceof(File)
+    .refine((file) => file.size > 0, 'Letter of request is required.')
+    .refine((file) => file.size <= 5_000_000, `Max file size is 5MB.`),
+  pictures: z
+    .array(z.instanceof(File))
+    .min(1, 'At least one picture is required.')
+    .max(5, 'You can upload a maximum of 5 pictures.'),
+});
+
+
+export async function submitProjectRequest(formData: FormData) {
+  try {
+    const parsed = requestFormSchema.safeParse({
+        riverName: formData.get('riverName'),
+        location: formData.get('location'),
+        letterRequest: formData.get('letterRequest'),
+        pictures: formData.getAll('pictures'),
+    });
+
+    if (!parsed.success) {
+      throw new Error(parsed.error.errors.map(e => e.message).join(', '));
+    }
+    const { riverName, location, letterRequest, pictures } = parsed.data;
+
+    const requestDocRef = doc(collection(db, REQUESTS_COLLECTION));
+    const requestId = requestDocRef.id;
+
+    // Upload letter
+    const letterRef = ref(storage, `project-requests/${requestId}/letter-${letterRequest.name}`);
+    await uploadBytes(letterRef, letterRequest);
+    const letterUrl = await getDownloadURL(letterRef);
+
+    // Upload pictures
+    const pictureUrls = await Promise.all(
+      pictures.map(async (picture, index) => {
+        const pictureRef = ref(storage, `project-requests/${requestId}/picture_${index}-${picture.name}`);
+        await uploadBytes(pictureRef, picture);
+        return getDownloadURL(pictureRef);
+      })
+    );
+
+    // Save to Firestore
+    await setDoc(requestDocRef, {
+      riverName,
+      location,
+      letterUrl,
+      pictureUrls,
+      requestDate: serverTimestamp(),
+      status: 'Pending',
+    });
+
+    revalidatePath('/dashboard/requests');
+    return { success: true, message: "Project request submitted successfully." };
+
+  } catch (error) {
+    console.error("Error submitting project request:", error);
+    return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
+  }
+}
+
+export async function getProjectRequests(): Promise<ProjectRequest[]> {
+    try {
+        const q = query(collection(db, REQUESTS_COLLECTION), where("status", "==", "Pending"));
+        const snapshot = await getDocs(q);
+        if (snapshot.empty) {
+            return [];
+        }
+        return snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                requestDate: data.requestDate.toDate().toISOString(),
+            } as ProjectRequest;
+        });
+    } catch (error) {
+        console.error("Error fetching project requests:", error);
+        return [];
+    }
+}
+
+
+// --- Project Management Actions (Admin) ---
+
+export async function createProjectFromRequest(data: {
+    requestId: string;
+    projectName: string;
+    projectLocation: string;
+    dredgeDpcn: string;
+    equipmentType: string;
+    facilitatorId: string;
+}) {
+    const { requestId, ...projectData } = data;
+    const projectRef = doc(collection(db, PROJECTS_COLLECTION));
+    const requestRef = doc(db, REQUESTS_COLLECTION, requestId);
+
+    const batch = writeBatch(db);
+
+    const newProject: Omit<Project, 'id'> = {
+        name: projectData.projectName,
+        location: projectData.projectLocation,
+        equipment: [projectData.dredgeDpcn], // Start with the main dredge
+        facilitatorId: projectData.facilitatorId,
+        startDate: new Date().toISOString(),
+        durationDays: 0, // Admin can set this later
+        targetVolume: 0, // Admin can set this later
+        adminNotes: [],
+        progressUpdates: [],
+    };
+    
+    batch.set(projectRef, newProject);
+    batch.update(requestRef, { status: 'Accepted' });
+
+    try {
+        await batch.commit();
+        revalidatePath('/dashboard/requests');
+        revalidatePath('/dashboard/projects');
+        revalidatePath('/dashboard');
+        return { success: true, message: 'Project created successfully!' };
+    } catch (error) {
+        console.error("Error creating project:", error);
+        return { success: false, message: 'Failed to create project.' };
+    }
+}
+
+export async function getProjects(): Promise<Project[]> {
+    try {
+        const snapshot = await getDocs(collection(db, PROJECTS_COLLECTION));
+        if(snapshot.empty) return [];
+        return snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        } as Project));
+    } catch (error) {
+        console.error("Error fetching projects:", error);
+        return [];
+    }
+}
+
+export async function getUsers(role?: User['role']): Promise<User[]> {
+     try {
+        // This is a placeholder. In a real app, you would fetch from a 'users' collection.
+        // For now, we'll manually create some users to make the app work.
+        const allUsers: User[] = [
+            {
+                id: 'user-admin-01',
+                name: 'Admin User',
+                email: 'admin@dpwh.gov.ph',
+                role: 'Admin',
+                avatar: 'https://ui-avatars.com/api/?name=Admin+User&background=3399CC&color=fff'
+            },
+            {
+                id: 'user-facilitator-01',
+                name: 'Juan Dela Cruz',
+                email: 'juan.delacruz@dpwh.gov.ph',
+                role: 'Facilitator',
+                avatar: 'https://ui-avatars.com/api/?name=Juan+Dela+Cruz&background=3399CC&color=fff'
+            },
+            {
+                id: 'user-facilitator-02',
+                name: 'Maria Clara',
+                email: 'maria.clara@dpwh.gov.ph',
+                role: 'Facilitator',
+                avatar: 'https://ui-avatars.com/api/?name=Maria+Clara&background=3399CC&color=fff'
+            }
+        ];
+        
+        // This simulates adding these users to Firestore if they don't exist.
+        // In a real app, you'd have a user management system.
+        const usersRef = collection(db, USERS_COLLECTION);
+        const snapshot = await getDocs(usersRef);
+        if (snapshot.empty) {
+            const batch = writeBatch(db);
+            allUsers.forEach(user => {
+                const docRef = doc(db, USERS_COLLECTION, user.id);
+                batch.set(docRef, user);
+            });
+            await batch.commit();
+        }
+
+
+        if (role) {
+            const q = query(collection(db, USERS_COLLECTION), where("role", "==", role));
+            const roleSnapshot = await getDocs(q);
+            if (roleSnapshot.empty) return [];
+            return roleSnapshot.docs.map(d => d.data() as User);
+        }
+
+        const allUsersSnapshot = await getDocs(collection(db, USERS_COLLECTION));
+        if (allUsersSnapshot.empty) return [];
+        return allUsersSnapshot.docs.map(d => d.data() as User);
+
+    } catch (error) {
+        console.error("Error fetching users:", error);
+        return [];
+    }
 }
