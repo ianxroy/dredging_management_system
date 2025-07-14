@@ -20,24 +20,21 @@ interface ProjectsTableProps {
   userRole?: UserRole;
 }
 
-const getStatusVariant = (status?: string) => {
+const getStatusVariant = (status?: string): "destructive" | "secondary" | "default" | "outline" => {
   switch (status) {
-    case "Ongoing Operation":
-      return "default";
-    case "Completed":
-      return "secondary";
-    case "Pending Mobilization":
-    case "Pending Operation":
-    case "For Funding":
-      return "outline";
-    case "Cancelled":
-    case "Rejected":
-    case "Not feasible":
-      return "destructive";
+    case 'Completed':
+      return 'secondary';
+    case 'Cancelled':
+    case 'Rejected':
+    case 'Not feasible':
+      return 'destructive';
+    case 'Ongoing Operation':
+      return 'default';
     default:
-      return "outline";
+      return 'outline';
   }
-}
+};
+
 
 export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsTableProps) {
   const userMap = new Map(users.map(user => [user.id, user.name]));

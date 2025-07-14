@@ -27,7 +27,6 @@ export type RemarkSubCategory =
   | 'Pending Mobilization'
   | 'Pending Operation'
   | 'Ongoing Operation'
-  | 'Rejected'
   | 'Cancelled'
   | 'Idle'
   | 'Completed';
@@ -53,7 +52,7 @@ export type Material = {
     quantity: number;
     unit: string;
     description: string;
-    cost: number;
+    cost?: number;
 }
 
 export type ProgressUpdate = {
@@ -62,20 +61,21 @@ export type ProgressUpdate = {
   date: string; // ISO string for the day of the update
   
   // New detailed fields
-  dredgingHours: string; // Format hh:mm
-  hourMeterReading: number;
-  cutDepth: number;
-  cutAdvance: number;
-cutWidth: number;
-  volumeDredged: number; // Replaces 'volume'
-  fuelConsumedDredge: number;
-  fuelConsumedSupport: number;
-  fuelIssuanceNo: string;
-  fuelIssuanceLitres: number;
-  fuelBalanceInStock: number;
-  fuelTotalStock: number;
-  fuelCost: number;
-  activitiesPerformed: ActivityPerformed; 
+  dredgingHours?: string; // Format hh:mm
+  hourMeterReading?: number;
+  cutDepth?: number;
+  cutAdvance?: number;
+  cutWidth?: number;
+  volumeDredged?: number; // Replaces 'volume'
+  fuelConsumedDredge?: number;
+  fuelConsumedSupport?: number;
+  fuelIssuanceNo?: string;
+  fuelIssuanceLitres?: number;
+  fuelBalanceInStock?: number;
+  fuelTotalStock?: number;
+  fuelCost?: number;
+  activitiesPerformed?: ActivityPerformed; 
+  attachmentUrl?: string;
 
   // Legacy fields for compatibility - will be phased out or repurposed
   volume: number; // Will be same as volumeDredged for now

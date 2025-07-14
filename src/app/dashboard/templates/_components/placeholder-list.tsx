@@ -13,7 +13,7 @@ const placeholders = [
     'TotalHoursOperated', 'ProjectDurationDays', 'NumberOfDaysOperated', 
     'EccCncNumber', 'TargetVolume', 'TotalVolumeDredged', 'DateStarted', 
     'FundingSource', 'ProjectCost', 'SupportEquipment', 'ProjectEngineer', 
-    'DredgeMaster',
+    'DredgeMaster', 'TotalCrewCost', 'TotalMaterialsCost',
     // Structural Placeholders
     'DailyUpdatesStart', 'CrewListStart', 'MaterialsListStart'
 ];
@@ -43,7 +43,7 @@ export function PlaceholderList() {
             {placeholders.map(placeholder => (
                 <Badge 
                     key={placeholder} 
-                    variant={placeholder.includes('Start') ? 'destructive' : 'outline'}
+                    variant={placeholder.includes('Start') || placeholder.includes('Cost') ? 'destructive' : 'outline'}
                     className="font-mono cursor-pointer hover:bg-muted"
                     onClick={() => handleCopy(placeholder)}
                     title={`Click to copy {{${placeholder}}}`}

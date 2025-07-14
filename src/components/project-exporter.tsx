@@ -8,6 +8,7 @@ import { Button } from './ui/button';
 import type { Project, ExcelTemplate } from '@/lib/types';
 import { format } from 'date-fns';
 import { getExcelTemplate } from '@/app/actions';
+import { Loader2 } from 'lucide-react';
 
 interface ProjectExporterProps {
   project: Project;
@@ -87,6 +88,9 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         const finalHourmeterReading = Math.max(0, ...project.progressUpdates.map(u => u.hourMeterReading || 0));
         const totalHoursOperated = completionData?.totalHoursOperated ?? 'N/A';
         
+        const totalCrewCost = completionData?.crew.reduce((acc, member) => acc + (member.cost || 0), 0) || 0;
+        const totalMaterialsCost = project.progressUpdates.flatMap(u => u.materials || []).reduce((acc, mat) => acc + (mat.cost || 0), 0);
+
         const placeholderData: Record<string, any> = {
             '{{ProjectName}}': project.name,
             '{{ProjectLocation}}': project.location,
@@ -109,6 +113,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{SupportEquipment}}': project.equipment.slice(1).join(', ') || 'N/A',
             '{{ProjectEngineer}}': project.projectEngineer,
             '{{DredgeMaster}}': project.dredgeMaster,
+            '{{TotalCrewCost}}': totalCrewCost > 0 ? totalCrewCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
+            '{{TotalMaterialsCost}}': totalMaterialsCost > 0 ? totalMaterialsCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
         };
 
         const replacePlaceholdersInCell = (cell: ExcelJS.Cell) => {
@@ -185,16 +191,18 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
 
 
                     if (data.length > 0) {
-                        worksheet.spliceRows(startPos.row + headerCount, 0, ...data);
+                        worksheet.spliceRows(startPos.row + headerCount, 0, ...data.map(d => [])); // Insert empty rows first
 
                         for(let i = 0; i < data.length; i++) {
                             const newRow = worksheet.getRow(startPos.row + headerCount + i);
                             const templateStyleRow = worksheet.getRow(startPos.row); 
                             
                             newRow.height = templateStyleRow.height;
-
-                            templateStyleRow.eachCell({ includeEmpty: true }, (templateCell, colNumber) => {
-                                const newCell = newRow.getCell(colNumber);
+                            
+                            data[i].forEach((cellData, j) => {
+                                const templateCell = templateStyleRow.getCell(startPos.col + j);
+                                const newCell = newRow.getCell(startPos.col + j);
+                                newCell.value = cellData;
                                 newCell.style = JSON.parse(JSON.stringify(templateCell.style));
                             });
                         }

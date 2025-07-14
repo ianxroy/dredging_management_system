@@ -563,111 +563,63 @@ export async function markNotificationsAsRead(userId: string) {
 
 // --- Progress Update Actions (Facilitator) ---
 
-export async function updateProjectStatus(data: {
-    projectId: string;
-    authorId: string;
-    remarkCategory: RemarkCategory;
-    remarkSubCategory: RemarkSubCategory;
-}) {
-    try {
-        const { projectId, authorId, remarkCategory, remarkSubCategory } = data;
-        const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
-        
-        const projectDoc = await getDoc(projectRef);
-        if (!projectDoc.exists()) {
-          throw new Error("Project not found.");
-        }
-        
-        const project = projectDoc.data() as Project;
-        const progressUpdates = project.progressUpdates || [];
-        
-        const statusUpdate: Omit<ProgressUpdate, 'id'> = {
-            authorId,
-            date: new Date().toISOString(),
-            remarkCategory,
-            remarkSubCategory,
-            activitiesPerformed: remarkSubCategory,
-            // Set all operational fields to 0/empty for a pure status update
-            dredgingHours: '00:00',
-            hourMeterReading: 0,
-            cutDepth: 0,
-            cutAdvance: 0,
-            cutWidth: 0,
-            volume: 0,
-            volumeDredged: 0,
-            fuelConsumedDredge: 0,
-            fuelConsumedSupport: 0,
-            fuelIssuanceNo: '',
-            fuelIssuanceLitres: 0,
-            fuelBalanceInStock: 0,
-            fuelTotalStock: 0,
-            fuelCost: 0,
-            notes: `Status changed to: ${remarkSubCategory}`,
-            coordinates: project.coordinates || 'N/A'
-        };
-
-        await updateDoc(projectRef, {
-            progressUpdates: [...progressUpdates, { ...statusUpdate, id: doc(collection(db, 'dummy')).id }]
-        });
-
-        revalidatePath(`/dashboard/projects/${projectId}`);
-        revalidatePath(`/facilitator-dashboard/projects/${projectId}`);
-
-        return { success: true, message: 'Project status updated successfully.' };
-
-    } catch(error) {
-        console.error("Error updating project status:", error);
-        return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
-    }
-}
-
-export async function submitProgressUpdate(data: Partial<ProgressUpdate> & { projectId: string; authorId: string }) {
+export async function submitProgressUpdate(formData: FormData) {
   try {
-    const { projectId, ...updateData } = data;
-    const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
+    const projectId = formData.get('projectId') as string;
+    const authorId = formData.get('authorId') as string;
+    const attachmentFile = formData.get('attachment') as File | null;
+    let attachmentUrl = '';
 
+    const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
     const projectDoc = await getDoc(projectRef);
     if (!projectDoc.exists()) {
       throw new Error("Project not found.");
     }
     const project = projectDoc.data() as Project;
     const progressUpdates = project.progressUpdates || [];
-    const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
 
-    const newUpdate: Omit<ProgressUpdate, 'id'> = {
-      ...({
-        dredgingHours: '00:00',
-        hourMeterReading: 0,
-        cutDepth: 0,
-        cutAdvance: 0,
-        cutWidth: 0,
-        volumeDredged: 0,
-        fuelConsumedDredge: 0,
-        fuelConsumedSupport: 0,
-        fuelIssuanceNo: '',
-        fuelIssuanceLitres: 0,
-        fuelBalanceInStock: 0,
-        fuelTotalStock: 0,
-        fuelCost: 0,
-        activitiesPerformed: 'Dredging Operation',
-        remarkCategory: latestUpdate?.remarkCategory || 'Operational',
-        remarkSubCategory: latestUpdate?.remarkSubCategory || 'Ongoing Operation',
-        notes: '',
+    const newUpdateId = doc(collection(db, 'dummy')).id;
+
+    if (attachmentFile && attachmentFile.size > 0) {
+        const attachmentRef = ref(storage, `projects/${projectId}/attachments/${newUpdateId}-${attachmentFile.name}`);
+        await uploadBytes(attachmentRef, attachmentFile);
+        attachmentUrl = await getDownloadURL(attachmentRef);
+    }
+    
+    const materials = JSON.parse(formData.get('materials') as string || '[]')
+        .map((m: any) => ({
+            ...m,
+            id: doc(collection(db, 'dummy')).id,
+        }));
+    
+    const updateData: Omit<ProgressUpdate, 'id'> = {
+        authorId,
+        date: new Date().toISOString(),
+        remarkCategory: formData.get('remarkCategory') as RemarkCategory,
+        remarkSubCategory: formData.get('remarkSubCategory') as RemarkSubCategory,
+        dredgingHours: formData.get('dredgingHours') as string || '00:00',
+        hourMeterReading: Number(formData.get('hourMeterReading')) || 0,
+        cutDepth: Number(formData.get('cutDepth')) || 0,
+        cutAdvance: Number(formData.get('cutAdvance')) || 0,
+        cutWidth: Number(formData.get('cutWidth')) || 0,
+        volume: Number(formData.get('volumeDredged')) || 0,
+        volumeDredged: Number(formData.get('volumeDredged')) || 0,
+        fuelConsumedDredge: Number(formData.get('fuelConsumedDredge')) || 0,
+        fuelConsumedSupport: Number(formData.get('fuelConsumedSupport')) || 0,
+        fuelIssuanceNo: formData.get('fuelIssuanceNo') as string || '',
+        fuelIssuanceLitres: Number(formData.get('fuelIssuanceLitres')) || 0,
+        fuelBalanceInStock: Number(formData.get('fuelBalanceInStock')) || 0,
+        fuelTotalStock: Number(formData.get('fuelTotalStock')) || 0,
+        fuelCost: Number(formData.get('fuelCost')) || 0,
+        activitiesPerformed: formData.get('activitiesPerformed') as any,
+        notes: formData.get('notes') as string || '',
         coordinates: project.coordinates || 'N/A',
-      }),
-      ...updateData,
-      id: doc(collection(db, 'dummy')).id,
-      date: new Date().toISOString(),
-      volume: updateData.volumeDredged || 0,
-      notes: updateData.activitiesPerformed || latestUpdate?.remarkSubCategory || '',
-      materials: updateData.materials?.map(m => ({
-        ...m,
-        id: doc(collection(db, 'dummy')).id,
-      })) || []
+        attachmentUrl,
+        materials,
     };
 
     await updateDoc(projectRef, {
-      progressUpdates: [...progressUpdates, newUpdate],
+      progressUpdates: [...progressUpdates, { ...updateData, id: newUpdateId }],
     });
 
     revalidatePath(`/dashboard/projects/${projectId}`);

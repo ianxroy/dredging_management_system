@@ -1,23 +1,15 @@
 
 'use client'
 
-import React, { useState, useTransition } from 'react';
+import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import type { Project, RemarkCategory, RemarkSubCategory } from "@/lib/types";
+import type { Project } from "@/lib/types";
 import { Badge } from "./ui/badge";
-import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2, Building, UserCheck, MapPin, Download, GanttChartSquare, Save, Loader2 } from "lucide-react";
+import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2, Building, UserCheck, MapPin, Download, GanttChartSquare } from "lucide-react";
 import { UpdateProjectDialog } from './update-project-dialog';
 import { Button } from './ui/button';
 import { ProjectExporter } from './project-exporter';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './ui/form';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { remarkCategoriesMap } from '@/lib/data';
-import { updateProjectStatus } from '@/app/actions';
-import { useToast } from '@/hooks/use-toast';
 
 interface ProjectDetailsProps {
   project: Project;
@@ -52,68 +44,10 @@ const getStatusVariant = (status?: string): 'destructive' | 'secondary' | 'defau
   }
 };
 
-const statusUpdateSchema = z.object({
-  remarkCategory: z.enum(['Planning / Prep', 'Operational']),
-  remarkSubCategory: z.string().min(1, "Status is required."),
-});
 
-type StatusUpdateFormValues = z.infer<typeof statusUpdateSchema>;
-
-export function ProjectDetails({ project, facilitatorName, userRole, authorId, children }: ProjectDetailsProps) {
+export function ProjectDetails({ project, facilitatorName, userRole, children }: ProjectDetailsProps) {
   const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
   const canUpdate = userRole === 'Admin' || userRole === 'Facilitator';
-  const { toast } = useToast();
-  const [isPending, startTransition] = useTransition();
-
-  const form = useForm<StatusUpdateFormValues>({
-    resolver: zodResolver(statusUpdateSchema),
-    defaultValues: {
-      remarkCategory: latestUpdate?.remarkCategory || 'Planning / Prep',
-      remarkSubCategory: latestUpdate?.remarkSubCategory || '',
-    },
-  });
-  
-  const selectedCategory = form.watch('remarkCategory');
-  const subCategoryOptions = remarkCategoriesMap[selectedCategory] || [];
-  
-  React.useEffect(() => {
-    if (latestUpdate) {
-        form.reset({
-            remarkCategory: latestUpdate.remarkCategory,
-            remarkSubCategory: latestUpdate.remarkSubCategory,
-        });
-    }
-  }, [latestUpdate, form]);
-
-  React.useEffect(() => {
-    form.setValue('remarkSubCategory', '');
-  }, [selectedCategory, form]);
-
-  const onStatusSubmit = (data: StatusUpdateFormValues) => {
-    if (!authorId) return;
-
-    startTransition(async () => {
-      const result = await updateProjectStatus({
-        projectId: project.id,
-        authorId,
-        ...data,
-      });
-
-      if (result.success) {
-        toast({
-          title: "Status Updated!",
-          description: "The project status has been successfully updated.",
-        });
-      } else {
-        toast({
-          title: "Update Failed",
-          description: result.message,
-          variant: "destructive",
-        });
-      }
-    });
-  };
-
 
   return (
     <Card className="sticky top-24">
@@ -126,72 +60,18 @@ export function ProjectDetails({ project, facilitatorName, userRole, authorId, c
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
-        {canUpdate ? (
-           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onStatusSubmit)} className="space-y-4 p-4 border rounded-lg bg-muted/50">
-               <h3 className="font-semibold text-md flex items-center gap-2 text-muted-foreground"><GanttChartSquare className="h-5 w-5"/> Project Status</h3>
-               <div className="space-y-4">
-                 <FormField
-                  control={form.control}
-                  name="remarkCategory"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Category</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {Object.keys(remarkCategoriesMap).map((cat) => (
-                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="remarkSubCategory"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Detailed Status</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Select a detailed status..." /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {subCategoryOptions.map((subCat) => (
-                            <SelectItem key={subCat} value={subCat}>{subCat}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-               </div>
-               <Button type="submit" size="sm" className="w-full" disabled={isPending || !form.formState.isDirty}>
-                {isPending ? <Loader2 className="animate-spin mr-2"/> : <Save className="mr-2"/>}
-                {form.formState.isDirty ? "Save Status Change" : "Status is Up-to-Date"}
-               </Button>
-            </form>
-           </Form>
-        ) : (
-          latestUpdate && (
-            <div className="space-y-2">
-               <h3 className="font-semibold text-md flex items-center gap-2 text-muted-foreground"><GanttChartSquare className="h-5 w-5"/> Project Status</h3>
-               <div className='flex flex-wrap gap-2'>
-                  <Badge variant={getStatusVariant(latestUpdate.remarkSubCategory)}>
-                    {latestUpdate.remarkCategory}
-                  </Badge>
-                  <Badge variant={getStatusVariant(latestUpdate.remarkSubCategory)}>
-                    {latestUpdate.remarkSubCategory}
-                  </Badge>
-               </div>
-            </div>
-          )
+        {latestUpdate && (
+          <div className="space-y-2">
+              <h3 className="font-semibold text-md flex items-center gap-2 text-muted-foreground"><GanttChartSquare className="h-5 w-5"/> Project Status</h3>
+              <div className='flex flex-wrap gap-2'>
+                <Badge variant={getStatusVariant(latestUpdate.remarkSubCategory)}>
+                  {latestUpdate.remarkCategory}
+                </Badge>
+                <Badge variant={getStatusVariant(latestUpdate.remarkSubCategory)}>
+                  {latestUpdate.remarkSubCategory}
+                </Badge>
+              </div>
+          </div>
         )}
         
         <Separator />

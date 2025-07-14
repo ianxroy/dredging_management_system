@@ -10,15 +10,31 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { Project, User } from "@/lib/types";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
-import { Calendar, Droplets, Fuel, Gauge, Package, Tractor, Wrench, ChevronDown } from "lucide-react";
+import { Calendar, Droplets, Fuel, Gauge, Package, Tractor, Wrench, ChevronDown, Paperclip } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 import { cn } from "@/lib/utils";
 import React from 'react';
+import Link from "next/link";
 
 interface ProgressHistoryProps {
   project: Project;
   userMap: Map<string, User>;
 }
+
+const getBadgeVariant = (status?: string): "destructive" | "secondary" | "default" | "outline" => {
+  switch (status) {
+    case 'Completed':
+      return 'secondary';
+    case 'Cancelled':
+    case 'Rejected':
+    case 'Not feasible':
+      return 'destructive';
+    case 'Ongoing Operation':
+      return 'default';
+    default:
+      return 'outline';
+  }
+};
 
 const DetailRow = ({ label, value, unit = '' }: { label: string, value: React.ReactNode, unit?: string }) => {
     if (value === null || value === undefined || value === '' || value === '00:00' || value === 0) return null;
@@ -62,13 +78,12 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
           {sortedUpdates.map((update, index) => {
             const author = userMap.get(update.authorId);
             const authorInitials = author?.name.split(' ').map(n => n[0]).join('') || 'U';
-            const isStatusOnlyUpdate = update.notes === `Status changed to: ${update.remarkSubCategory}`;
             const isOperational = update.remarkCategory === 'Operational';
 
             return (
             <Collapsible key={update.id} defaultOpen={index === 0} className={cn(
-                "p-4 border-l-4 rounded-lg bg-card",
-                isOperational ? "border-accent" : "border-primary"
+                "p-4 border-l-4 rounded-lg bg-card transition-colors",
+                 getBadgeVariant(update.remarkSubCategory) === 'default' ? "border-primary" : "border-muted"
             )}>
                 <CollapsibleTrigger className="w-full">
                     <div className="flex items-start justify-between group">
@@ -87,41 +102,51 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                         <Badge variant={update.remarkSubCategory === 'Completed' ? "secondary" : "default"}>{update.remarkSubCategory}</Badge>
+                         <Badge variant={getBadgeVariant(update.remarkSubCategory)}>{update.remarkSubCategory}</Badge>
                          <ChevronDown className="h-5 w-5 transition-transform duration-300 group-data-[state=open]:rotate-180" />
                         </div>
                     </div>
                 </CollapsibleTrigger>
                 <CollapsibleContent className="space-y-4 pt-4">
                   <Separator />
-                 {!isStatusOnlyUpdate && (
-                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
-                    <Section Icon={Tractor} title="Dredging Operations">
-                        <DetailRow label="Dredging Hours" value={update.dredgingHours} />
-                        <DetailRow label="Hour Meter Reading" value={update.hourMeterReading?.toLocaleString()} />
-                        <DetailRow label="Volume Dredged" value={update.volumeDredged?.toLocaleString()} unit=" m³" />
-                    </Section>
-                    
-                    <Section Icon={Wrench} title="Cut Dimensions">
-                        <DetailRow label="Depth" value={update.cutDepth?.toLocaleString()} unit=" m"/>
-                        <DetailRow label="Advance" value={update.cutAdvance?.toLocaleString()} unit=" m"/>
-                        <DetailRow label="Width" value={update.cutWidth?.toLocaleString()} unit=" m"/>
-                    </Section>
+                  
+                  {isOperational ? (
+                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
+                        <Section Icon={Tractor} title="Dredging Operations">
+                            <DetailRow label="Dredging Hours" value={update.dredgingHours} />
+                            <DetailRow label="Hour Meter Reading" value={update.hourMeterReading?.toLocaleString()} />
+                            <DetailRow label="Volume Dredged" value={update.volumeDredged?.toLocaleString()} unit=" m³" />
+                        </Section>
+                        
+                        <Section Icon={Wrench} title="Cut Dimensions">
+                            <DetailRow label="Depth" value={update.cutDepth?.toLocaleString()} unit=" m"/>
+                            <DetailRow label="Advance" value={update.cutAdvance?.toLocaleString()} unit=" m"/>
+                            <DetailRow label="Width" value={update.cutWidth?.toLocaleString()} unit=" m"/>
+                        </Section>
 
-                    <Section Icon={Fuel} title="Fuel Consumption">
-                        <DetailRow label="Dredge" value={update.fuelConsumedDredge?.toLocaleString()} unit=" L" />
-                        <DetailRow label="Support" value={update.fuelConsumedSupport?.toLocaleString()} unit=" L" />
-                        <DetailRow label="Cost" value={update.fuelCost ? `₱${update.fuelCost?.toLocaleString()}`: null} />
-                    </Section>
+                        <Section Icon={Fuel} title="Fuel Consumption">
+                            <DetailRow label="Dredge" value={update.fuelConsumedDredge?.toLocaleString()} unit=" L" />
+                            <DetailRow label="Support" value={update.fuelConsumedSupport?.toLocaleString()} unit=" L" />
+                            <DetailRow label="Cost" value={update.fuelCost ? `₱${update.fuelCost?.toLocaleString()}`: null} />
+                        </Section>
 
-                    <Section Icon={Droplets} title="Fuel Logistics">
-                        <DetailRow label="Issuance No." value={update.fuelIssuanceNo} />
-                        <DetailRow label="Litres Issued" value={update.fuelIssuanceLitres?.toLocaleString()} unit=" L" />
-                        <DetailRow label="Balance In Stock" value={update.fuelBalanceInStock?.toLocaleString()} unit=" L"/>
-                         <DetailRow label="Total Stock" value={update.fuelTotalStock?.toLocaleString()} unit=" L"/>
-                    </Section>
-                 </div>
-                 )}
+                        <Section Icon={Droplets} title="Fuel Logistics">
+                            <DetailRow label="Issuance No." value={update.fuelIssuanceNo} />
+                            <DetailRow label="Litres Issued" value={update.fuelIssuanceLitres?.toLocaleString()} unit=" L" />
+                            <DetailRow label="Balance In Stock" value={update.fuelBalanceInStock?.toLocaleString()} unit=" L"/>
+                            <DetailRow label="Total Stock" value={update.fuelTotalStock?.toLocaleString()} unit=" L"/>
+                        </Section>
+                     </div>
+                  ) : (
+                    update.attachmentUrl && (
+                        <div className="flex items-center gap-2">
+                           <Paperclip className="h-4 w-4 text-muted-foreground" />
+                           <Link href={update.attachmentUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-primary hover:underline">
+                             View Attached Document
+                           </Link>
+                        </div>
+                    )
+                  )}
 
 
                  {update.materials && update.materials.length > 0 && (
@@ -138,7 +163,7 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
                                     </div>
                                     <span className="col-span-2 text-foreground">{mat.description}</span>
                                     <span className="text-muted-foreground">{mat.quantity} {mat.unit}</span>
-                                    <span className="text-right font-semibold text-primary">₱{mat.cost.toLocaleString()}</span>
+                                    <span className="text-right font-semibold text-primary">₱{mat.cost?.toLocaleString()}</span>
                                 </div>
                             ))}
                             </div>
