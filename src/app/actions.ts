@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData } from "@/lib/types";
 import { z } from "zod";
 
 const CAROUSEL_COLLECTION = "carousel-items";
@@ -336,6 +336,7 @@ export async function getProjects(): Promise<Project[]> {
                 projectCost: data.projectCost || 0,
                 eccCncNumber: data.eccCncNumber || '',
                 crew: data.crew || [],
+                completionData: data.completionData || undefined,
             } as Project;
 
             // Convert Firestore Timestamps to ISO strings if they exist
@@ -347,8 +348,19 @@ export async function getProjects(): Promise<Project[]> {
                     if (update.date instanceof Timestamp) {
                         return { ...update, date: update.date.toDate().toISOString() };
                     }
+                    if (update.materials) {
+                        update.materials = update.materials.map((material: any) => {
+                             if (material.date instanceof Timestamp) {
+                                return { ...material, date: material.date.toDate().toISOString() };
+                            }
+                            return material;
+                        });
+                    }
                     return update;
                 });
+            }
+            if(data.completionData && data.completionData.completionDate instanceof Timestamp){
+                project.completionData!.completionDate = data.completionData.completionDate.toDate().toISOString();
             }
 
             return project;
@@ -494,15 +506,21 @@ export async function submitProgressUpdate(data: {
   coordinates: string;
   remarkCategory: string;
   remarkSubCategory: string;
+  materials: Omit<ProgressUpdate['materials'], 'id' | 'date'>;
 }) {
   try {
-    const { projectId, ...updateData } = data;
+    const { projectId, materials, ...updateData } = data;
     const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
 
     const newUpdate: Omit<ProgressUpdate, 'id'> = {
       ...updateData,
       date: new Date().toISOString(),
       id: doc(collection(db, 'dummy')).id, // Generate a unique ID
+      materials: materials?.map(m => ({
+        ...m,
+        id: doc(collection(db, 'dummy')).id,
+        date: new Date().toISOString(),
+      })) || []
     };
 
     const projectDoc = await getDoc(projectRef);
@@ -524,4 +542,46 @@ export async function submitProgressUpdate(data: {
     console.error("Error submitting progress update:", error);
     return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
   }
+}
+
+// --- Project Completion ---
+export async function completeProject(data: { projectId: string } & CompletionData) {
+    try {
+        const { projectId, ...completionData } = data;
+        const projectRef = doc(db, PROJECTS_COLLECTION, projectId);
+
+        const projectDoc = await getDoc(projectRef);
+        if (!projectDoc.exists()) {
+          throw new Error("Project not found.");
+        }
+        
+        const project = projectDoc.data() as Project;
+        const progressUpdates = project.progressUpdates || [];
+        
+        const completionUpdate: Omit<ProgressUpdate, 'id'> = {
+          date: new Date().toISOString(),
+          volume: 0,
+          remarkCategory: 'Operational',
+          remarkSubCategory: 'Completed',
+          notes: 'Project has been marked as completed by the facilitator.',
+          coordinates: progressUpdates[progressUpdates.length - 1]?.coordinates || 'N/A',
+          authorId: project.facilitatorId,
+          id: doc(collection(db, 'dummy')).id,
+        };
+
+        await updateDoc(projectRef, {
+            completionData,
+            progressUpdates: [...progressUpdates, completionUpdate]
+        });
+
+        revalidatePath(`/dashboard/projects/${projectId}`);
+        revalidatePath(`/facilitator-dashboard/projects/${projectId}`);
+        revalidatePath('/facilitator-dashboard');
+
+        return { success: true, message: "Project marked as complete!" };
+
+    } catch (error) {
+        console.error("Error completing project:", error);
+        return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
+    }
 }

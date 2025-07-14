@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -31,11 +31,19 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import type { Project, RemarkCategory } from "@/lib/types";
+import type { Project, RemarkCategory, Material } from "@/lib/types";
 import { remarkCategoriesMap } from "@/lib/data";
 import { suggestRemark } from "@/ai/flows/suggest-remark";
 import { submitProgressUpdate } from "@/app/actions";
-import { Sparkles, Loader2 } from "lucide-react";
+import { Sparkles, Loader2, PlusCircle, Trash2 } from "lucide-react";
+import { Separator } from "./ui/separator";
+
+const materialSchema = z.object({
+  quantity: z.coerce.number().min(0, "Quantity must be positive."),
+  unit: z.string().min(1, "Unit is required."),
+  description: z.string().min(1, "Description is required."),
+  cost: z.coerce.number().min(0, "Cost must be positive."),
+});
 
 const progressFormSchema = z.object({
   volume: z.coerce.number().min(0, "Volume must be a positive number."),
@@ -43,6 +51,7 @@ const progressFormSchema = z.object({
   coordinates: z.string().regex(/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/, "Invalid coordinates format (e.g., 13.6215, 123.1843)."),
   remarkCategory: z.enum(["Planning / Prep", "Operational"]),
   remarkSubCategory: z.string().min(1, "Please select a sub-category."),
+  materials: z.array(materialSchema).optional(),
 });
 
 type ProgressFormValues = z.infer<typeof progressFormSchema>;
@@ -65,10 +74,15 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       coordinates: "",
       remarkCategory: "Operational",
       remarkSubCategory: "",
+      materials: [],
     },
   });
   
   const selectedCategory = form.watch("remarkCategory");
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "materials",
+  });
 
   const handleSuggestRemark = () => {
     const dailyProgressNotes = form.getValues("notes");
@@ -109,6 +123,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
         projectId: project.id,
         authorId,
         ...data,
+        materials: data.materials || [],
       });
 
       if (result.success) {
@@ -251,6 +266,51 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                 )}
               />
             </div>
+
+            <Separator />
+            
+            <div>
+              <h3 className="text-lg font-medium mb-4">Other Materials Supplied (Optional)</h3>
+              <div className="space-y-4">
+                {fields.map((field, index) => (
+                  <div key={field.id} className="grid grid-cols-12 gap-2 p-3 border rounded-lg">
+                    <FormField
+                      control={form.control}
+                      name={`materials.${index}.quantity`}
+                      render={({ field }) => <Input {...field} placeholder="Qty" className="col-span-2" />}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`materials.${index}.unit`}
+                      render={({ field }) => <Input {...field} placeholder="Unit" className="col-span-2" />}
+                    />
+                     <FormField
+                      control={form.control}
+                      name={`materials.${index}.description`}
+                      render={({ field }) => <Input {...field} placeholder="Item Description" className="col-span-4" />}
+                    />
+                    <FormField
+                      control={form.control}
+                      name={`materials.${index}.cost`}
+                      render={({ field }) => <Input {...field} placeholder="Cost" type="number" className="col-span-3" />}
+                    />
+                    <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} className="col-span-1">
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => append({ quantity: 0, unit: '', description: '', cost: 0 })}
+                >
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add Material
+                </Button>
+              </div>
+            </div>
+
           </CardContent>
           <CardFooter>
             <Button type="submit" disabled={isPending || isSuggesting} className="ml-auto">
@@ -263,5 +323,3 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
     </Card>
   );
 }
-
-    

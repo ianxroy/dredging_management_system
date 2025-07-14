@@ -8,10 +8,11 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Eye, FolderSearch, FileText, Edit } from "lucide-react"
+import { Eye, FolderSearch, FileText, Edit, CheckCircle } from "lucide-react"
 import type { Project, User, UserRole } from "@/lib/types"
 import Link from "next/link"
 import { UpdateProjectDialog } from "./update-project-dialog"
+import { CompleteProjectDialog } from "./complete-project-dialog"
 
 interface ProjectsTableProps {
   projects: Project[];
@@ -44,6 +45,8 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
     const isFacilitator = userRole === 'Facilitator';
     const needsUpdate = !project.dredgingProjectId;
     const projectLink = isFacilitator ? `/facilitator-dashboard/projects/${project.id}` : `/dashboard/projects/${project.id}`;
+    const isOngoing = project.progressUpdates?.[project.progressUpdates.length - 1]?.remarkSubCategory === 'Ongoing Operation';
+    const isCompleted = project.progressUpdates?.[project.progressUpdates.length - 1]?.remarkSubCategory === 'Completed';
 
     if (isFacilitator && needsUpdate) {
         return (
@@ -52,6 +55,34 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
                 Update
             </UpdateProjectDialog>
         );
+    }
+    
+    if (isFacilitator && isOngoing) {
+      return (
+        <div className="flex gap-2 justify-center">
+           <Button variant="outline" size="sm" asChild>
+              <Link href={projectLink}>
+                  <Eye className="mr-2 h-4 w-4" />
+                  View
+              </Link>
+          </Button>
+          <CompleteProjectDialog project={project}>
+            <CheckCircle className="mr-2 h-4 w-4" />
+            Complete
+          </CompleteProjectDialog>
+        </div>
+      );
+    }
+    
+    if (isCompleted) {
+        return (
+             <Button variant="outline" size="sm" asChild>
+                <Link href={projectLink}>
+                    <Eye className="mr-2 h-4 w-4" />
+                    View
+                </Link>
+            </Button>
+        )
     }
 
     return (

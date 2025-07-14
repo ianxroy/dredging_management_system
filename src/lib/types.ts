@@ -27,6 +27,15 @@ export type RemarkSubCategory =
   | 'Idle'
   | 'Completed';
 
+export type Material = {
+    id: string;
+    date: string; // ISO string
+    quantity: number;
+    unit: string;
+    description: string;
+    cost: number;
+}
+
 export type ProgressUpdate = {
   id: string;
   date: string;
@@ -36,11 +45,22 @@ export type ProgressUpdate = {
   notes: string;
   coordinates: string;
   authorId: string;
+  materials?: Material[];
 };
 
 export type CrewMember = {
     name: string;
     position: string;
+    rate?: number;
+    days?: number;
+    cost?: number;
+}
+
+export type CompletionData = {
+    completionDate: string; // ISO string
+    hourmeterReading: number;
+    totalHoursOperated: number;
+    crew: CrewMember[];
 }
 
 export type Project = {
@@ -59,6 +79,7 @@ export type Project = {
   adminNotes: string[];
   progressUpdates: ProgressUpdate[];
   crew: CrewMember[];
+  completionData?: CompletionData;
 };
 
 export type CarouselItem = {
@@ -89,5 +110,3 @@ export type Notification = {
     read: boolean;
     timestamp: any; // Firestore ServerTimestamp or ISO string
 };
-
-    
