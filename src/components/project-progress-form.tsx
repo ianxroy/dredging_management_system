@@ -16,6 +16,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -27,7 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Project, RemarkCategory } from "@/lib/types";
 import { activityOptions } from "@/lib/types";
 import { submitProgressUpdate } from "@/app/actions";
-import { CalendarIcon, Loader2, PlusCircle, Save, Sparkles, Trash2, Upload } from "lucide-react";
+import { CalendarIcon, Loader2, PlusCircle, Save, Sparkles, Trash2 } from "lucide-react";
 import { Separator } from "./ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { cn } from "@/lib/utils";
@@ -63,7 +64,7 @@ const progressFormSchema = z.object({
   fuelBalanceInStock: z.coerce.number().min(0, "Balance must be a positive number.").optional(),
   fuelTotalStock: z.coerce.number().min(0, "Total stock must be a positive number.").optional(),
   fuelCost: z.coerce.number().min(0, "Fuel cost must be a positive number.").optional(),
-  activitiesPerformed: z.string().min(1, 'Please select or describe the activity.'),
+  activitiesPerformed: z.string().optional(),
   notes: z.string().optional(),
   materials: z.array(materialSchema).optional(),
 });
@@ -80,6 +81,8 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
   const [isPending, startTransition] = useTransition();
   const [isSuggesting, setIsSuggesting] = useState(false);
   const latestUpdate = project.progressUpdates?.[project.progressUpdates.length-1];
+  
+  const isOperational = latestUpdate?.remarkCategory === 'Operational' && latestUpdate?.remarkSubCategory !== 'Completed';
 
   const form = useForm<ProgressFormValues>({
     resolver: zodResolver(progressFormSchema),
@@ -89,6 +92,10 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       activitiesPerformed: "",
       notes: "",
       materials: [],
+      dredgingHours: "",
+      hourMeterReading: undefined,
+      volumeDredged: undefined,
+      fuelCost: undefined,
     },
   });
 
@@ -108,7 +115,12 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       formData.append('projectId', project.id);
       formData.append('authorId', authorId);
       
-      Object.entries(data).forEach(([key, value]) => {
+      const dataToSubmit: Partial<ProgressFormValues> & { activitiesPerformed: string } = {
+        ...data,
+        activitiesPerformed: data.activitiesPerformed || data.remarkSubCategory,
+      };
+
+      Object.entries(dataToSubmit).forEach(([key, value]) => {
         if (key === 'attachment' && value instanceof FileList && value.length > 0) {
             formData.append('attachment', value[0]);
         } else if (key === 'materials') {
@@ -136,6 +148,10 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
           activitiesPerformed: "",
           notes: "",
           materials: [],
+          dredgingHours: "",
+          hourMeterReading: undefined,
+          volumeDredged: undefined,
+          fuelCost: undefined,
         });
       } else {
         toast({
@@ -178,6 +194,10 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       setIsSuggesting(false);
     }
   };
+
+  if (!isOperational) {
+    return null;
+  }
 
   return (
     <Card>
@@ -554,7 +574,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => append({ description: '', dateDelivered: new Date() })}
+                          onClick={() => append({ description: '', dateDelivered: new Date(), quantity: 0, unit: '', cost: 0 })}
                         >
                           <PlusCircle className="mr-2 h-4 w-4" />
                           Add Material
