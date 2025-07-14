@@ -8,7 +8,6 @@ import {
   BarChart,
   Users,
   Wrench,
-  Ship,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -20,6 +19,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Logo } from '@/components/logo';
 
 // Mock user for layout
 const user = {
@@ -40,10 +40,10 @@ export default function DashboardLayout({
             <div className="flex justify-between items-center py-4">
                 <div>
                     <h1 className="text-2xl font-bold flex items-center gap-3 font-headline">
-                        <Ship />
+                        <Wrench />
                         <span>Admin Dashboard</span>
                     </h1>
-                    <p className="text-sm text-primary-foreground/80">DPWH Dredging Management System</p>
+                    <p className="text-sm text-primary-foreground/80">Dredging Management System</p>
                 </div>
                 <div className="flex items-center gap-3">
                     <Avatar>
@@ -125,7 +125,7 @@ export default function DashboardLayout({
       </div>
        <footer className="bg-primary text-primary-foreground/80 py-4 mt-8">
             <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-sm text-center">
-                <p>&copy; {new Date().getFullYear()} DPWH Dredging Management System. All rights reserved.</p>
+                <p>&copy; {new Date().getFullYear()} Dredging Management System. All rights reserved.</p>
             </div>
         </footer>
     </div>

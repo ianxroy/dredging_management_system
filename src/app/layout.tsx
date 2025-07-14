@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'DredgeTrack R5',
+  title: 'Dredging Management System',
   description: 'Dredging Project Management System for DPWH Region V',
 };
 

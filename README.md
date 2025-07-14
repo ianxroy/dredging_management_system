@@ -1,4 +1,4 @@
-# DredgeTrack R5
+# Dredging Management System
 
 This is a Next.js application for managing and tracking dredging projects for DPWH Region V. It provides separate interfaces for Admins, Facilitators, and the public.
 
