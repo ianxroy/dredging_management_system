@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -14,7 +15,6 @@ interface ProjectExporterProps {
   children: React.ReactNode;
 }
 
-// Function to convert base64 to ArrayBuffer
 const base64ToArrayBuffer = (base64: string) => {
     const binaryString = window.atob(base64);
     const len = binaryString.length;
@@ -24,7 +24,6 @@ const base64ToArrayBuffer = (base64: string) => {
     }
     return bytes.buffer;
 };
-
 
 export function ProjectExporter({ project, children }: ProjectExporterProps) {
   const [template, setTemplate] = useState<ExcelTemplate | null>(null);
@@ -49,16 +48,23 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       let position: { row: number, col: number } | null = null;
       worksheet.eachRow((row, rowNumber) => {
           row.eachCell((cell, colNumber) => {
-              if (typeof cell.value === 'string' && cell.value.includes(placeholder)) {
+              if (cell.value && typeof cell.value === 'string' && cell.value.includes(placeholder)) {
                   position = { row: rowNumber, col: colNumber };
-                  return false; // break loops
+                  return false;
+              }
+              if(cell.value && typeof cell.value === 'object' && 'richText' in cell.value) {
+                const richText = cell.value.richText;
+                if(richText?.some(rt => rt.text.includes(placeholder))) {
+                    position = { row: rowNumber, col: colNumber };
+                    return false;
+                }
               }
           });
           if(position) return false;
       });
       return position;
   };
-  
+
   const handleExport = async () => {
     if (loading || exporting) return;
     if (!template || !template.data) {
@@ -90,7 +96,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{Region}}': 'V',
             '{{PeriodCovered}}': periodCovered,
             '{{DredgeDpcn}}': project.equipment?.[0] || 'N/A',
-            '{{EquipmentType}}': 'N/A', // This needs to be defined if used
+            '{{EquipmentType}}': 'N/A',
             '{{FinalHourmeterReading}}': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
             '{{TotalHoursOperated}}': totalHoursOperated,
             '{{ProjectDurationDays}}': project.durationDays,
@@ -100,30 +106,40 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{TotalVolumeDredged}}': totalVolumeDredged.toLocaleString(),
             '{{DateStarted}}': format(new Date(project.startDate), 'MM/dd/yyyy'),
             '{{FundingSource}}': project.fundingSource,
-            '{{ProjectCost}}': project.projectCost > 0 ? project.projectCost : 'N/A', // ExcelJS handles currency formatting better
+            '{{ProjectCost}}': project.projectCost > 0 ? project.projectCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
             '{{SupportEquipment}}': project.equipment.slice(1).join(', ') || 'N/A',
             '{{ProjectEngineer}}': project.projectEngineer,
             '{{DredgeMaster}}': project.dredgeMaster,
         };
 
+        const replacePlaceholdersInCell = (cell: ExcelJS.Cell) => {
+          if (!cell.value) return;
+        
+          const replace = (text: string) => {
+            return Object.keys(placeholderData).reduce((acc, key) => {
+              const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
+              return acc.replace(regex, placeholderData[key]);
+            }, text);
+          };
+        
+          if (typeof cell.value === 'string') {
+            cell.value = replace(cell.value);
+          } else if (cell.value && typeof cell.value === 'object' && 'richText' in cell.value && Array.isArray((cell.value as any).richText)) {
+            const newRichText = (cell.value as any).richText.map((rt: any) => ({
+              ...rt,
+              text: replace(rt.text),
+            }));
+            cell.value = { richText: newRichText };
+          }
+        };
+
         workbook.eachSheet(worksheet => {
-            // Replace simple placeholders
             worksheet.eachRow({ includeEmpty: true }, (row) => {
                 row.eachCell({ includeEmpty: true }, (cell) => {
-                    if (cell.value && typeof cell.value === 'string') {
-                        let originalValue = cell.value;
-                        Object.keys(placeholderData).forEach(key => {
-                            const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
-                            if (regex.test(originalValue)) {
-                                originalValue = originalValue.replace(regex, placeholderData[key]);
-                            }
-                        });
-                        cell.value = originalValue;
-                    }
+                    replacePlaceholdersInCell(cell);
                 });
             });
             
-            // Handle dynamic tables
             const tables = [
                 {
                     placeholder: '{{DailyUpdatesStart}}',
@@ -133,41 +149,55 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                         update.fuelConsumedDredge || 0, update.fuelConsumedSupport || 0, update.fuelIssuanceNo || '',
                         update.fuelIssuanceLitres || 0, update.fuelBalanceInStock || 0, update.fuelTotalStock || 0,
                         update.fuelCost || 0, update.activitiesPerformed || ''
-                    ]))
+                    ])),
+                    headerCount: 1
                 },
                 {
                     placeholder: '{{CrewListStart}}',
-                    data: (project.crew || []).map(member => [member.name, member.position])
+                    data: (project.crew || []).map(member => [member.name, member.position]),
+                     headerCount: 1
                 },
                 {
                     placeholder: '{{MaterialsListStart}}',
                     data: project.progressUpdates.flatMap(u => u.materials || []).map(mat => [
                         mat.quantity, mat.unit, mat.description, mat.cost, format(new Date(mat.dateDelivered), 'MM/dd/yyyy')
-                    ])
+                    ]),
+                     headerCount: 1
                 }
             ];
 
-            tables.forEach(({ placeholder, data }) => {
+            tables.forEach(({ placeholder, data, headerCount }) => {
                 const startPos = findPlaceholderPosition(worksheet, placeholder);
                 if (startPos) {
                     const placeholderRow = worksheet.getRow(startPos.row);
                     const placeholderCell = placeholderRow.getCell(startPos.col);
-                    placeholderCell.value = null; // Clear placeholder
+                    
+                    if (typeof placeholderCell.value === 'string' && placeholderCell.value.includes(placeholder)) {
+                        placeholderCell.value = placeholderCell.value.replace(placeholder, '');
+                    } else if (placeholderCell.value && typeof placeholderCell.value === 'object' && 'richText' in placeholderCell.value) {
+                         const richText = (placeholderCell.value as any).richText;
+                         if (richText) {
+                            richText.forEach((rt: any) => {
+                                rt.text = rt.text.replace(placeholder, '');
+                            });
+                         }
+                    }
 
                     if (data.length > 0) {
-                        worksheet.spliceRows(startPos.row + 1, 0, ...data.slice(1).map(() => []));
-                        
-                        data.forEach((rowData, rowIndex) => {
-                            const newRow = worksheet.getRow(startPos.row + rowIndex);
-                            newRow.values = rowData;
+                        worksheet.spliceRows(startPos.row + headerCount, 0, ...data);
 
-                            // Copy styles from placeholder row to new rows
-                            placeholderRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                        // Duplicate styles from the template row to the new data rows
+                        for(let i = 0; i < data.length; i++) {
+                            const newRow = worksheet.getRow(startPos.row + headerCount + i);
+                            const templateStyleRow = worksheet.getRow(startPos.row); 
+                            
+                            newRow.height = templateStyleRow.height;
+
+                            templateStyleRow.eachCell({ includeEmpty: true }, (templateCell, colNumber) => {
                                 const newCell = newRow.getCell(colNumber);
-                                newCell.style = JSON.parse(JSON.stringify(cell.style)); // Deep copy style
+                                newCell.style = JSON.parse(JSON.stringify(templateCell.style)); // Deep copy style
                             });
-                            newRow.commit();
-                        });
+                        }
                     }
                 }
             });
@@ -195,7 +225,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting} className="flex-shrink-0">
+    <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting || !template} className="flex-shrink-0">
       {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : children}
     </Button>
   );
