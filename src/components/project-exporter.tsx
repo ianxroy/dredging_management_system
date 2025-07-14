@@ -35,11 +35,30 @@ export function ProjectExporter({ project }: ProjectExporterProps) {
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.aoa_to_sheet([[]]);
 
+    // --- Column Widths ---
+    ws['!cols'] = [
+        { wch: 12 }, // A - Date
+        { wch: 15 }, // B - Dredging Hours
+        { wch: 15 }, // C - Hourmeter Reading
+        { wch: 10 }, // D - Cut Depth
+        { wch: 10 }, // E - Cut Advance
+        { wch: 10 }, // F - Cut Width
+        { wch: 18 }, // G - Volume Dredged
+        { wch: 18 }, // H - Fuel Consumed Dredge
+        { wch: 18 }, // I - Fuel Consumed Support
+        { wch: 15 }, // J - Issuance No.
+        { wch: 15 }, // K - Issuance (L)
+        { wch: 20 }, // L - Balance in Stock
+        { wch: 15 }, // M - Total Stock
+        { wch: 12 }, // N - Fuel Cost
+        { wch: 30 }, // O - Activities Performed
+    ];
+
     if (!ws['!merges']) ws['!merges'] = [];
 
     // --- Helper function to add data to a cell ---
     const addCell = (cell: string | undefined, value: any) => {
-      if (cell) {
+      if (cell && value !== undefined && value !== null) {
         XLSX.utils.sheet_add_aoa(ws, [[value]], { origin: cell });
       }
     };
@@ -88,10 +107,10 @@ export function ProjectExporter({ project }: ProjectExporterProps) {
     const logStartRow = parseInt(template.ProgressUpdatesTableStartRow || '19', 10) - 1;
     const logHeader1 = ['Date', 'Dredging Hours (hh:mm)', 'Hourmeter Reading', 'Cut', null, null, 'Volume Dredged (cu.m.)', 'Fuel Consumed Dredge (L)', 'Fuel Consumed Support (L)', 'Fuel Delivery and Issuance Log', null, null, null, 'Fuel Cost', 'Activities Performed'];
     const logHeader2 = [null, null, null, 'Depth', 'Advance', 'Width', null, null, null, 'Issuance No.', 'Issuance (L)', 'Balance in Stock (L)', 'Total Stock (L)'];
-    XLSX.utils.sheet_add_aoa(ws, [logHeader1], { origin: `A${logStartRow + 1}`});
-    XLSX.utils.sheet_add_aoa(ws, [logHeader2], { origin: `A${logStartRow + 2}`});
-    ws['!merges'].push({ s: { r: logStartRow, c: 3 }, e: { r: logStartRow, c: 5 } }); 
-    ws['!merges'].push({ s: { r: logStartRow, c: 9 }, e: { r: logStartRow, c: 12 } }); 
+    XLSX.utils.sheet_add_aoa(ws, [logHeader1], { origin: `A${logStartRow}`});
+    XLSX.utils.sheet_add_aoa(ws, [logHeader2], { origin: `D${logStartRow + 1}`});
+    ws['!merges'].push({ s: { r: logStartRow -1, c: 3 }, e: { r: logStartRow - 1, c: 5 } }); 
+    ws['!merges'].push({ s: { r: logStartRow - 1, c: 9 }, e: { r: logStartRow - 1, c: 12 } }); 
     
     const progressUpdatesData = project.progressUpdates.map(update => [
         format(new Date(update.date), 'MM/dd/yyyy'),
@@ -110,15 +129,16 @@ export function ProjectExporter({ project }: ProjectExporterProps) {
         update.fuelCost,
         update.activitiesPerformed,
     ]);
-    XLSX.utils.sheet_add_aoa(ws, progressUpdatesData, { origin: `A${logStartRow + 3}`});
+    XLSX.utils.sheet_add_aoa(ws, progressUpdatesData, { origin: `A${logStartRow + 2}`});
 
     // --- Signatories ---
-    addCell('A36', 'Prepared by:');
-    addCell('I36', 'Submitted by:');
+    const lastRow = (logStartRow + 2 + progressUpdatesData.length + 2);
+    addCell(`A${lastRow}`, 'Prepared by:');
+    addCell(`I${lastRow}`, 'Submitted by:');
     addCell(template.ProjectEngineer, project.projectEngineer);
-    addCell('A40', 'Dredge Master II/Engineer II');
+    addCell(`A${lastRow + 4}`, 'Dredge Master II/Engineer II');
     addCell(template.DredgeMaster, project.dredgeMaster);
-    addCell('I40', 'Dredge Master III');
+    addCell(`I${lastRow + 4}`, 'Dredge Master III');
     
     // For now, this exporter only handles the first page of the log.
     // A more complex implementation would be needed for multi-page exports.
@@ -144,5 +164,3 @@ export function ProjectExporter({ project }: ProjectExporterProps) {
     </Button>
   );
 }
-
-    
