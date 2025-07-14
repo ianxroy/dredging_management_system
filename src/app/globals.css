@@ -109,7 +109,7 @@
         @apply !bottom-0;
     }
     .media-carousel .swiper-pagination-bullet {
-        @apply bg-white;
+        @apply bg-foreground;
     }
     .media-carousel .swiper-pagination-bullet-active {
         @apply bg-primary;
@@ -117,12 +117,12 @@
 
     .media-carousel .swiper-button-next,
     .media-carousel .swiper-button-prev {
-        @apply text-white bg-black/30 rounded-full w-10 h-10;
+        @apply text-primary bg-background/30 rounded-full w-10 h-10;
         transition: background-color 0.3s ease;
     }
     .media-carousel .swiper-button-next:hover,
     .media-carousel .swiper-button-prev:hover {
-        @apply bg-black/60;
+        @apply bg-background/60;
     }
     .media-carousel .swiper-button-next::after,
     .media-carousel .swiper-button-prev::after {

@@ -6,14 +6,14 @@ export default async function Home() {
   const carouselItems = await getCarouselItems();
 
   return (
-    <div className="flex flex-col min-h-screen bg-black">
+    <div className="flex flex-col min-h-screen bg-background">
       <Header />
       <main className="flex-grow flex flex-col items-center justify-center p-4 md:p-8 overflow-hidden">
         {carouselItems.length > 0 ? (
           <MediaCarousel items={carouselItems} />
         ) : (
           <div className="text-center">
-            <h2 className="text-2xl font-bold text-white">Welcome to DredgeTrack R5</h2>
+            <h2 className="text-2xl font-bold">Welcome to DredgeTrack R5</h2>
             <p className="text-muted-foreground">Carousel content is not configured yet. Please set it up in the admin dashboard.</p>
           </div>
         )}
