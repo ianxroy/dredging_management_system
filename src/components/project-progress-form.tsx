@@ -173,7 +173,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="dredgingHours"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Dredging Hours</FormLabel>
                         <FormControl>
                           <Input placeholder="HH:MM" {...field} />
@@ -186,7 +186,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="hourMeterReading"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Hour Meter Reading</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" placeholder="e.g., 1522.20" {...field} />
@@ -199,7 +199,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="volumeDredged"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Volume Dredged (m³)</FormLabel>
                         <FormControl>
                           <Input type="number" placeholder="e.g., 500" {...field} />
@@ -212,7 +212,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="fuelCost"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Fuel Cost</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" placeholder="e.g., 30000" {...field} />
@@ -230,7 +230,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="cutDepth"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Depth</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" {...field} />
@@ -243,7 +243,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="cutAdvance"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Advance</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" {...field} />
@@ -256,7 +256,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="cutWidth"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Width</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" {...field} />
@@ -274,7 +274,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="fuelConsumedDredge"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Dredge</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" {...field} />
@@ -287,7 +287,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="fuelConsumedSupport"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Support</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" {...field} />
@@ -305,7 +305,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="fuelIssuanceNo"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Issuance No.</FormLabel>
                         <FormControl>
                           <Input {...field} />
@@ -318,7 +318,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="fuelIssuanceLitres"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Issuance (L)</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" {...field} />
@@ -331,7 +331,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="fuelBalanceInStock"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Balance in Stock (L)</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" {...field} />
@@ -344,7 +344,7 @@ export function ProjectProgressForm({ project, authorId, isOperational }: Projec
                     control={form.control}
                     name="fuelTotalStock"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex flex-col space-y-2">
                         <FormLabel>Total Stock (L)</FormLabel>
                         <FormControl>
                           <Input type="number" step="0.01" {...field} />
