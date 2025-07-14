@@ -39,10 +39,14 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
               const cellAddress = XLSX.utils.encode_cell({c: C, r: R});
               const cell = ws[cellAddress];
               if (cell && cell.v && typeof cell.v === 'string') {
-                  cell.v = cell.v.replace(/\{\{([\w\s.-]+)\}\}/g, (match, key) => {
+                  const originalValue = cell.v;
+                  const newValue = originalValue.replace(/\{\{([\w\s.-]+)\}\}/g, (match, key) => {
                       const trimmedKey = key.trim();
                       return projectData.hasOwnProperty(trimmedKey) ? projectData[trimmedKey] : match;
                   });
+                   if (originalValue !== newValue) {
+                     cell.v = newValue;
+                   }
               }
           }
       }
@@ -52,8 +56,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       const range = XLSX.utils.decode_range(ws['!ref'] as string);
       for (let R = range.s.r; R <= range.e.r; ++R) {
           const cellAddress = XLSX.utils.encode_cell({c: colIndex, r: R});
-          const cell = ws[cellAddress]; 
-          if (cell && cell.v && typeof cell.v === 'string' && cell.v.trim().toLowerCase() === header.toLowerCase()) {
+          const cell = ws[cellAddress];
+          if (cell && cell.v && typeof cell.v === 'string' && cell.v.trim().toLowerCase().includes(header.toLowerCase())) {
               return R;
           }
       }
@@ -77,27 +81,29 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         const periodCovered = completionData
             ? `${format(new Date(project.startDate), 'MM/dd/yyyy')} - ${format(new Date(completionData.completionDate), 'MM/dd/yyyy')}`
             : `${format(new Date(project.startDate), 'MM/dd/yyyy')} - Present`;
+        
+        const finalHourmeterReading = Math.max(0, ...project.progressUpdates.map(u => u.hourMeterReading || 0));
 
         const projectData: Record<string, any> = {
-            'ProjectName': project.name,
-            'ProjectLocation': project.location,
-            'DredgingProjectId': project.dredgingProjectId,
+            'Project Name': project.name,
+            'Project Location': project.location,
+            'Project Id': project.dredgingProjectId,
             'Office': project.office,
             'Region': 'V',
             'PeriodCovered': periodCovered,
-            'DredgeDpcn': project.equipment?.[0] || 'N/A',
-            'EquipmentType': 'N/A', // This data is not in the project model
-            'FinalHourmeterReading': completionData?.finalHourmeterReading?.toLocaleString() ?? 'N/A',
-            'TotalHoursOperated': completionData?.totalHoursOperated ?? 'N/A',
-            'ProjectDurationDays': project.durationDays,
-            'NumberOfDaysOperated': daysOperated,
-            'EccCncNumber': project.eccCncNumber,
+            'Dredge DPCN': project.equipment?.[0] || 'N/A',
+            'Equipment Type': 'N/A', // This data is not in the project model
+            'Hourmeter Reading': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
+            'No. of Hours Operated': completionData?.totalHoursOperated ?? 'N/A',
+            'Prject Duration Days': project.durationDays,
+            'No. of Days Operated': daysOperated,
+            'ECC/CNS NO.': project.eccCncNumber,
             'TargetVolume': project.targetVolume.toLocaleString(),
-            'TotalVolumeDredged': totalVolumeDredged.toLocaleString(),
-            'DateStarted': format(new Date(project.startDate), 'MM/dd/yyyy'),
+            'Total Volume Dredged': totalVolumeDredged.toLocaleString(),
+            'Date Started': format(new Date(project.startDate), 'MM/dd/yyyy'),
             'FundingSource': project.fundingSource,
-            'ProjectCost': `₱${project.projectCost.toLocaleString()}`,
-            'SupportEquipment': project.equipment.slice(1).join(', '),
+            'Project Cost': `₱${project.projectCost.toLocaleString()}`,
+            'Support Equipment': project.equipment.slice(1).join(', '),
             'ProjectEngineer': project.projectEngineer,
             'DredgeMaster': project.dredgeMaster,
         };
@@ -105,34 +111,33 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         workbook.SheetNames.forEach(sheetName => {
             const ws = workbook.Sheets[sheetName];
             
-            // 1. Replace single placeholders in all cells
             replacePlaceholdersInSheet(ws, projectData);
             
-            // 2. Handle Daily Progress Log table
             const dailyLogHeaderRowIndex = findHeaderRow(ws, 'date', 0);
             if (dailyLogHeaderRowIndex !== -1) {
-                const dailyLogData = project.progressUpdates.map(update => [
-                    format(new Date(update.date), 'd'), // Just the day
-                    update.dredgingHours,
-                    update.hourMeterReading,
-                    update.cutDepth,
-                    update.cutAdvance,
-                    update.cutWidth,
-                    update.volumeDredged,
-                    update.fuelConsumedDredge,
-                    update.fuelConsumedSupport,
-                    update.fuelIssuanceNo,
-                    update.fuelIssuanceLitres,
-                    update.fuelBalanceInStock,
-                    update.fuelTotalStock,
-                    update.fuelCost,
-                    update.activitiesPerformed,
-                ]);
+                const dailyLogData = project.progressUpdates.map(update => {
+                    return [
+                        format(new Date(update.date), 'd'),
+                        update.dredgingHours,
+                        update.hourMeterReading,
+                        update.cutDepth,
+                        update.cutAdvance,
+                        update.cutWidth,
+                        update.volumeDredged,
+                        update.fuelConsumedDredge,
+                        update.fuelConsumedSupport,
+                        update.fuelIssuanceNo,
+                        update.fuelIssuanceLitres,
+                        update.fuelBalanceInStock,
+                        update.fuelTotalStock,
+                        update.fuelCost,
+                        update.activitiesPerformed,
+                    ];
+                });
                 XLSX.utils.sheet_add_aoa(ws, dailyLogData, { origin: `A${dailyLogHeaderRowIndex + 2}`, skipHeader: true });
             }
 
-            // 3. Handle Crew Members table
-            const crewHeaderRowIndex = findHeaderRow(ws, 'crew members:', 0);
+            const crewHeaderRowIndex = findHeaderRow(ws, 'crew members', 0);
             if (crewHeaderRowIndex !== -1) {
                 const crewData = (project.crew || []).map(member => [
                     member.name,
@@ -141,8 +146,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                  XLSX.utils.sheet_add_aoa(ws, crewData, { origin: `A${crewHeaderRowIndex + 2}`, skipHeader: true });
             }
             
-            // 4. Handle Materials Supplied table
-            const materialsHeaderRowIndex = findHeaderRow(ws, 'other materials supplied:', 8); // Column 'I'
+            const materialsHeaderRowIndex = findHeaderRow(ws, 'other materials supplied', 8); // Column 'I'
             if (materialsHeaderRowIndex !== -1) {
                  const allMaterials = project.progressUpdates.flatMap(u => u.materials || []);
                  const materialData = allMaterials.map(mat => [
@@ -153,6 +157,14 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     format(new Date(mat.dateDelivered), 'MM/dd/yyyy'),
                  ]);
                  XLSX.utils.sheet_add_aoa(ws, materialData, { origin: `I${materialsHeaderRowIndex + 2}`, skipHeader: true });
+            }
+
+             if (ws['!cols']) {
+                ws['!cols'] = [
+                    { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 10 }, { wch: 10 },
+                    { wch: 10 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 15 },
+                    { wch: 15 }, { wch: 18 }, { wch: 15 }, { wch: 15 }, { wch: 30 }
+                ];
             }
         });
 
