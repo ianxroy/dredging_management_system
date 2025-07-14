@@ -40,8 +40,10 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
               const cell = ws[cellAddress];
               if (cell && cell.v && typeof cell.v === 'string') {
                   const originalValue = cell.v;
+                  // Use a regular expression to find all placeholders
                   const newValue = originalValue.replace(/\{\{([\w\s.-]+)\}\}/g, (match, key) => {
                       const trimmedKey = key.trim();
+                      // If the key exists in projectData, replace it. Otherwise, keep the placeholder.
                       return projectData.hasOwnProperty(trimmedKey) ? projectData[trimmedKey] : match;
                   });
                    if (originalValue !== newValue) {
@@ -52,7 +54,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       }
   };
 
-  const findPlaceholderRow = (ws: XLSX.WorkSheet, placeholder: string): number => {
+  const findPlaceholderRow = (ws: XLSX.WorkSheet, placeholder: string): { r: number, c: number } | null => {
       const range = XLSX.utils.decode_range(ws['!ref'] as string);
       for (let R = range.s.r; R <= range.e.r; ++R) {
           for (let C = range.s.c; C <= range.e.c; ++C) {
@@ -61,11 +63,11 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
               if (cell && cell.v && typeof cell.v === 'string' && cell.v.trim() === placeholder) {
                   // Clear the placeholder cell
                   cell.v = '';
-                  return R;
+                  return {r: R, c: C};
               }
           }
       }
-      return -1;
+      return null;
   };
 
   const handleExport = () => {
@@ -117,8 +119,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             
             replacePlaceholdersInSheet(ws, projectData);
             
-            const dailyLogStartRow = findPlaceholderRow(ws, '{{DailyUpdatesStart}}');
-            if (dailyLogStartRow !== -1) {
+            const dailyLogStartPos = findPlaceholderRow(ws, '{{DailyUpdatesStart}}');
+            if (dailyLogStartPos) {
                 const dailyLogData = project.progressUpdates.map(update => {
                     return [
                         format(new Date(update.date), 'd'),
@@ -138,20 +140,20 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                         update.activitiesPerformed,
                     ];
                 });
-                XLSX.utils.sheet_add_aoa(ws, dailyLogData, { origin: `A${dailyLogStartRow + 1}`, skipHeader: true });
+                XLSX.utils.sheet_add_aoa(ws, dailyLogData, { origin: { r: dailyLogStartPos.r, c: dailyLogStartPos.c}, skipHeader: true });
             }
 
-            const crewStartRow = findPlaceholderRow(ws, '{{CrewListStart}}');
-            if (crewStartRow !== -1) {
+            const crewStartPos = findPlaceholderRow(ws, '{{CrewListStart}}');
+            if (crewStartPos) {
                 const crewData = (project.crew || []).map(member => [
                     member.name,
                     member.position,
                 ]);
-                 XLSX.utils.sheet_add_aoa(ws, crewData, { origin: `A${crewStartRow + 1}`, skipHeader: true });
+                 XLSX.utils.sheet_add_aoa(ws, crewData, { origin: { r: crewStartPos.r, c: crewStartPos.c }, skipHeader: true });
             }
             
-            const materialsStartRow = findPlaceholderRow(ws, '{{MaterialsListStart}}');
-            if (materialsStartRow !== -1) {
+            const materialsStartPos = findPlaceholderRow(ws, '{{MaterialsListStart}}');
+            if (materialsStartPos) {
                  const allMaterials = project.progressUpdates.flatMap(u => u.materials || []);
                  const materialData = allMaterials.map(mat => [
                     mat.quantity,
@@ -160,15 +162,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     mat.cost,
                     format(new Date(mat.dateDelivered), 'MM/dd/yyyy'),
                  ]);
-                 XLSX.utils.sheet_add_aoa(ws, materialData, { origin: `I${materialsStartRow + 1}`, skipHeader: true });
-            }
-
-             if (ws['!cols']) {
-                ws['!cols'] = [
-                    { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 10 }, { wch: 10 },
-                    { wch: 10 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 15 },
-                    { wch: 15 }, { wch: 18 }, { wch: 15 }, { wch: 15 }, { wch: 30 }
-                ];
+                 XLSX.utils.sheet_add_aoa(ws, materialData, { origin: { r: materialsStartPos.r, c: materialsStartPos.c }, skipHeader: true });
             }
         });
 
