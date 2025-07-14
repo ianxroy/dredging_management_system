@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
+import { Badge } from '@/components/ui/badge';
 
 // Mock user for layout
 const user = {
@@ -58,8 +59,11 @@ export default function FacilitatorDashboardLayout({
                 <Button variant="ghost" className="justify-start gap-3" asChild>
                     <Link href="/facilitator-dashboard"><Home />Dashboard</Link>
                 </Button>
-                 <Button variant="ghost" className="justify-start gap-3" asChild>
-                    <Link href="#"><Package />My Projects</Link>
+                 <Button variant="ghost" className="justify-between gap-3" asChild>
+                    <Link href="#">
+                      <span className="flex items-center gap-3"><Package />My Projects</span>
+                      <Badge variant="destructive">1</Badge>
+                    </Link>
                 </Button>
                  <Button variant="ghost" className="justify-start gap-3 mt-4" asChild>
                     <Link href="/"><LogOut />Logout</Link>

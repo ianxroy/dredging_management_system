@@ -20,6 +20,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
+import { Badge } from '@/components/ui/badge';
 
 // Mock user for layout
 const user = {
@@ -63,8 +64,11 @@ export default function DashboardLayout({
                 <Button variant="ghost" className="justify-start gap-3" asChild>
                     <Link href="/dashboard"><Home />Dashboard</Link>
                 </Button>
-                 <Button variant="ghost" className="justify-start gap-3" asChild>
-                    <Link href="/dashboard/projects"><Package />Manage Projects</Link>
+                 <Button variant="ghost" className="justify-between gap-3" asChild>
+                    <Link href="/dashboard/projects">
+                        <span className="flex items-center gap-3"><Package />Manage Projects</span>
+                        <Badge variant="destructive">2</Badge>
+                    </Link>
                 </Button>
                  <Button variant="ghost" className="justify-start gap-3" asChild>
                     <Link href="#"><Users />Manage Users</Link>
