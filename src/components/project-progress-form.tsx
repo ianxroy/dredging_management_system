@@ -165,7 +165,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
             formData.append('materials', JSON.stringify(
                 (value as any[])?.map(m => ({
                     ...m,
-                    id: m.id || doc(collection(db, 'dummy')).id,
+                    id: m.id,
                     dateDelivered: m.dateDelivered.toISOString(),
                 })) || []
             ));
@@ -187,7 +187,22 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
           remarkCategory: data.remarkCategory,
           remarkSubCategory: data.remarkSubCategory,
           notes: "",
+          attachment: undefined,
           materials: [],
+          dredgingHours: "",
+          hourMeterReading: undefined,
+          cutDepth: undefined,
+          cutAdvance: undefined,
+          cutWidth: undefined,
+          volumeDredged: undefined,
+          fuelConsumedDredge: undefined,
+          fuelConsumedSupport: undefined,
+          fuelIssuanceNo: "",
+          fuelIssuanceLitres: undefined,
+          fuelBalanceInStock: undefined,
+          fuelTotalStock: undefined,
+          fuelCost: undefined,
+          activitiesPerformed: "",
         });
       } else {
         toast({

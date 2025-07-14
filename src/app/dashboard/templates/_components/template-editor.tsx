@@ -61,6 +61,9 @@ export function TemplateEditor({ initialTemplate }: TemplateEditorProps) {
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
+        defaultValues: {
+            templateFile: undefined,
+        }
     });
     
     const templateFileRef = form.register('templateFile');
