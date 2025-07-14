@@ -25,7 +25,7 @@ export default async function Home() {
                 About The System
               </h2>
               <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed">
-                The Department of Public Works and Highways (DPWH) Region V is dedicated to providing quality infrastructure projects. This system is our initiative to promote transparency and efficiency in the vital maintenance of our region&apos;s waterways through systematic dredging operations.
+                The Department of Public Works and Highways (DPWH) Region V is dedicated to providing quality infrastructure projects. This system is our initiative to promote transparency and efficiency in the vital maintenance of our region's waterways through systematic dredging operations.
               </p>
           </div>
         </div>
