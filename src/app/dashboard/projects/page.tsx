@@ -24,7 +24,7 @@ export default async function ProjectsPage() {
       </div>
        <Card>
           <CardContent className="p-0">
-            <ProjectsTable projects={projects} users={users} />
+            <ProjectsTable projects={projects} users={users} userRole="Admin" />
           </CardContent>
         </Card>
     </div>

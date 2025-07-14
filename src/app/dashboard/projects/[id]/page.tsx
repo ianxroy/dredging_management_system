@@ -54,11 +54,9 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
             <ProgressHistory project={project} userMap={userMap} />
         </div>
         <div className="md:col-span-1">
-            <ProjectDetails project={project} facilitatorName={facilitator?.name || 'N/A'}/>
+            <ProjectDetails project={project} facilitatorName={facilitator?.name || 'N/A'} userRole="Admin"/>
         </div>
       </div>
     </div>
   );
 }
-
-    

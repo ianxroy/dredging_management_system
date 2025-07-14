@@ -9,6 +9,7 @@ import { UpdateProjectDialog } from './update-project-dialog';
 interface ProjectDetailsProps {
   project: Project;
   facilitatorName: string;
+  userRole: 'Admin' | 'Facilitator';
 }
 
 const DetailItem = ({ Icon, label, value }: { Icon: React.ElementType, label: string, value: React.ReactNode }) => (
@@ -21,8 +22,9 @@ const DetailItem = ({ Icon, label, value }: { Icon: React.ElementType, label: st
   </div>
 );
 
-export function ProjectDetails({ project, facilitatorName }: ProjectDetailsProps) {
+export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDetailsProps) {
   const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
+  const canUpdate = userRole === 'Admin' || (userRole === 'Facilitator' && !project.dredgingProjectId);
 
   return (
     <Card className="sticky top-24">
@@ -32,10 +34,12 @@ export function ProjectDetails({ project, facilitatorName }: ProjectDetailsProps
                 <CardTitle className="font-headline text-2xl">{project.name}</CardTitle>
                 <CardDescription>{project.location}</CardDescription>
             </div>
-            <UpdateProjectDialog project={project}>
-                <Edit className="h-4 w-4" />
-                Update
-            </UpdateProjectDialog>
+            {canUpdate && (
+              <UpdateProjectDialog project={project}>
+                  <Edit className="h-4 w-4" />
+                  Update
+              </UpdateProjectDialog>
+            )}
         </div>
       </CardHeader>
       <CardContent className="grid gap-6">
@@ -89,5 +93,3 @@ export function ProjectDetails({ project, facilitatorName }: ProjectDetailsProps
     </Card>
   );
 }
-
-    

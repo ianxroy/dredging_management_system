@@ -218,7 +218,7 @@ export async function createProjectFromRequest(data: {
         targetVolume: 0,
         adminNotes: [],
         progressUpdates: [],
-        dredgingProjectId: projectRef.id, // Default to Firestore ID
+        dredgingProjectId: '', // To be set by facilitator
         fundingSource: '',
         projectCost: 0,
         eccCncNumber: '',
@@ -308,7 +308,10 @@ export async function updateProjectDetails(formData: FormData) {
     });
     
     revalidatePath(`/dashboard/projects/${id}`);
+    revalidatePath(`/facilitator-dashboard/projects/${id}`);
     revalidatePath('/dashboard/projects');
+    revalidatePath('/facilitator-dashboard');
+
 
     return { success: true, message: 'Project details updated successfully.' };
   } catch (error) {
@@ -328,7 +331,7 @@ export async function getProjects(): Promise<Project[]> {
                 id: doc.id,
                 ...data,
                 // Ensure defaults for new fields if they don't exist in Firestore
-                dredgingProjectId: data.dredgingProjectId || doc.id,
+                dredgingProjectId: data.dredgingProjectId || '',
                 fundingSource: data.fundingSource || '',
                 projectCost: data.projectCost || 0,
                 eccCncNumber: data.eccCncNumber || '',
@@ -522,5 +525,3 @@ export async function submitProgressUpdate(data: {
     return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
   }
 }
-
-    

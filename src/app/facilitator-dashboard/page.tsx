@@ -22,7 +22,7 @@ export default async function FacilitatorDashboardPage() {
         
         <Card>
           <CardContent className="p-0">
-             <ProjectsTable projects={myProjects} users={users} />
+             <ProjectsTable projects={myProjects} users={users} userRole="Facilitator" />
           </CardContent>
         </Card>
       </div>

@@ -17,7 +17,7 @@ import {
 import { Logo } from '@/components/logo';
 import { Badge } from '@/components/ui/badge';
 import { NotificationBell } from '@/components/notification-bell';
-import { getNotifications } from '../actions';
+import { getNotifications, getProjects } from '../actions';
 
 // Mock user for layout
 const user = {
@@ -34,6 +34,9 @@ export default async function FacilitatorDashboardLayout({
 }) {
 
   const notifications = await getNotifications(user.id);
+  const projects = await getProjects();
+  const myProjects = projects.filter(p => p.facilitatorId === user.id);
+  const unconfiguredProjects = myProjects.filter(p => !p.dredgingProjectId).length;
   
   return (
     <div className="min-h-screen bg-gray-50/50">
@@ -69,9 +72,9 @@ export default async function FacilitatorDashboardLayout({
                     <Link href="/facilitator-dashboard"><Home />Dashboard</Link>
                 </Button>
                  <Button variant="ghost" className="justify-between gap-3" asChild>
-                    <Link href="#">
+                    <Link href="/facilitator-dashboard">
                       <span className="flex items-center gap-3"><Package />My Projects</span>
-                      <Badge variant="destructive">1</Badge>
+                      {unconfiguredProjects > 0 && <Badge variant="destructive">{unconfiguredProjects}</Badge>}
                     </Link>
                 </Button>
                  <Button variant="ghost" className="justify-start gap-3 mt-4" asChild>

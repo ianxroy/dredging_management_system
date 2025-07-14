@@ -8,13 +8,15 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Eye, FolderSearch, FileText } from "lucide-react"
-import type { Project, User } from "@/lib/types"
+import { Eye, FolderSearch, FileText, Edit } from "lucide-react"
+import type { Project, User, UserRole } from "@/lib/types"
 import Link from "next/link"
+import { UpdateProjectDialog } from "./update-project-dialog"
 
 interface ProjectsTableProps {
   projects: Project[];
   users: User[];
+  userRole?: UserRole;
 }
 
 const getStatusVariant = (status?: string) => {
@@ -35,8 +37,38 @@ const getStatusVariant = (status?: string) => {
   }
 }
 
-export function ProjectsTable({ projects, users }: ProjectsTableProps) {
+export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsTableProps) {
   const userMap = new Map(users.map(user => [user.id, user.name]));
+
+  const getActionButtons = (project: Project) => {
+    const isFacilitator = userRole === 'Facilitator';
+    const needsUpdate = !project.dredgingProjectId;
+    const projectLink = isFacilitator ? `/facilitator-dashboard/projects/${project.id}` : `/dashboard/projects/${project.id}`;
+
+    if (isFacilitator && needsUpdate) {
+        return (
+            <UpdateProjectDialog project={project}>
+                <Edit className="mr-2 h-4 w-4" />
+                Update
+            </UpdateProjectDialog>
+        );
+    }
+
+    return (
+        <div className="flex items-center justify-center gap-2">
+            <Button variant="outline" size="sm" asChild>
+                <Link href={projectLink}>
+                    <Eye className="mr-2 h-4 w-4" />
+                    View
+                </Link>
+            </Button>
+            <Button variant="ghost" size="sm">
+                <FileText className="mr-2 h-4 w-4" />
+                Documents
+            </Button>
+        </div>
+    );
+  }
 
   return (
     <div className="rounded-lg border shadow-sm bg-card">
@@ -65,20 +97,9 @@ export function ProjectsTable({ projects, users }: ProjectsTableProps) {
                       {latestUpdate?.remarkSubCategory || 'N/A'}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">{project.targetVolume.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">{project.targetVolume > 0 ? project.targetVolume.toLocaleString() : 'N/A'}</TableCell>
                   <TableCell className="text-center">
-                     <div className="flex items-center justify-center gap-2">
-                        <Button variant="outline" size="sm" asChild>
-                           <Link href={`/dashboard/projects/${project.id}`}>
-                            <Eye className="mr-2 h-4 w-4" />
-                            View
-                           </Link>
-                        </Button>
-                        <Button variant="ghost" size="sm">
-                            <FileText className="mr-2 h-4 w-4" />
-                            Documents
-                        </Button>
-                    </div>
+                     {getActionButtons(project)}
                   </TableCell>
                 </TableRow>
               )
@@ -98,5 +119,3 @@ export function ProjectsTable({ projects, users }: ProjectsTableProps) {
     </div>
   )
 }
-
-    
