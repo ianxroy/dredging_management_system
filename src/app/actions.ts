@@ -587,7 +587,7 @@ export async function updateProjectStatus(data: {
             remarkCategory,
             remarkSubCategory,
             activitiesPerformed: `Status changed to: ${remarkSubCategory}`,
-            // Set all other fields to 0/default for a pure status update
+            // Set all operational fields to 0/empty for a pure status update
             dredgingHours: '00:00',
             hourMeterReading: 0,
             cutDepth: 0,
@@ -603,7 +603,7 @@ export async function updateProjectStatus(data: {
             fuelTotalStock: 0,
             fuelCost: 0,
             notes: `Status changed to: ${remarkSubCategory}`,
-            coordinates: 'N/A'
+            coordinates: project.coordinates || 'N/A'
         };
 
         await updateDoc(projectRef, {
@@ -653,7 +653,7 @@ export async function submitProgressUpdate(data: Partial<ProgressUpdate> & { pro
         remarkCategory: latestUpdate?.remarkCategory || 'Operational',
         remarkSubCategory: latestUpdate?.remarkSubCategory || 'Ongoing Operation',
         notes: '',
-        coordinates: 'N/A',
+        coordinates: project.coordinates || 'N/A',
       }),
       ...updateData,
       id: doc(collection(db, 'dummy')).id,

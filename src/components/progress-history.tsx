@@ -26,14 +26,20 @@ const DetailRow = ({ label, value, unit = '' }: { label: string, value: React.Re
     );
 }
 
-const Section = ({ title, Icon, children }: {title: string, Icon: React.ElementType, children: React.ReactNode}) => (
-    <div className="space-y-2">
-        <h4 className="font-semibold flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4"/> {title}</h4>
-        <div className="pl-6 space-y-1 border-l-2 ml-2">
-            {children}
+const Section = ({ title, Icon, children }: {title: string, Icon: React.ElementType, children: React.ReactNode}) => {
+    const childArray = React.Children.toArray(children).filter(Boolean);
+    if (childArray.length === 0) {
+        return null;
+    }
+    return (
+        <div className="space-y-2">
+            <h4 className="font-semibold flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4"/> {title}</h4>
+            <div className="pl-6 space-y-1 border-l-2 ml-2">
+                {childArray}
+            </div>
         </div>
-    </div>
-);
+    );
+};
 
 
 export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
@@ -52,6 +58,7 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
           {sortedUpdates.map((update) => {
             const author = userMap.get(update.authorId);
             const authorInitials = author?.name.split(' ').map(n => n[0]).join('') || 'U';
+            const isStatusOnlyUpdate = update.activitiesPerformed === `Status changed to: ${update.remarkSubCategory}`;
 
             return (
               <div key={update.id} className="flex flex-col gap-4 p-4 border rounded-lg bg-card">
@@ -77,6 +84,7 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
                     <p className="font-medium">{update.activitiesPerformed || update.notes}</p>
                  </div>
 
+                 {!isStatusOnlyUpdate && (
                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
                     <Section Icon={Tractor} title="Dredging Operations">
                         <DetailRow label="Dredging Hours" value={update.dredgingHours} />
@@ -103,6 +111,7 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
                          <DetailRow label="Total Stock" value={update.fuelTotalStock?.toLocaleString()} unit=" L"/>
                     </Section>
                  </div>
+                 )}
 
 
                  {update.materials && update.materials.length > 0 && (
