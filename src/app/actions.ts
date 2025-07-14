@@ -14,6 +14,7 @@ const REQUESTS_COLLECTION = "project-requests";
 const USERS_COLLECTION = "users";
 const NOTIFICATIONS_COLLECTION = "notifications";
 const CONFIG_COLLECTION = "configuration";
+const INQUIRIES_COLLECTION = "inquiries";
 
 // Type guard to check if an object is a CarouselItem
 function isCarouselItem(item: any): item is CarouselItem {
@@ -133,6 +134,22 @@ export async function submitProjectRequest(formData: FormData) {
       throw new Error(parsed.error.errors.map(e => e.message).join(', '));
     }
     const { riverName, location, requesterId, letterRequest, pictures } = parsed.data;
+
+    // Check request limit
+    const currentYear = new Date().getFullYear();
+    const yearStart = new Date(currentYear, 0, 1);
+    const yearEnd = new Date(currentYear, 11, 31, 23, 59, 59);
+
+    const q = query(
+      collection(db, REQUESTS_COLLECTION),
+      where("requesterId", "==", requesterId),
+      where("requestDate", ">=", Timestamp.fromDate(yearStart)),
+      where("requestDate", "<=", Timestamp.fromDate(yearEnd))
+    );
+    const snapshot = await getDocs(q);
+    if (snapshot.size >= 3) {
+        return { success: false, message: `You have reached the maximum of 3 project requests for ${currentYear}.` };
+    }
 
     const batch = writeBatch(db);
     
@@ -705,3 +722,46 @@ export async function deleteExcelTemplate() {
       return { success: false, message: "Failed to delete the template." };
     }
   }
+
+
+// --- LGU Inquiry Actions ---
+export async function submitInquiry(data: { projectId: string; projectName: string; lguId: string; message: string }) {
+    try {
+        const { projectId, projectName, lguId, message } = data;
+
+        if (!message) {
+            return { success: false, message: "Inquiry message cannot be empty." };
+        }
+
+        const batch = writeBatch(db);
+
+        // Save inquiry to its own collection
+        const inquiryRef = doc(collection(db, INQUIRIES_COLLECTION));
+        batch.set(inquiryRef, {
+            projectId,
+            lguId,
+            message,
+            timestamp: serverTimestamp(),
+            status: 'New'
+        });
+
+        // Create notification for Admin
+        const adminNotificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+        const adminNotification: Omit<Notification, 'id' | 'timestamp'> = {
+            userId: 'user-admin-01', // Hardcoded admin user ID
+            message: `New inquiry from LGU regarding project: "${projectName}".`,
+            link: `/dashboard/inquiries`, // A new page to view inquiries
+            read: false,
+        };
+        batch.set(adminNotificationRef, { ...adminNotification, timestamp: serverTimestamp() });
+
+        await batch.commit();
+
+        revalidatePath(`/dashboard/inquiries`);
+
+        return { success: true, message: "Your inquiry has been sent." };
+    } catch (error) {
+        console.error("Error submitting inquiry:", error);
+        return { success: false, message: error instanceof Error ? error.message : "An unknown error occurred." };
+    }
+}

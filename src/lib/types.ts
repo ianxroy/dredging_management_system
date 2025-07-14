@@ -13,12 +13,16 @@ export type RemarkCategory = 'Planning / Prep' | 'Operational';
 
 export type RemarkSubCategory =
   // Planning / Prep
+  | 'Pending DEDP'
+  | 'pending approval of POW - DUPA'
+  | 'For Application of ECC/CNC'
+  | 'For Funding'
+  | 'Ongoing procurement'
+  | 'Not feasible'
   | 'On-going Implementation ECC/CNC'
   | 'For Application'
   | 'Pending Approval'
-  | 'For Funding'
   | 'Funding Released'
-  | 'Pending DEDP'
   // Operational
   | 'Pending Mobilization'
   | 'Pending Operation'
@@ -135,7 +139,7 @@ export type ProjectRequest = {
   id: string;
   riverName: string;
   location: string;
-  requestDate: string; // ISO string
+  requestDate: any; // Firestore ServerTimestamp or ISO string
   letterUrl: string;
   pictureUrls: string[];
   status: 'Pending' | 'Accepted' | 'Rejected';

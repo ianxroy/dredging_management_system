@@ -71,9 +71,9 @@ export function RequestsTable({ requests }: RequestsTableProps) {
                     </Button>
                     {request.status === 'Accepted' && (
                        <Button variant="ghost" size="icon" asChild>
-                            <Link href="#" title="View Approved Project">
+                            <Link href={`/lgu-dashboard/projects`} title="View Approved Projects">
                                 <Eye className="h-4 w-4" />
-                                <span className="sr-only">View Approved Project</span>
+                                <span className="sr-only">View Approved Projects</span>
                             </Link>
                         </Button>
                     )}

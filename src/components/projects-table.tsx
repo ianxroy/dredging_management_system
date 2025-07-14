@@ -32,6 +32,7 @@ const getStatusVariant = (status?: string) => {
       return "outline";
     case "Cancelled":
     case "Rejected":
+    case "Not feasible":
       return "destructive";
     default:
       return "outline";
@@ -43,10 +44,19 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
 
   const getActionButtons = (project: Project) => {
     const isFacilitator = userRole === 'Facilitator';
+    const isAdmin = userRole === 'Admin';
+    const isLgu = userRole === 'LGU';
+    
     const needsUpdate = !project.dredgingProjectId;
-    const projectLink = isFacilitator ? `/facilitator-dashboard/projects/${project.id}` : `/dashboard/projects/${project.id}`;
-    const isOngoing = project.progressUpdates?.[project.progressUpdates.length - 1]?.remarkSubCategory === 'Ongoing Operation';
-    const isCompleted = project.progressUpdates?.[project.progressUpdates.length - 1]?.remarkSubCategory === 'Completed';
+    const projectLink = isFacilitator 
+      ? `/facilitator-dashboard/projects/${project.id}` 
+      : isAdmin 
+      ? `/dashboard/projects/${project.id}`
+      : `/lgu-dashboard/projects/${project.id}`;
+
+    const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
+    const isOngoing = latestUpdate?.remarkSubCategory === 'Ongoing Operation';
+    const isCompleted = latestUpdate?.remarkSubCategory === 'Completed';
 
     if (isFacilitator && needsUpdate) {
         return (
@@ -74,7 +84,7 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
       );
     }
     
-    if (isCompleted) {
+    if (isCompleted && (isAdmin || isFacilitator || isLgu)) {
         return (
              <Button variant="outline" size="sm" asChild>
                 <Link href={projectLink}>

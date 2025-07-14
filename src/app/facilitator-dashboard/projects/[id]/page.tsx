@@ -7,6 +7,8 @@ import { ProjectDetails } from '@/components/project-details';
 import { ProjectProgressForm } from '@/components/project-progress-form';
 import { ProgressHistory } from '@/components/progress-history';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Info } from 'lucide-react';
 
 export default async function FacilitatorProjectDetailPage({ params }: { params: { id: string } }) {
   const projects = await getProjects();
@@ -36,6 +38,8 @@ export default async function FacilitatorProjectDetailPage({ params }: { params:
   const users = await getUsers();
   const userMap = new Map(users.map(user => [user.id, user]));
   const facilitator = userMap.get(project.facilitatorId);
+  const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
+  const isOperational = latestUpdate?.remarkSubCategory === 'Ongoing Operation';
 
   return (
     <div className="flex flex-col gap-8">
@@ -50,7 +54,7 @@ export default async function FacilitatorProjectDetailPage({ params }: { params:
 
       <div className="grid gap-8 md:grid-cols-3">
         <div className="md:col-span-2 flex flex-col gap-8">
-            <ProjectProgressForm project={project} authorId={facilitatorId} />
+            <ProjectProgressForm project={project} authorId={facilitatorId} isOperational={isOperational} />
             <Separator />
             <ProgressHistory project={project} userMap={userMap} />
         </div>

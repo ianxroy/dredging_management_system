@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import type { Project } from "@/lib/types";
 import { Badge } from "./ui/badge";
-import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2, Building, UserCheck, MapPin, Download } from "lucide-react";
+import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2, Building, UserCheck, MapPin, Download, GanttChartSquare } from "lucide-react";
 import { UpdateProjectDialog } from './update-project-dialog';
 import { Button } from './ui/button';
 import { ProjectExporter } from './project-exporter';
@@ -12,7 +12,8 @@ import { ProjectExporter } from './project-exporter';
 interface ProjectDetailsProps {
   project: Project;
   facilitatorName: string;
-  userRole: 'Admin' | 'Facilitator';
+  userRole: 'Admin' | 'Facilitator' | 'LGU';
+  children?: React.ReactNode;
 }
 
 const DetailItem = ({ Icon, label, value }: { Icon: React.ElementType, label: string, value: React.ReactNode }) => (
@@ -25,7 +26,23 @@ const DetailItem = ({ Icon, label, value }: { Icon: React.ElementType, label: st
   </div>
 );
 
-export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDetailsProps) {
+const getStatusVariant = (status?: string): 'destructive' | 'secondary' | 'default' | 'outline' => {
+  switch (status) {
+    case 'Completed':
+      return 'secondary';
+    case 'Cancelled':
+    case 'Rejected':
+    case 'Not feasible':
+      return 'destructive';
+    case 'Ongoing Operation':
+      return 'default';
+    default:
+      return 'outline';
+  }
+};
+
+
+export function ProjectDetails({ project, facilitatorName, userRole, children }: ProjectDetailsProps) {
   const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
   const canUpdate = userRole === 'Admin' || userRole === 'Facilitator';
 
@@ -37,21 +54,40 @@ export function ProjectDetails({ project, facilitatorName, userRole }: ProjectDe
                 <CardTitle className="font-headline text-2xl break-words">{project.name}</CardTitle>
                 <CardDescription className="break-words">{project.location}</CardDescription>
             </div>
-            <div className="flex flex-wrap gap-2 flex-shrink-0">
-                {canUpdate && (
-                  <UpdateProjectDialog project={project}>
-                      <Edit className="md:mr-2" />
-                      <span className="hidden md:inline">Update</span>
-                  </UpdateProjectDialog>
-                )}
-                <ProjectExporter project={project}>
-                    <Download className="md:mr-2" />
-                    <span className="hidden md:inline">Export</span>
-                </ProjectExporter>
-            </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
+        {latestUpdate && (
+          <>
+            <div className="space-y-2">
+               <h3 className="font-semibold text-md flex items-center gap-2 text-muted-foreground"><GanttChartSquare className="h-5 w-5"/> Project Status</h3>
+               <div className='flex flex-wrap gap-2'>
+                  <Badge variant={getStatusVariant(latestUpdate.remarkSubCategory)}>
+                    {latestUpdate.remarkCategory}
+                  </Badge>
+                  <Badge variant={getStatusVariant(latestUpdate.remarkSubCategory)}>
+                    {latestUpdate.remarkSubCategory}
+                  </Badge>
+               </div>
+            </div>
+            <Separator />
+          </>
+        )}
+
+        <div className="flex flex-wrap justify-end items-start gap-2">
+            {canUpdate && (
+              <UpdateProjectDialog project={project}>
+                  <Edit className="md:mr-2" />
+                  <span className="hidden md:inline">Update</span>
+              </UpdateProjectDialog>
+            )}
+            <ProjectExporter project={project}>
+                <Download className="md:mr-2" />
+                <span className="hidden md:inline">Export</span>
+            </ProjectExporter>
+            {children}
+        </div>
+        
         <div className="flex flex-wrap gap-x-4 gap-y-6">
           <DetailItem Icon={User} label="Facilitator" value={facilitatorName} />
           <DetailItem Icon={FileText} label="ECC/CNC No." value={project.eccCncNumber} />

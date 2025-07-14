@@ -2,12 +2,17 @@ import type { RemarkCategory } from './types';
 
 export const remarkCategoriesMap: Record<RemarkCategory, string[]> = {
   'Planning / Prep': [
+    'Pending DEDP',
+    'pending approval of POW - DUPA',
+    'For Application of ECC/CNC',
+    'For Funding',
+    'Ongoing procurement',
+    'Not feasible',
+    // Original values kept for compatibility, can be removed later
     'On-going Implementation ECC/CNC',
     'For Application',
     'Pending Approval',
-    'For Funding',
     'Funding Released',
-    'Pending DEDP',
   ],
   'Operational': [
     'Pending Mobilization',
