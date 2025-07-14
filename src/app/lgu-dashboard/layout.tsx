@@ -5,7 +5,6 @@ import {
   Home,
   BarChart,
   LogOut,
-  Bell,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -17,19 +16,25 @@ import {
 } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
 import { Badge } from '@/components/ui/badge';
+import { NotificationBell } from '@/components/notification-bell';
+import { getNotifications } from '../actions';
 
 // Mock user for layout
 const user = {
+    id: 'user-lgu-01',
     name: "LGU Representative",
     role: "LGU",
     avatar: "https://ui-avatars.com/api/?name=LGU+Rep&background=33CC99&color=fff"
 }
 
-export default function LGUDashboardLayout({
+export default async function LGUDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+
+  const notifications = await getNotifications(user.id);
+  
   return (
     <div className="min-h-screen bg-gray-50/50">
       <header className="bg-card text-card-foreground shadow-md">
@@ -37,10 +42,7 @@ export default function LGUDashboardLayout({
             <div className="flex justify-between items-center py-4">
                 <Logo />
                 <div className="flex items-center gap-4">
-                     <Button variant="ghost" size="icon">
-                        <Bell />
-                        <span className="sr-only">Notifications</span>
-                    </Button>
+                    <NotificationBell userId={user.id} initialNotifications={notifications} />
                     <div className="flex items-center gap-3">
                         <Avatar>
                             <AvatarImage src={user.avatar} alt={user.name} />
@@ -69,7 +71,6 @@ export default function LGUDashboardLayout({
                  <Button variant="ghost" className="justify-between gap-3" asChild>
                     <Link href="#">
                       <span className="flex items-center gap-3"><BarChart />View Reports</span>
-                      <Badge variant="destructive">3</Badge>
                     </Link>
                 </Button>
                  <Button variant="ghost" className="justify-start gap-3 mt-4" asChild>

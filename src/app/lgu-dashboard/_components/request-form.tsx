@@ -48,6 +48,9 @@ export function ProjectRequestForm() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
 
+  // MOCK: In a real app, this would come from the authenticated user's session
+  const requesterId = 'user-lgu-01'; 
+
   const form = useForm<RequestFormValues>({
     resolver: zodResolver(requestFormSchema),
     defaultValues: {
@@ -65,6 +68,7 @@ export function ProjectRequestForm() {
     
     if (!formRef.current) return;
     const formData = new FormData(formRef.current);
+    formData.append('requesterId', requesterId);
     
     const result = await submitProjectRequest(formData);
 

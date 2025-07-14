@@ -68,4 +68,14 @@ export type ProjectRequest = {
   letterUrl: string;
   pictureUrls: string[];
   status: 'Pending' | 'Accepted' | 'Rejected';
+  requesterId: string; // ID of the LGU user who made the request
+};
+
+export type Notification = {
+    id: string;
+    userId: string;
+    message: string;
+    link: string;
+    read: boolean;
+    timestamp: any; // Firestore ServerTimestamp
 };

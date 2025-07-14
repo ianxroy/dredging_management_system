@@ -92,6 +92,7 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
     
     const result = await createProjectFromRequest({
         requestId: request.id,
+        requesterId: request.requesterId, // Pass the requesterId
         ...data
     });
 

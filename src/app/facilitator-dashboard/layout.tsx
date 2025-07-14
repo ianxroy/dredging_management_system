@@ -5,7 +5,6 @@ import {
   Home,
   Package,
   LogOut,
-  Bell,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -17,19 +16,25 @@ import {
 } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
 import { Badge } from '@/components/ui/badge';
+import { NotificationBell } from '@/components/notification-bell';
+import { getNotifications } from '../actions';
 
 // Mock user for layout
 const user = {
+    id: 'user-facilitator-01',
     name: "Juan Dela Cruz",
     role: "Facilitator",
     avatar: "https://ui-avatars.com/api/?name=Juan+Dela+Cruz&background=3399CC&color=fff"
 }
 
-export default function FacilitatorDashboardLayout({
+export default async function FacilitatorDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+
+  const notifications = await getNotifications(user.id);
+  
   return (
     <div className="min-h-screen bg-gray-50/50">
       <header className="bg-card text-card-foreground shadow-md">
@@ -37,10 +42,7 @@ export default function FacilitatorDashboardLayout({
             <div className="flex justify-between items-center py-4">
                 <Logo />
                 <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon">
-                        <Bell />
-                        <span className="sr-only">Notifications</span>
-                    </Button>
+                    <NotificationBell userId={user.id} initialNotifications={notifications} />
                     <div className="flex items-center gap-3">
                         <Avatar>
                             <AvatarImage src={user.avatar} alt={user.name} />

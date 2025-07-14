@@ -4,13 +4,14 @@ import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification } from "@/lib/types";
 import { z } from "zod";
 
 const CAROUSEL_COLLECTION = "carousel-items";
 const PROJECTS_COLLECTION = "projects";
 const REQUESTS_COLLECTION = "project-requests";
 const USERS_COLLECTION = "users";
+const NOTIFICATIONS_COLLECTION = "notifications";
 
 // Type guard to check if an object is a CarouselItem
 function isCarouselItem(item: any): item is CarouselItem {
@@ -104,6 +105,7 @@ export async function updateCarouselItems(items: CarouselItem[]) {
 const requestFormSchema = z.object({
   riverName: z.string().min(1, 'River name is required.'),
   location: z.string().min(1, 'Location is required.'),
+  requesterId: z.string().min(1, 'Requester ID is required.'),
   letterRequest: z
     .instanceof(File)
     .refine((file) => file.size > 0, 'Letter of request is required.')
@@ -120,6 +122,7 @@ export async function submitProjectRequest(formData: FormData) {
     const parsed = requestFormSchema.safeParse({
         riverName: formData.get('riverName'),
         location: formData.get('location'),
+        requesterId: formData.get('requesterId'),
         letterRequest: formData.get('letterRequest'),
         pictures: formData.getAll('pictures'),
     });
@@ -127,7 +130,7 @@ export async function submitProjectRequest(formData: FormData) {
     if (!parsed.success) {
       throw new Error(parsed.error.errors.map(e => e.message).join(', '));
     }
-    const { riverName, location, letterRequest, pictures } = parsed.data;
+    const { riverName, location, requesterId, letterRequest, pictures } = parsed.data;
 
     const requestDocRef = doc(collection(db, REQUESTS_COLLECTION));
     const requestId = requestDocRef.id;
@@ -150,6 +153,7 @@ export async function submitProjectRequest(formData: FormData) {
     await setDoc(requestDocRef, {
       riverName,
       location,
+      requesterId,
       letterUrl,
       pictureUrls,
       requestDate: serverTimestamp(),
@@ -191,15 +195,17 @@ export async function getProjectRequests(): Promise<ProjectRequest[]> {
 
 export async function createProjectFromRequest(data: {
     requestId: string;
+    requesterId: string;
     projectName: string;
     projectLocation: string;
     dredgeDpcn: string;
     equipmentType: string;
     facilitatorId: string;
 }) {
-    const { requestId, ...projectData } = data;
+    const { requestId, requesterId, ...projectData } = data;
     const projectRef = doc(collection(db, PROJECTS_COLLECTION));
     const requestRef = doc(db, REQUESTS_COLLECTION, requestId);
+    const notificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
 
     const batch = writeBatch(db);
 
@@ -218,11 +224,22 @@ export async function createProjectFromRequest(data: {
     batch.set(projectRef, newProject);
     batch.update(requestRef, { status: 'Accepted' });
 
+    // Create notification for LGU user
+    const notification = {
+        userId: requesterId,
+        message: `Your project request "${projectData.projectName}" has been approved.`,
+        link: `/lgu-dashboard/projects/${projectRef.id}`,
+        read: false,
+        timestamp: serverTimestamp(),
+    };
+    batch.set(notificationRef, notification);
+
     try {
         await batch.commit();
         revalidatePath('/dashboard/requests');
         revalidatePath('/dashboard/projects');
         revalidatePath('/dashboard');
+        revalidatePath(`/lgu-dashboard`); // Revalidate LGU dashboard for new notifications
         return { success: true, message: 'Project created successfully!' };
     } catch (error) {
         console.error("Error creating project:", error);
@@ -269,6 +286,13 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
                 email: 'maria.clara@dpwh.gov.ph',
                 role: 'Facilitator',
                 avatar: 'https://ui-avatars.com/api/?name=Maria+Clara&background=3399CC&color=fff'
+            },
+            {
+                id: 'user-lgu-01',
+                name: 'LGU Representative',
+                email: 'lgu.rep@gov.ph',
+                role: 'LGU',
+                avatar: 'https://ui-avatars.com/api/?name=LGU+Rep&background=33CC99&color=fff'
             }
         ];
         
@@ -276,7 +300,7 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
         // In a real app, you'd have a user management system.
         const usersRef = collection(db, USERS_COLLECTION);
         const snapshot = await getDocs(usersRef);
-        if (snapshot.empty) {
+        if (snapshot.docs.length < allUsers.length) {
             const batch = writeBatch(db);
             allUsers.forEach(user => {
                 const docRef = doc(db, USERS_COLLECTION, user.id);
@@ -300,5 +324,50 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
     } catch (error) {
         console.error("Error fetching users:", error);
         return [];
+    }
+}
+
+// --- Notification Actions ---
+
+export async function getNotifications(userId: string): Promise<Notification[]> {
+    try {
+        const q = query(
+            collection(db, NOTIFICATIONS_COLLECTION), 
+            where("userId", "==", userId)
+        );
+        const snapshot = await getDocs(q);
+        if (snapshot.empty) return [];
+        
+        return snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                timestamp: data.timestamp?.toDate().toISOString() || new Date().toISOString(),
+            } as Notification;
+        }).sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    } catch (error) {
+        console.error(`Error fetching notifications for user ${userId}:`, error);
+        return [];
+    }
+}
+
+export async function markNotificationsAsRead(userId: string, notificationIds: string[]) {
+    try {
+        const batch = writeBatch(db);
+        notificationIds.forEach(id => {
+            const notifRef = doc(db, NOTIFICATIONS_COLLECTION, id);
+            batch.update(notifRef, { read: true });
+        });
+        await batch.commit();
+
+        revalidatePath('/dashboard');
+        revalidatePath('/facilitator-dashboard');
+        revalidatePath('/lgu-dashboard');
+        return { success: true };
+    } catch (error) {
+        console.error("Error marking notifications as read:", error);
+        return { success: false, message: "Failed to update notifications." };
     }
 }
