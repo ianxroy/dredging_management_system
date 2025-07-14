@@ -16,7 +16,6 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -76,7 +75,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
   const [isPending, startTransition] = useTransition();
   const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
   
-  const isOngoingOperation = latestUpdate?.remarkSubCategory === 'Ongoing Operation';
+  const isOperational = latestUpdate?.remarkCategory === 'Operational' && latestUpdate?.remarkSubCategory !== 'Completed';
 
   const form = useForm<ProgressFormValues>({
     resolver: zodResolver(progressFormSchema),
@@ -100,8 +99,17 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       formData.append('authorId', authorId);
       
       // We always include the latest status with the submission
-      formData.append('remarkCategory', latestUpdate.remarkCategory);
-      formData.append('remarkSubCategory', latestUpdate.remarkSubCategory);
+      if(latestUpdate){
+        formData.append('remarkCategory', latestUpdate.remarkCategory);
+        formData.append('remarkSubCategory', latestUpdate.remarkSubCategory);
+      } else {
+         toast({
+          title: "Status Error",
+          description: `Cannot submit progress without an initial status.`,
+          variant: "destructive",
+        });
+        return;
+      }
 
       const dataToSubmit: Partial<ProgressFormValues> & { activitiesPerformed: string } = {
         ...data,
@@ -143,7 +151,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
     });
   }
   
-  if (!isOngoingOperation) {
+  if (!isOperational) {
     return null;
   }
 
@@ -152,7 +160,7 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
       <CardHeader>
         <CardTitle className="font-headline text-2xl">Daily Operational Log</CardTitle>
         <CardDescription>
-          Log daily activities for "{project.name}". Status is set to "Ongoing Operation".
+          Log daily activities for "{project.name}". Status is set to "{latestUpdate?.remarkSubCategory}".
         </CardDescription>
       </CardHeader>
         <Form {...form}>
@@ -432,22 +440,22 @@ export function ProjectProgressForm({ project, authorId }: ProjectProgressFormPr
                             <FormField
                               control={form.control}
                               name={`materials.${index}.quantity`}
-                              render={({ field }) => <FormItem className="col-span-3 sm:col-span-1"><Input {...field} placeholder="Qty" type="number" step="0.01" /><FormMessage /></FormItem>}
+                              render={({ field }) => <FormItem className="col-span-3 sm:col-span-1"><FormControl><Input {...field} placeholder="Qty" type="number" step="0.01" /></FormControl><FormMessage /></FormItem>}
                             />
                             <FormField
                               control={form.control}
                               name={`materials.${index}.unit`}
-                              render={({ field }) => <FormItem className="col-span-3 sm:col-span-2"><Input {...field} placeholder="Unit" /><FormMessage /></FormItem>}
+                              render={({ field }) => <FormItem className="col-span-3 sm:col-span-2"><FormControl><Input {...field} placeholder="Unit" /></FormControl><FormMessage /></FormItem>}
                             />
                             <FormField
                               control={form.control}
                               name={`materials.${index}.description`}
-                              render={({ field }) => <FormItem className="col-span-6 sm:col-span-3"><Input {...field} placeholder="Item Description" /><FormMessage /></FormItem>}
+                              render={({ field }) => <FormItem className="col-span-6 sm:col-span-3"><FormControl><Input {...field} placeholder="Item Description" /></FormControl><FormMessage /></FormItem>}
                             />
                             <FormField
                               control={form.control}
                               name={`materials.${index}.cost`}
-                              render={({ field }) => <FormItem className="col-span-4 sm:col-span-2"><Input {...field} placeholder="Cost" type="number" step="0.01" /><FormMessage /></FormItem>}
+                              render={({ field }) => <FormItem className="col-span-4 sm:col-span-2"><FormControl><Input {...field} placeholder="Cost" type="number" step="0.01" /></FormControl><FormMessage /></FormItem>}
                             />
                             <div className="col-span-2 sm:col-span-1 flex items-center">
                                 <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
