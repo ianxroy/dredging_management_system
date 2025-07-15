@@ -22,15 +22,18 @@ import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Suffix } from '@/lib/types';
+import { lguData } from '@/lib/data';
 
-const suffixOptions: Suffix[] = ['Jr.', 'Sr.', 'I', 'II', 'III', 'IV', 'V'];
+const suffixOptions: (Suffix | 'N/A')[] = ['N/A', 'Jr.', 'Sr.', 'I', 'II', 'III', 'IV', 'V'];
+const provinceOptions = Object.keys(lguData.provinces);
 
 const formSchema = z.object({
   lastName: z.string().min(1, 'Last name is required'),
   firstName: z.string().min(1, 'First name is required'),
   middleName: z.string().optional(),
   suffix: z.string().optional(),
-  lgu: z.string().min(1, 'LGU is required'),
+  province: z.string().min(1, 'Province is required'),
+  lgu: z.string().min(1, 'Municipality/City is required'),
   headOfOffice: z.string().min(1, 'Head of Office is required'),
   contactNo: z.string().min(1, 'Contact number is required'),
   address: z.string().min(1, 'Address is required'),
@@ -40,11 +43,7 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-interface LguRegisterFormProps {
-    lguList: string[];
-}
-
-export function LguRegisterForm({ lguList }: LguRegisterFormProps) {
+export function LguRegisterForm() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
   const router = useRouter();
@@ -57,6 +56,7 @@ export function LguRegisterForm({ lguList }: LguRegisterFormProps) {
       firstName: '',
       middleName: '',
       suffix: '',
+      province: '',
       lgu: '',
       headOfOffice: '',
       contactNo: '',
@@ -66,10 +66,18 @@ export function LguRegisterForm({ lguList }: LguRegisterFormProps) {
     },
   });
 
+  const selectedProvince = form.watch('province');
+  const municipalities = selectedProvince ? lguData.provinces[selectedProvince as keyof typeof lguData.provinces] : [];
+
+  React.useEffect(() => {
+    form.setValue('lgu', '');
+  }, [selectedProvince, form]);
+
+
   async function onSubmit(data: FormValues) {
     setIsLoading(true);
     try {
-        const { email, password, ...rest } = data;
+        const { email, password, province, ...rest } = data;
         const result = await signUp(email, password, {
             role: 'LGU',
             ...rest
@@ -112,7 +120,7 @@ export function LguRegisterForm({ lguList }: LguRegisterFormProps) {
             <FormItem>
                 <FormLabel>Suffix</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="N/A" /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select suffix..." /></SelectTrigger></FormControl>
                     <SelectContent>
                         {suffixOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>
@@ -122,18 +130,32 @@ export function LguRegisterForm({ lguList }: LguRegisterFormProps) {
           )} />
         </div>
         
-        <FormField control={form.control} name="lgu" render={({ field }) => (
-            <FormItem>
-                <FormLabel>LGU</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="Select your LGU..." /></SelectTrigger></FormControl>
-                    <SelectContent>
-                        {lguList.map(lgu => <SelectItem key={lgu} value={lgu}>{lgu}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-                <FormMessage />
-            </FormItem>
-        )} />
+        <div className="grid grid-cols-2 gap-4">
+            <FormField control={form.control} name="province" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Province</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select province..." /></SelectTrigger></FormControl>
+                        <SelectContent>
+                            {provinceOptions.map(province => <SelectItem key={province} value={province}>{province}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )} />
+            <FormField control={form.control} name="lgu" render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Municipality / City</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value} disabled={!selectedProvince}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select municipality/city..." /></SelectTrigger></FormControl>
+                        <SelectContent>
+                            {municipalities.map(lgu => <SelectItem key={lgu} value={lgu}>{lgu}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )} />
+        </div>
 
         <div className="grid grid-cols-2 gap-4">
             <FormField control={form.control} name="headOfOffice" render={({ field }) => (

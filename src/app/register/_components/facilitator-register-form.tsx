@@ -23,7 +23,7 @@ import { useAuth } from '@/hooks/use-auth.tsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Suffix } from '@/lib/types';
 
-const suffixOptions: Suffix[] = ['Jr.', 'Sr.', 'I', 'II', 'III', 'IV', 'V'];
+const suffixOptions: (Suffix | 'N/A')[] = ['N/A', 'Jr.', 'Sr.', 'I', 'II', 'III', 'IV', 'V'];
 
 const formSchema = z.object({
   lastName: z.string().min(1, 'Last name is required'),
@@ -101,7 +101,7 @@ export function FacilitatorRegisterForm() {
             <FormItem>
                 <FormLabel>Suffix</FormLabel>
                 <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl><SelectTrigger><SelectValue placeholder="N/A" /></SelectTrigger></FormControl>
+                    <FormControl><SelectTrigger><SelectValue placeholder="Select suffix..." /></SelectTrigger></FormControl>
                     <SelectContent>
                         {suffixOptions.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                     </SelectContent>

@@ -10,7 +10,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { LguRegisterForm } from './_components/lgu-register-form';
 import { FacilitatorRegisterForm } from './_components/facilitator-register-form';
-import { lguList } from '@/lib/data';
 
 export default function RegisterPage() {
   return (
@@ -30,7 +29,7 @@ export default function RegisterPage() {
                 <TabsTrigger value="facilitator">Facilitator</TabsTrigger>
               </TabsList>
               <TabsContent value="lgu" className="pt-6">
-                <LguRegisterForm lguList={lguList} />
+                <LguRegisterForm />
               </TabsContent>
               <TabsContent value="facilitator" className="pt-6">
                 <FacilitatorRegisterForm />
