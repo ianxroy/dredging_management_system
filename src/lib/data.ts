@@ -18,3 +18,8 @@ export const remarkCategoriesMap: Record<RemarkCategory, string[]> = {
     'Completed',
   ],
 };
+
+export const lguList = [
+    "Albay", "Camarines Norte", "Camarines Sur", "Catanduanes", "Masbate", "Sorsogon",
+    "Legazpi City", "Ligao City", "Tabaco City", "Iriga City", "Naga City", "Masbate City", "Sorsogon City"
+];

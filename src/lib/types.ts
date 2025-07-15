@@ -1,14 +1,63 @@
 
 
 export type UserRole = 'Admin' | 'Facilitator' | 'LGU';
+export type UserStatus = 'pending' | 'approved' | 'rejected';
+export type Suffix = 'Jr.' | 'Sr.' | 'I' | 'II' | 'III' | 'IV' | 'V';
 
 export type User = {
   id: string;
-  name: string;
   email: string;
   role: UserRole;
-  avatar: string;
+  status: UserStatus;
+  rejectionReason?: string;
+  
+  // Name fields
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  suffix?: Suffix;
+
+  // LGU-specific fields
+  lgu?: string;
+  headOfOffice?: string;
+  contactNo?: string;
+  address?: string;
+
+  // Facilitator-specific fields
+  jobRole?: string;
+
+  // Populated by wrappers
+  name?: string;
+  avatar?: string;
+  notifications?: Notification[];
+  projects?: Project[];
 };
+
+
+export type RegistrationRequest = {
+  id: string; // Document ID from registration-requests collection
+  userId: string; // Corresponds to the ID in the users collection & Firebase Auth UID
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  timestamp: string; // ISO String
+  
+  // Name fields
+  firstName: string;
+  middleName?: string;
+  lastName: string;
+  suffix?: Suffix;
+  
+  // LGU-specific
+  lgu?: string;
+  headOfOffice?: string;
+  contactNo?: string;
+  address?: string;
+
+  // Facilitator-specific
+  jobRole?: string;
+}
+
 
 export type RemarkCategory = 'Planning / Prep' | 'Operational';
 
@@ -176,5 +225,3 @@ export type Equipment = {
     imageUrl: string;
     currentProjectId?: string | null;
 };
-
-    

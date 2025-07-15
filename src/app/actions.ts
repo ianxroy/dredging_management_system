@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest } from "@/lib/types";
 import { z } from "zod";
 import { equipmentData } from "@/lib/equipment";
 
@@ -18,6 +18,101 @@ const NOTIFICATIONS_COLLECTION = "notifications";
 const CONFIG_COLLECTION = "configuration";
 const INQUIRIES_COLLECTION = "inquiries";
 const EQUIPMENT_COLLECTION = "equipment";
+const REGISTRATION_REQUESTS_COLLECTION = "registration-requests";
+
+
+// --- Auth and User Actions ---
+
+export async function getUserById(userId: string): Promise<User | null> {
+    try {
+        const userRef = doc(db, USERS_COLLECTION, userId);
+        const userDoc = await getDoc(userRef);
+        return userDoc.exists() ? userDoc.data() as User : null;
+    } catch (error) {
+        console.error("Error fetching user by ID:", error);
+        return null;
+    }
+}
+
+export async function getRegistrationRequests(): Promise<RegistrationRequest[]> {
+    try {
+        const q = query(collection(db, REGISTRATION_REQUESTS_COLLECTION), where("status", "==", "pending"));
+        const snapshot = await getDocs(q);
+        if (snapshot.empty) {
+            return [];
+        }
+        return snapshot.docs.map(doc => ({
+            ...doc.data(),
+            id: doc.id,
+            timestamp: doc.data().timestamp.toDate().toISOString(),
+        } as RegistrationRequest));
+    } catch (error) {
+        console.error("Error fetching registration requests:", error);
+        return [];
+    }
+}
+
+export async function approveRegistrationRequest(requestId: string, userId: string) {
+    try {
+        const requestRef = doc(db, REGISTRATION_REQUESTS_COLLECTION, requestId);
+        const userRef = doc(db, USERS_COLLECTION, userId);
+
+        const batch = writeBatch(db);
+        batch.update(requestRef, { status: 'approved' });
+        batch.update(userRef, { status: 'approved' });
+        
+        // Notify user of approval
+        const notificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+        const notification: Omit<Notification, 'id' | 'timestamp'> = {
+            userId: userId,
+            message: `Congratulations! Your registration has been approved. You can now log in.`,
+            link: `/login`,
+            read: false,
+        };
+        batch.set(notificationRef, { ...notification, timestamp: serverTimestamp() });
+        
+        await batch.commit();
+
+        revalidatePath('/dashboard/user-requests');
+        return { success: true, message: "User approved successfully." };
+    } catch (error) {
+        console.error("Error approving registration:", error);
+        return { success: false, message: "Failed to approve registration." };
+    }
+}
+
+export async function rejectRegistrationRequest(requestId: string, userId: string, reason: string) {
+     try {
+        const requestRef = doc(db, REGISTRATION_REQUESTS_COLLECTION, requestId);
+        const userRef = doc(db, USERS_COLLECTION, userId);
+
+        const batch = writeBatch(db);
+        batch.update(requestRef, { status: 'rejected', rejectionReason: reason });
+        batch.update(userRef, { status: 'rejected', rejectionReason: reason });
+        
+        // Notify user of rejection
+        const notificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+        const notification: Omit<Notification, 'id' | 'timestamp'> = {
+            userId: userId,
+            message: `Your registration request has been rejected. Reason: ${reason}`,
+            link: `/register`,
+            read: false,
+        };
+        batch.set(notificationRef, { ...notification, timestamp: serverTimestamp() });
+
+        await batch.commit();
+        
+        // Note: We are not deleting the user from Firebase Auth, just marking as rejected.
+        // A cleanup process could be implemented later if needed.
+
+        revalidatePath('/dashboard/user-requests');
+        return { success: true, message: "User rejected successfully." };
+    } catch (error) {
+        console.error("Error rejecting registration:", error);
+        return { success: false, message: "Failed to reject registration." };
+    }
+}
+
 
 // Type guard to check if an object is a CarouselItem
 function isCarouselItem(item: any): item is CarouselItem {
@@ -460,31 +555,41 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
         const allUsers: User[] = [
             {
                 id: 'user-admin-01',
-                name: 'Admin User',
                 email: 'admin@dpwh.gov.ph',
                 role: 'Admin',
-                avatar: 'https://ui-avatars.com/api/?name=Admin+User&background=3399CC&color=fff'
+                status: 'approved',
+                firstName: 'Admin',
+                lastName: 'User',
             },
             {
                 id: 'user-facilitator-01',
-                name: 'Juan Dela Cruz',
                 email: 'juan.delacruz@dpwh.gov.ph',
                 role: 'Facilitator',
-                avatar: 'https://ui-avatars.com/api/?name=Juan+Dela+Cruz&background=3399CC&color=fff'
+                status: 'approved',
+                firstName: 'Juan',
+                lastName: 'Dela Cruz',
+                jobRole: 'Lead Facilitator'
             },
             {
                 id: 'user-facilitator-02',
-                name: 'Maria Clara',
                 email: 'maria.clara@dpwh.gov.ph',
                 role: 'Facilitator',
-                avatar: 'https://ui-avatars.com/api/?name=Maria+Clara&background=3399CC&color=fff'
+                status: 'approved',
+                firstName: 'Maria',
+                lastName: 'Clara',
+                jobRole: 'Junior Facilitator',
             },
             {
                 id: 'user-lgu-01',
-                name: 'LGU Representative',
                 email: 'lgu.rep@gov.ph',
                 role: 'LGU',
-                avatar: 'https://ui-avatars.com/api/?name=LGU+Rep&background=33CC99&color=fff'
+                status: 'approved',
+                firstName: 'LGU',
+                lastName: 'Representative',
+                lgu: 'Naga City',
+                headOfOffice: 'City Mayor',
+                contactNo: '123-456-7890',
+                address: 'Naga City Hall'
             }
         ];
         
@@ -496,7 +601,8 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
             const batch = writeBatch(db);
             allUsers.forEach(user => {
                 const docRef = doc(db, USERS_COLLECTION, user.id);
-                batch.set(docRef, user);
+                const { id, ...userData } = user;
+                batch.set(docRef, userData);
             });
             await batch.commit();
         }
@@ -506,12 +612,12 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
             const q = query(collection(db, USERS_COLLECTION), where("role", "==", role));
             const roleSnapshot = await getDocs(q);
             if (roleSnapshot.empty) return [];
-            return roleSnapshot.docs.map(d => d.data() as User);
+            return roleSnapshot.docs.map(d => ({id: d.id, ...d.data()}) as User);
         }
 
         const allUsersSnapshot = await getDocs(collection(db, USERS_COLLECTION));
         if (allUsersSnapshot.empty) return [];
-        return allUsersSnapshot.docs.map(d => d.data() as User);
+        return allUsersSnapshot.docs.map(d => ({id: d.id, ...d.data()}) as User);
 
     } catch (error) {
         console.error("Error fetching users:", error);
@@ -915,5 +1021,3 @@ export async function getEquipment(): Promise<Equipment[]> {
         return [];
     }
 }
-
-    

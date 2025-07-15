@@ -18,81 +18,69 @@ import { Logo } from '@/components/logo';
 import { Badge } from '@/components/ui/badge';
 import { NotificationBell } from '@/components/notification-bell';
 import { getNotifications, getProjects } from '../actions';
+import { AuthWrapper } from '@/components/auth-wrapper';
+import { UserAvatar } from '@/components/user-avatar';
 
-// Mock user for layout
-const user = {
-    id: 'user-facilitator-01',
-    name: "Juan Dela Cruz",
-    role: "Facilitator",
-    avatar: "https://ui-avatars.com/api/?name=Juan+Dela+Cruz&background=3399CC&color=fff"
-}
 
 export default async function FacilitatorDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-
-  const notifications = await getNotifications(user.id);
-  const projects = await getProjects();
-  const myProjects = projects.filter(p => p.facilitatorId === user.id);
-  const unconfiguredProjects = myProjects.filter(p => !p.dredgingProjectId).length;
-  
   return (
-    <div className="min-h-screen bg-gray-50/50">
-      <header className="bg-card text-card-foreground shadow-md">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center py-4">
-                <Logo />
-                <div className="flex items-center gap-4">
-                    <NotificationBell userId={user.id} initialNotifications={notifications} />
-                    <div className="flex items-center gap-3">
-                        <Avatar>
-                            <AvatarImage src={user.avatar} alt={user.name} />
-                            <AvatarFallback>{user.name.split(' ').map(n=>n[0]).join('')}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                            <p className="font-semibold">{user.name}</p>
-                            <p className="text-xs text-muted-foreground">{user.role}</p>
-                        </div>
-                    </div>
-                </div>
+    <AuthWrapper role="Facilitator">
+      {(user) => {
+        const unconfiguredProjects = user.projects?.filter(p => !p.dredgingProjectId).length || 0;
+        
+        return (
+          <div className="min-h-screen bg-gray-50/50">
+            <header className="bg-card text-card-foreground shadow-md">
+              <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="flex justify-between items-center py-4">
+                      <Logo />
+                      <div className="flex items-center gap-4">
+                          <NotificationBell userId={user.id} initialNotifications={user.notifications} />
+                          <UserAvatar user={user} />
+                      </div>
+                  </div>
+              </div>
+            </header>
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+              <div className="grid lg:grid-cols-12 gap-8">
+                <aside className="lg:col-span-3">
+                  <Card className="mb-6">
+                    <CardHeader>
+                      <CardTitle>Navigation</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-2">
+                      <Button variant="ghost" className="justify-start gap-3" asChild>
+                          <Link href="/facilitator-dashboard"><Home />Dashboard</Link>
+                      </Button>
+                      <Button variant="ghost" className="justify-between gap-3" asChild>
+                          <Link href="/facilitator-dashboard">
+                            <span className="flex items-center gap-3"><Package />My Projects</span>
+                            {unconfiguredProjects > 0 && <Badge variant="destructive">{unconfiguredProjects}</Badge>}
+                          </Link>
+                      </Button>
+                      <Button variant="ghost" className="justify-start gap-3 mt-4" asChild>
+                          <Link href="/"><LogOut />Logout</Link>
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </aside>
+                <main className="lg:col-span-9">
+                  {children}
+                </main>
+              </div>
             </div>
-        </div>
-      </header>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-        <div className="grid lg:grid-cols-12 gap-8">
-          <aside className="lg:col-span-3">
-            <Card className="mb-6">
-              <CardHeader>
-                <CardTitle>Navigation</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                <Button variant="ghost" className="justify-start gap-3" asChild>
-                    <Link href="/facilitator-dashboard"><Home />Dashboard</Link>
-                </Button>
-                 <Button variant="ghost" className="justify-between gap-3" asChild>
-                    <Link href="/facilitator-dashboard">
-                      <span className="flex items-center gap-3"><Package />My Projects</span>
-                      {unconfiguredProjects > 0 && <Badge variant="destructive">{unconfiguredProjects}</Badge>}
-                    </Link>
-                </Button>
-                 <Button variant="ghost" className="justify-start gap-3 mt-4" asChild>
-                    <Link href="/"><LogOut />Logout</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          </aside>
-          <main className="lg:col-span-9">
-            {children}
-          </main>
-        </div>
-      </div>
-       <footer className="bg-primary text-primary-foreground/80 py-4 mt-8">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-sm text-center">
-                <p>&copy; {new Date().getFullYear()} Dredging Management System. All rights reserved.</p>
-            </div>
-        </footer>
-    </div>
+            <footer className="bg-primary text-primary-foreground/80 py-4 mt-8">
+                  <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-sm text-center">
+                      <p>&copy; {new Date().getFullYear()} Dredging Management System. All rights reserved.</p>
+                  </div>
+              </footer>
+          </div>
+        )
+      }}
+    </AuthWrapper>
   );
 }
