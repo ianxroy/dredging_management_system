@@ -9,7 +9,7 @@ import type { User, UserRole } from '@/lib/types';
 
 interface AuthWrapperProps {
   role: UserRole;
-  children: (user: User) => React.ReactNode;
+  children: React.ReactNode;
 }
 
 export function AuthWrapper({ role, children }: AuthWrapperProps) {
@@ -42,5 +42,5 @@ export function AuthWrapper({ role, children }: AuthWrapperProps) {
     );
   }
 
-  return <>{children(user)}</>;
+  return <>{children}</>;
 }
