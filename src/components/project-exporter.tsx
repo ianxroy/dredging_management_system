@@ -48,14 +48,11 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       let position: { row: number, col: number } | null = null;
       worksheet.eachRow((row, rowNumber) => {
           row.eachCell((cell, colNumber) => {
-              if (!cell.value) return;
-              const cellText = (cell.value.toString() || (cell.value as any)?.richText?.map((rt: any) => rt.text).join(''));
-              if (cellText && cellText.includes(placeholder)) {
+              if (position) return;
+              if (cell.value && cell.value.toString().includes(placeholder)) {
                 position = { row: rowNumber, col: colNumber };
-                return false; // break out of eachCell
               }
           });
-          if(position) return false; // break out of eachRow
       });
       return position;
   };
@@ -113,57 +110,38 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{TotalMaterialsCost}}': totalMaterialsCost > 0 ? totalMaterialsCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
         };
         
-        const replacePlaceholdersInCell = (cell: ExcelJS.Cell) => {
-          if (!cell.value) return;
-
-          let cellText: string;
-          let isRichText = false;
-
-          if (cell.value && typeof cell.value === 'object' && 'richText' in cell.value && cell.value.richText) {
-            cellText = (cell.value.richText as ExcelJS.RichText[]).map(rt => rt.text).join('');
-            isRichText = true;
-          } else {
-            cellText = cell.value.toString();
-          }
-
-          const originalText = cellText;
-          let newText = cellText;
-          
-          Object.keys(placeholderData).forEach(key => {
-              const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
-              newText = newText.replace(regex, placeholderData[key]);
-          });
-          
-          if (newText !== originalText) {
-            if (isRichText) {
-                // If it was rich text, simplify to plain text to avoid corruption
-                cell.value = newText;
-            } else {
-                cell.value = newText;
-            }
-          }
-        };
-
-
         workbook.eachSheet(worksheet => {
             worksheet.eachRow({ includeEmpty: true }, (row) => {
                 row.eachCell({ includeEmpty: true }, (cell) => {
-                    replacePlaceholdersInCell(cell);
+                    if (typeof cell.value !== 'string' || !cell.value.includes('{{')) return;
+
+                    let newText = cell.value;
+                    const originalStyle = { ...cell.style };
+
+                    Object.keys(placeholderData).forEach(key => {
+                        const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
+                        newText = newText.replace(regex, placeholderData[key]);
+                    });
+
+                    if (newText !== cell.value) {
+                       cell.value = newText;
+                       cell.style = originalStyle;
+                    }
                 });
             });
             
             const tables = [
                 {
                     placeholder: '{{DailyUpdatesStart}}',
-                    headerCount: 1,
+                    headerCount: 1, // Number of header rows to skip before the style template row
                     data: project.progressUpdates
-                        .filter(update => update.remarkCategory === 'Operational')
+                        .filter(update => update.remarkCategory === 'Operational' && !update.remarkSubCategory.includes('Completed'))
                         .map(update => ([
-                        format(new Date(update.date), 'd'), update.dredgingHours, update.hourMeterReading,
-                        update.cutDepth, update.cutAdvance, update.cutWidth, update.volumeDredged,
-                        update.fuelConsumedDredge, update.fuelConsumedSupport, update.fuelIssuanceNo,
-                        update.fuelIssuanceLitres, update.fuelBalanceInStock, update.fuelTotalStock,
-                        update.fuelCost, update.activitiesPerformed
+                          format(new Date(update.date), 'd'), update.dredgingHours, update.hourMeterReading,
+                          update.cutDepth, update.cutAdvance, update.cutWidth, update.volumeDredged,
+                          update.fuelConsumedDredge, update.fuelConsumedSupport, update.fuelIssuanceNo,
+                          update.fuelIssuanceLitres, update.fuelBalanceInStock, update.fuelTotalStock,
+                          update.fuelCost, update.activitiesPerformed
                     ])),
                 },
                 {
@@ -185,27 +163,21 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                 if (startPos) {
                     const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
                     placeholderCell.value = (placeholderCell.value?.toString() || '').replace(placeholder, '');
-                    if(String(placeholderCell.value).trim() === '') placeholderCell.value = null;
-                    
+                    if (String(placeholderCell.value).trim() === '') placeholderCell.value = null;
+
                     if (data.length > 0) {
-                        const styleRowIndex = startPos.row + headerCount;
-                        const templateRow = worksheet.getRow(styleRowIndex);
+                        const dataInsertRowIndex = startPos.row + headerCount;
+                        const styleTemplateRow = worksheet.getRow(dataInsertRowIndex);
                         
-                        // Insert data starting AFTER the header
-                        worksheet.insertRows(styleRowIndex, data, 'i+');
+                        worksheet.spliceRows(dataInsertRowIndex, 1, ...data);
 
                         for(let i = 0; i < data.length; i++) {
-                            const newRow = worksheet.getRow(styleRowIndex + i);
-                             newRow.height = templateRow.height;
-                             newRow.eachCell({ includeEmpty: true }, (newCell, colNumber) => {
-                                const templateCell = templateRow.getCell(colNumber);
-                                newCell.style = templateCell.style;
+                            const newRow = worksheet.getRow(dataInsertRowIndex + i);
+                            newRow.height = styleTemplateRow.height;
+                            newRow.eachCell({ includeEmpty: true }, (newCell, colNumber) => {
+                                const templateCell = styleTemplateRow.getCell(colNumber);
+                                newCell.style = { ...templateCell.style };
                             });
-                        }
-                        
-                         // If the original template row was part of the data, remove it
-                        if (!headerCount) {
-                            worksheet.spliceRows(styleRowIndex + data.length, 1);
                         }
                     }
                 }
