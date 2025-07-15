@@ -87,7 +87,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
         // 2. Create a request in 'registration-requests' collection
         const requestRef = doc(collection(db, 'registration-requests'));
-        const { lgu, headOfOffice, contactNo, address, jobRole } = newUser;
+        const { lgu, headOfOffice, contactNo, address, jobRole } = newUser as any; // Cast to access properties
         batch.set(requestRef, {
             userId,
             email,
