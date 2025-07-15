@@ -48,22 +48,18 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       let position: { row: number, col: number } | null = null;
       worksheet.eachRow((row, rowNumber) => {
           row.eachCell((cell, colNumber) => {
-              if (cell.value && typeof cell.value === 'string' && cell.value.includes(placeholder)) {
-                  position = { row: rowNumber, col: colNumber };
-                  return false;
-              }
-              if (cell.value && typeof cell.value === 'object' && cell.value !== null && 'richText' in cell.value) {
-                const richText = cell.value.richText as ExcelJS.RichText[];
-                if(richText?.some(rt => rt.text.includes(placeholder))) {
-                    position = { row: rowNumber, col: colNumber };
-                    return false;
-                }
+              if (!cell.value) return;
+              const cellText = (cell.value.toString() || (cell.value as any)?.richText?.map((rt: any) => rt.text).join(''));
+              if (cellText && cellText.includes(placeholder)) {
+                position = { row: rowNumber, col: colNumber };
+                return false; // break out of eachCell
               }
           });
-          if(position) return false;
+          if(position) return false; // break out of eachRow
       });
       return position;
   };
+
 
   const handleExport = async () => {
     if (loading || exporting) return;
@@ -116,27 +112,38 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{TotalCrewCost}}': totalCrewCost > 0 ? totalCrewCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
             '{{TotalMaterialsCost}}': totalMaterialsCost > 0 ? totalMaterialsCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
         };
-
+        
         const replacePlaceholdersInCell = (cell: ExcelJS.Cell) => {
           if (!cell.value) return;
-        
-          const replace = (text: string) => {
-            return Object.keys(placeholderData).reduce((acc, key) => {
-              const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
-              return acc.replace(regex, placeholderData[key]);
-            }, text);
-          };
+
+          let cellText: string;
+          let isRichText = false;
 
           if (cell.value && typeof cell.value === 'object' && 'richText' in cell.value && cell.value.richText) {
-             const newRichText = (cell.value.richText as ExcelJS.RichText[]).map((rt: ExcelJS.RichText) => ({
-                ...rt,
-                text: replace(rt.text),
-            }));
-            cell.value = { richText: newRichText };
-          } else if (typeof cell.value === 'string') {
-            cell.value = replace(cell.value);
+            cellText = (cell.value.richText as ExcelJS.RichText[]).map(rt => rt.text).join('');
+            isRichText = true;
+          } else {
+            cellText = cell.value.toString();
+          }
+
+          const originalText = cellText;
+          let newText = cellText;
+          
+          Object.keys(placeholderData).forEach(key => {
+              const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
+              newText = newText.replace(regex, placeholderData[key]);
+          });
+          
+          if (newText !== originalText) {
+            if (isRichText) {
+                // If it was rich text, simplify to plain text to avoid corruption
+                cell.value = newText;
+            } else {
+                cell.value = newText;
+            }
           }
         };
+
 
         workbook.eachSheet(worksheet => {
             worksheet.eachRow({ includeEmpty: true }, (row) => {
@@ -148,6 +155,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             const tables = [
                 {
                     placeholder: '{{DailyUpdatesStart}}',
+                    headerCount: 1,
                     data: project.progressUpdates
                         .filter(update => update.remarkCategory === 'Operational')
                         .map(update => ([
@@ -160,49 +168,44 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                 },
                 {
                     placeholder: '{{CrewListStart}}',
+                    headerCount: 0,
                     data: (project.crew || []).map(member => [member.name, member.position]),
                 },
                 {
                     placeholder: '{{MaterialsListStart}}',
+                    headerCount: 0,
                     data: project.progressUpdates.flatMap(u => u.materials || []).map(mat => [
                         mat.quantity, mat.unit, mat.description, mat.cost, format(new Date(mat.dateDelivered), 'MM/dd/yyyy')
                     ]),
                 }
             ];
 
-            tables.forEach(({ placeholder, data }) => {
+            tables.forEach(({ placeholder, headerCount, data }) => {
                 const startPos = findPlaceholderPosition(worksheet, placeholder);
                 if (startPos) {
                     const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
-                    
-                    if (placeholderCell.value && typeof placeholderCell.value === 'object' && 'richText' in placeholderCell.value) {
-                         const richText = (placeholderCell.value as any).richText;
-                         if (richText) {
-                            richText.forEach((rt: any) => {
-                                rt.text = rt.text.replace(placeholder, '');
-                            });
-                         }
-                    } else if (typeof placeholderCell.value === 'string') {
-                        placeholderCell.value = placeholderCell.value.replace(placeholder, '');
-                    }
+                    placeholderCell.value = (placeholderCell.value?.toString() || '').replace(placeholder, '');
                     if(String(placeholderCell.value).trim() === '') placeholderCell.value = null;
-
-
+                    
                     if (data.length > 0) {
-                        const templateStyleRow = worksheet.getRow(startPos.row);
-                        worksheet.spliceRows(startPos.row, 1, ...data); // Replace placeholder row with data
+                        const styleRowIndex = startPos.row + headerCount;
+                        const templateRow = worksheet.getRow(styleRowIndex);
+                        
+                        // Insert data starting AFTER the header
+                        worksheet.insertRows(styleRowIndex, data, 'i+');
 
                         for(let i = 0; i < data.length; i++) {
-                            const newRow = worksheet.getRow(startPos.row + i);
-                            newRow.height = templateStyleRow.height;
-                            
-                            data[i].forEach((cellData, j) => {
-                                const templateCell = templateStyleRow.getCell(startPos.col + j);
-                                const newCell = newRow.getCell(startPos.col + j);
-                                if (templateCell?.style) {
-                                  newCell.style = JSON.parse(JSON.stringify(templateCell.style));
-                                }
+                            const newRow = worksheet.getRow(styleRowIndex + i);
+                             newRow.height = templateRow.height;
+                             newRow.eachCell({ includeEmpty: true }, (newCell, colNumber) => {
+                                const templateCell = templateRow.getCell(colNumber);
+                                newCell.style = templateCell.style;
                             });
+                        }
+                        
+                         // If the original template row was part of the data, remove it
+                        if (!headerCount) {
+                            worksheet.spliceRows(styleRowIndex + data.length, 1);
                         }
                     }
                 }
