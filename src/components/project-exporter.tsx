@@ -45,17 +45,16 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     fetchTemplate();
   }, []);
 
-  const findPlaceholderPosition = (worksheet: ExcelJS.Worksheet, placeholder: string): { row: number, col: number } | null => {
-      let position: { row: number, col: number } | null = null;
+  const findAllPlaceholderPositions = (worksheet: ExcelJS.Worksheet, placeholder: string): { row: number, col: number }[] => {
+      const positions: { row: number, col: number }[] = [];
       worksheet.eachRow((row, rowNumber) => {
           row.eachCell((cell, colNumber) => {
-              if (position) return;
               if (cell.value && typeof cell.value === 'string' && cell.value.includes(placeholder)) {
-                position = { row: rowNumber, col: colNumber };
+                positions.push({ row: rowNumber, col: colNumber });
               }
           });
       });
-      return position;
+      return positions;
   };
   
   const replacePlaceholders = (worksheet: ExcelJS.Worksheet, placeholderData: Record<string, any>) => {
@@ -63,17 +62,23 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         row.eachCell({ includeEmpty: true }, (cell) => {
             if (!cell.value || typeof cell.value !== 'string') return;
             
-            const cellToUpdate = cell.master || cell;
+            const cellValue = cell.value.toString();
+            let isMerged = false;
+            let masterCell: ExcelJS.Cell | undefined;
+            
+            if (cell.master) {
+              isMerged = true;
+              masterCell = cell.master;
+            }
 
-            if (typeof cellToUpdate.value === 'string' && cellToUpdate.value.includes('{{')) {
-                let cellText = cellToUpdate.value;
+            const targetCell = masterCell || cell;
+
+            if (typeof targetCell.value === 'string' && targetCell.value.includes('{{')) {
                 Object.entries(placeholderData).forEach(([key, value]) => {
-                    const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
-                    if(cellText === key) { // Exact match for safety
-                        cellText = value;
+                    if(targetCell.value === key) { 
+                        targetCell.value = value;
                     }
                 });
-                cellToUpdate.value = cellText;
             }
         });
     });
@@ -165,42 +170,43 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         ];
 
         tables.forEach(({ placeholder, data }) => {
-            const startPos = findPlaceholderPosition(worksheet, placeholder);
-            if (!startPos) return;
+            const startPositions = findAllPlaceholderPositions(worksheet, placeholder);
+            if (!startPositions.length) return;
 
-            const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
-            placeholderCell.value = null; 
-            
-            if (!data || data.length === 0) return;
-
-            // Use the row below placeholder as style template
-            const styleTemplateRow = worksheet.getRow(startPos.row + 1); 
-            const templateStyles: Partial<ExcelJS.Style>[] = [];
-            const rowHeight = styleTemplateRow.height;
-            styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                templateStyles[colNumber] = { ...cell.style };
-            });
-
-            // Overwrite existing rows
-            data.forEach((rowData, rowIndex) => {
-                const currentRowNum = startPos.row + rowIndex;
-                const row = worksheet.getRow(currentRowNum);
+            startPositions.forEach(startPos => {
+                const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
+                placeholderCell.value = null; 
                 
-                // If we need to write past the existing rows, we must create them.
-                if(currentRowNum > worksheet.rowCount) {
-                    worksheet.addRow(undefined); // This may not be ideal, but is necessary if data exceeds template space.
-                }
+                if (!data || data.length === 0) return;
 
-                row.values = rowData;
-                row.height = rowHeight;
-                row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                    if (templateStyles[colNumber]) {
-                        cell.style = templateStyles[colNumber];
-                    }
+                // Use the row below placeholder as style template
+                const styleTemplateRow = worksheet.getRow(startPos.row + 1); 
+                const templateStyles: Partial<ExcelJS.Style>[] = [];
+                const rowHeight = styleTemplateRow.height;
+                styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                    templateStyles[colNumber] = { ...cell.style };
                 });
-                row.commit();
-            });
 
+                // Overwrite existing rows
+                data.forEach((rowData, rowIndex) => {
+                    const currentRowNum = startPos.row + rowIndex;
+                    // If we need to write past the existing rows, we must "push" content down
+                    // by duplicating the last available row.
+                    if (currentRowNum > worksheet.rowCount) {
+                        worksheet.duplicateRow(worksheet.rowCount, 1, true);
+                    }
+                    const row = worksheet.getRow(currentRowNum);
+
+                    row.values = rowData;
+                    row.height = rowHeight;
+                    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                        if (templateStyles[colNumber]) {
+                            cell.style = templateStyles[colNumber];
+                        }
+                    });
+                    row.commit();
+                });
+            });
         });
 
         const buffer = await workbook.xlsx.writeBuffer();
