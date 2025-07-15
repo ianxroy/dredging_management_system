@@ -73,43 +73,55 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const userId = userCredential.user.uid;
 
-        const batch = writeBatch(db);
+        const isAutoApproved = userData.role === 'Admin';
+        const status = isAutoApproved ? 'approved' : 'pending';
 
-        // Create user document
-        const userRef = doc(db, 'users', userId);
-        const newUser = {
-            ...userData,
-            email,
-            status: 'pending',
-        };
-        batch.set(userRef, newUser);
+        // For Admin, we only create the user document.
+        if (isAutoApproved) {
+            const userRef = doc(db, 'users', userId);
+            const newUser = {
+                ...userData,
+                email,
+                status,
+            };
+            await setDoc(userRef, newUser);
+        } else {
+            // For LGU and Facilitator, we create a user doc and a registration request.
+            const batch = writeBatch(db);
 
-        // Create registration request
-        const requestRef = doc(collection(db, 'registration-requests'));
-        const requestData: Record<string, any> = {
-            userId,
-            email,
-            role: newUser.role,
-            status: 'pending',
-            timestamp: serverTimestamp(),
-            firstName: newUser.firstName,
-            lastName: newUser.lastName,
-            middleName: newUser.middleName,
-            suffix: newUser.suffix,
-        };
+            const userRef = doc(db, 'users', userId);
+            const newUser = {
+                ...userData,
+                email,
+                status,
+            };
+            batch.set(userRef, newUser);
 
-        // Add role-specific fields
-        if (newUser.role === 'LGU') {
-            requestData.lgu = (userData as any).lgu;
-            requestData.headOfOffice = (userData as any).headOfOffice;
-            requestData.contactNo = (userData as any).contactNo;
-            requestData.address = (userData as any).address;
-        } else if (newUser.role === 'Facilitator') {
-            requestData.jobRole = (userData as any).jobRole;
+            const requestRef = doc(collection(db, 'registration-requests'));
+            const requestData: Record<string, any> = {
+                userId,
+                email,
+                role: newUser.role,
+                status: 'pending',
+                timestamp: serverTimestamp(),
+                firstName: newUser.firstName,
+                lastName: newUser.lastName,
+                middleName: newUser.middleName,
+                suffix: newUser.suffix,
+            };
+
+            if (newUser.role === 'LGU') {
+                requestData.lgu = (userData as any).lgu;
+                requestData.headOfOffice = (userData as any).headOfOffice;
+                requestData.contactNo = (userData as any).contactNo;
+                requestData.address = (userData as any).address;
+            } else if (newUser.role === 'Facilitator') {
+                requestData.jobRole = (userData as any).jobRole;
+            }
+
+            batch.set(requestRef, requestData);
+            await batch.commit();
         }
-
-        batch.set(requestRef, requestData);
-        await batch.commit();
 
         return { success: true };
     } catch (error: any) {
