@@ -58,7 +58,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       });
       return position;
   };
-
+  
   const replacePlaceholders = (worksheet: ExcelJS.Worksheet, placeholderData: Record<string, any>) => {
     worksheet.eachRow({ includeEmpty: true }, (row) => {
         row.eachCell({ includeEmpty: true }, (cell) => {
@@ -67,10 +67,10 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             let isMerged = false;
             let masterCell: ExcelJS.Cell | undefined;
             
-            // Check if the cell is part of a merge
-            for (const key in (worksheet as any)._merges) {
-                if (Object.prototype.hasOwnProperty.call((worksheet as any)._merges, key)) {
-                    const merge = (worksheet as any)._merges[key];
+            const merges = (worksheet as any)._merges;
+            for (const key in merges) {
+                if (Object.prototype.hasOwnProperty.call(merges, key)) {
+                    const merge = merges[key];
                     if (cell.address === merge.master) {
                         isMerged = true;
                         masterCell = cell;
@@ -89,8 +89,9 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             if (typeof cellToUpdate.value === 'string' && cellToUpdate.value.includes('{{')) {
                 let cellText = cellToUpdate.value;
                 Object.entries(placeholderData).forEach(([key, value]) => {
-                    if (cellText.includes(key)) {
-                        cellText = cellText.replace(new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), value);
+                    const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
+                    if (regex.test(cellText)) {
+                      cellText = cellText.replace(regex, value);
                     }
                 });
                 cellToUpdate.value = cellText;
@@ -178,7 +179,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                         update.cutDepth, update.cutAdvance, update.cutWidth, update.volumeDredged,
                         update.fuelConsumedDredge, update.fuelConsumedSupport, update.fuelIssuanceNo,
                         update.fuelIssuanceLitres, update.fuelBalanceInStock, update.fuelTotalStock,
-                        update.fuelCost, update.activitiesPerformed
+                        update.fuelCost, update.activitiesPerformed,
                 ])),
                 styleFromRowOffset: 1,
             },
@@ -193,45 +194,26 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
 
             if (data.length === 0) return;
             
-            const styleTemplateRowNumber = startPos.row + 1;
-            const styleTemplateRow = worksheet.getRow(styleTemplateRowNumber);
+            const styleTemplateRow = worksheet.getRow(startPos.row + 1);
+            if (!styleTemplateRow) return;
+
             const templateStyles: Partial<ExcelJS.Style>[] = [];
             const rowHeight = styleTemplateRow.height;
-
             styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                 templateStyles[colNumber] = { ...cell.style };
             });
+            worksheet.spliceRows(startPos.row + 1, 1);
 
-            const maxIterations = Math.max(data.length, worksheet.rowCount - startPos.row);
+            worksheet.insertRows(startPos.row + 1, data);
 
-            for (let i = 0; i < maxIterations; i++) {
-                const targetRowNumber = startPos.row + i;
-                if (targetRowNumber > worksheet.rowCount) {
-                    worksheet.addRow([]);
-                }
-                const currentRow = worksheet.getRow(targetRowNumber);
-                const rowData = data[i];
-
-                if(rowData){
-                    rowData.forEach((cellData, colIndex) => {
-                        const cell = currentRow.getCell(colIndex + 1);
-                        cell.value = cellData;
-                        if (templateStyles[colIndex + 1]) {
-                            cell.style = templateStyles[colIndex + 1];
-                        }
-                    });
-                     if (rowHeight) {
-                        currentRow.height = rowHeight;
+            for(let i=0; i<data.length; i++) {
+                const newRow = worksheet.getRow(startPos.row + 1 + i);
+                newRow.height = rowHeight;
+                newRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                    if (templateStyles[colNumber]) {
+                        cell.style = templateStyles[colNumber];
                     }
-                }
-            }
-
-            if (data.length > 0) {
-                 const rowToDelete = worksheet.getRow(startPos.row + data.length);
-                 rowToDelete.eachCell({ includeEmpty: true }, cell => {
-                     cell.value = null;
-                     cell.style = {};
-                 });
+                });
             }
         });
 
@@ -254,4 +236,3 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     </Button>
   );
 }
-
