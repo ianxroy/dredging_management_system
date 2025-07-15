@@ -1,12 +1,14 @@
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment } from "@/lib/types";
 import { z } from "zod";
+import { equipmentData } from "@/lib/equipment";
 
 const CAROUSEL_COLLECTION = "carousel-items";
 const PROJECTS_COLLECTION = "projects";
@@ -15,6 +17,7 @@ const USERS_COLLECTION = "users";
 const NOTIFICATIONS_COLLECTION = "notifications";
 const CONFIG_COLLECTION = "configuration";
 const INQUIRIES_COLLECTION = "inquiries";
+const EQUIPMENT_COLLECTION = "equipment";
 
 // Type guard to check if an object is a CarouselItem
 function isCarouselItem(item: any): item is CarouselItem {
@@ -833,4 +836,71 @@ export async function updateProjectStatus(formData: FormData) {
     console.error("Error updating project status:", error);
     return { success: false, message: error instanceof Error ? error.message : 'An unknown error occurred.' };
   }
+}
+
+// --- Equipment Actions ---
+
+async function seedEquipmentData() {
+    const batch = writeBatch(db);
+    const equipmentRef = collection(db, EQUIPMENT_COLLECTION);
+    let count = 0;
+
+    for (const [type, dpcns] of Object.entries(equipmentData)) {
+        for (const dpcn of dpcns) {
+            count++;
+            const docRef = doc(equipmentRef, dpcn.replace(/[^a-zA-Z0-9]/g, ''));
+            const equipment: Omit<Equipment, 'id'> = {
+                dpcn: dpcn,
+                type: type,
+                description: `This is a high-performance ${type}, identified by DPCN ${dpcn}, designed for various dredging operations. It offers reliability and efficiency for waterway maintenance.`,
+                imageUrl: `https://placehold.co/600x400.png?text=${encodeURIComponent(dpcn)}`,
+                currentProjectId: null
+            };
+            batch.set(docRef, equipment);
+        }
+    }
+    await batch.commit();
+    console.log(`Seeded ${count} equipment items into Firestore.`);
+}
+
+export async function getEquipment(): Promise<Equipment[]> {
+    try {
+        const equipmentRef = collection(db, EQUIPMENT_COLLECTION);
+        let snapshot = await getDocs(equipmentRef);
+
+        if (snapshot.empty) {
+            console.log("Equipment collection is empty, seeding data...");
+            await seedEquipmentData();
+            snapshot = await getDocs(equipmentRef); // Re-fetch after seeding
+        }
+
+        const equipmentList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Equipment));
+        
+        // This is a temporary solution to link projects to equipment
+        const projects = await getProjects();
+        const equipmentMap = new Map(equipmentList.map(e => [e.dpcn, e]));
+
+        // Reset all assignments first
+        for (const equip of equipmentList) {
+            equip.currentProjectId = null;
+        }
+        
+        // Assign project if equipment is in use
+        for (const project of projects) {
+            const latestUpdate = project.progressUpdates[project.progressUpdates.length - 1];
+            if (latestUpdate?.remarkSubCategory !== 'Completed' && latestUpdate?.remarkSubCategory !== 'Cancelled') {
+                for (const dpcn of project.equipment) {
+                    if (equipmentMap.has(dpcn)) {
+                        const equip = equipmentMap.get(dpcn)!;
+                        equip.currentProjectId = project.id;
+                    }
+                }
+            }
+        }
+        
+        return Array.from(equipmentMap.values());
+    } catch (error) {
+        console.error("Error fetching equipment:", error);
+        return [];
+    }
 }

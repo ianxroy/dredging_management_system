@@ -1,4 +1,5 @@
 
+
 export type UserRole = 'Admin' | 'Facilitator' | 'LGU';
 
 export type User = {
@@ -158,4 +159,13 @@ export type Notification = {
 export type ExcelTemplate = {
     name: string;
     data: string; // Base64 encoded .xlsx file
+};
+
+export type Equipment = {
+    id: string;
+    dpcn: string;
+    type: string;
+    description: string;
+    imageUrl: string;
+    currentProjectId?: string | null;
 };
