@@ -38,6 +38,7 @@ export default async function DashboardLayout({
       id: 'user-admin-01',
       name: "Admin User",
       role: "Administrator",
+      email: "admin@dpwh.gov.ph",
       avatar: "https://ui-avatars.com/api/?name=Admin+User&background=3399CC&color=fff"
   }
   
@@ -67,7 +68,7 @@ export default async function DashboardLayout({
                           </Avatar>
                           <div>
                               <p className="font-semibold">{user.name}</p>
-                              <p className="text-xs text-muted-foreground">{user.role}</p>
+                              <p className="text-xs text-muted-foreground">{user.email}</p>
                           </div>
                       </div>
                   </div>
