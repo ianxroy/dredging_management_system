@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import * as ExcelJS from 'exceljs';
 import { saveAs } from 'file-saver';
 import { Button } from './ui/button';
-import type { Project, ExcelTemplate } from '@/lib/types';
+import type { Project, ExcelTemplate, ProgressUpdate } from '@/lib/types';
 import { format } from 'date-fns';
 import { getExcelTemplate } from '@/app/actions';
 import { Loader2 } from 'lucide-react';
@@ -68,7 +68,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       const positions: { row: number, col: number }[] = [];
       worksheet.eachRow((row, rowNumber) => {
           row.eachCell((cell, colNumber) => {
-              if (typeof cell.value === 'string' && cell.value.includes(placeholder)) {
+              if (typeof cell.value === 'string' && cell.value.includes(`{{${placeholder}}}`)) {
                 positions.push({ row: rowNumber, col: colNumber });
               }
           });
@@ -82,18 +82,19 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             if (!cell.value || typeof cell.value !== 'string') return;
             
             let isMerged = false;
-            let masterCell: ExcelJS.Cell | undefined;
-            
+            let masterCellAddress: string | undefined;
+
             if (cell.master) {
               isMerged = true;
-              masterCell = cell.master;
+              masterCellAddress = cell.master.address;
             }
 
-            const targetCell = masterCell || cell;
+            const targetCell = isMerged ? worksheet.getCell(masterCellAddress!) : cell;
 
             if (typeof targetCell.value === 'string' && targetCell.value.includes('{{')) {
                 Object.entries(placeholderData).forEach(([key, value]) => {
-                    if(targetCell.value === key) { 
+                    const fullPlaceholder = `{{${key}}}`;
+                    if(targetCell.value === fullPlaceholder) { 
                         targetCell.value = value;
                     }
                 });
@@ -131,105 +132,146 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         const totalMaterialsCost = project.progressUpdates.flatMap(u => u.materials || []).reduce((acc, mat) => acc + (mat.cost || 0), 0);
 
         const placeholderData: Record<string, any> = {
-            '{{ProjectName}}': project.name,
-            '{{ProjectLocation}}': project.location,
-            '{{DredgingProjectId}}': project.dredgingProjectId,
-            '{{Office}}': project.office,
-            '{{Region}}': 'V',
-            '{{PeriodCovered}}': periodCovered,
-            '{{DredgeDpcn}}': project.equipment?.[0] || 'N/A',
-            '{{EquipmentType}}': project.equipment?.[0] ? dpcnToTypeMap[project.equipment[0]] || 'N/A' : 'N/A',
-            '{{FinalHourmeterReading}}': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
-            '{{TotalHoursOperated}}': totalHoursOperated,
-            '{{ProjectDurationDays}}': project.durationDays,
-            '{{NumberOfDaysOperated}}': daysOperated > 0 ? daysOperated : 'N/A',
-            '{{EccCncNumber}}': project.eccCncNumber,
-            '{{TargetVolume}}': project.targetVolume.toLocaleString(),
-            '{{TotalVolumeDredged}}': totalVolumeDredged.toLocaleString(),
-            '{{DateStarted}}': format(new Date(project.startDate), 'MM/dd/yyyy'),
-            '{{FundingSource}}': project.fundingSource,
-            '{{ProjectCost}}': project.projectCost > 0 ? project.projectCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
-            '{{SupportEquipment}}': project.equipment.slice(1).join(', ') || 'N/A',
-            '{{ProjectEngineer}}': project.projectEngineer,
-            '{{DredgeMaster}}': project.dredgeMaster,
-            '{{TotalCrewCost}}': totalCrewCost > 0 ? totalCrewCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
-            '{{TotalMaterialsCost}}': totalMaterialsCost > 0 ? totalMaterialsCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
+            'ProjectName': project.name,
+            'ProjectLocation': project.location,
+            'DredgingProjectId': project.dredgingProjectId,
+            'Office': project.office,
+            'Region': 'V',
+            'PeriodCovered': periodCovered,
+            'DredgeDpcn': project.equipment?.[0] || 'N/A',
+            'EquipmentType': project.equipment?.[0] ? dpcnToTypeMap[project.equipment[0]] || 'N/A' : 'N/A',
+            'FinalHourmeterReading': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
+            'TotalHoursOperated': totalHoursOperated,
+            'ProjectDurationDays': project.durationDays,
+            'NumberOfDaysOperated': daysOperated > 0 ? daysOperated : 'N/A',
+            'EccCncNumber': project.eccCncNumber,
+            'TargetVolume': project.targetVolume.toLocaleString(),
+            'TotalVolumeDredged': totalVolumeDredged.toLocaleString(),
+            'DateStarted': format(new Date(project.startDate), 'MM/dd/yyyy'),
+            'FundingSource': project.fundingSource,
+            'ProjectCost': project.projectCost > 0 ? project.projectCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
+            'SupportEquipment': project.equipment.slice(1).join(', ') || 'N/A',
+            'ProjectEngineer': project.projectEngineer,
+            'DredgeMaster': project.dredgeMaster,
+            'TotalCrewCost': totalCrewCost > 0 ? totalCrewCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
+            'TotalMaterialsCost': totalMaterialsCost > 0 ? totalMaterialsCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
         };
         
         // 1. Handle all simple placeholders first
         replacePlaceholders(worksheet, placeholderData);
             
         // 2. Handle dynamic tables last, in the specified order
+        const operationalUpdates = project.progressUpdates
+            .filter(update => update.remarkCategory === 'Operational' && !update.remarkSubCategory.includes('Completed'));
+
+        const dailyLogs_1_21 = new Map<number, ProgressUpdate>();
+        operationalUpdates
+            .filter(u => new Date(u.date).getDate() <= 21)
+            .forEach(u => dailyLogs_1_21.set(new Date(u.date).getDate(), u));
+
+        const dailyLogs_22_end = new Map<number, ProgressUpdate>();
+        operationalUpdates
+            .filter(u => new Date(u.date).getDate() > 21)
+            .forEach(u => dailyLogs_22_end.set(new Date(u.date).getDate(), u));
+
         const tables = [
             {
-                placeholder: '{{CrewListStart}}',
+                placeholder: 'CrewListStart',
                 data: (project.crew || []).map(member => [member.name, member.position]),
                 styleFromRowOffset: 1, 
             },
             {
-                placeholder: '{{MaterialsListStart}}',
+                placeholder: 'MaterialsListStart',
                 data: project.progressUpdates.flatMap(u => u.materials || []).map(mat => [
                     mat.quantity, mat.unit, mat.description, mat.cost, format(new Date(mat.dateDelivered), 'MM/dd/yyyy')
                 ]),
                 styleFromRowOffset: 1,
             },
             {
-                placeholder: '{{DailyUpdatesStart}}',
-                data: project.progressUpdates
-                    .filter(update => update.remarkCategory === 'Operational' && !update.remarkSubCategory.includes('Completed'))
-                    .map(update => ([
-                        format(new Date(update.date), 'd'), update.dredgingHours, update.hourMeterReading,
-                        update.cutDepth, update.cutAdvance, update.cutWidth, update.volumeDredged,
-                        update.fuelConsumedDredge, update.fuelConsumedSupport, update.fuelIssuanceNo,
-                        update.fuelIssuanceLitres, update.fuelBalanceInStock, update.fuelTotalStock,
-                        update.fuelCost, update.activitiesPerformed,
-                ])),
-                styleFromRowOffset: 1,
+                placeholder: 'DailyUpdates_1_21',
+                dataMap: dailyLogs_1_21,
+                range: { start: 1, end: 21 }
+            },
+            {
+                placeholder: 'DailyUpdates_22_end',
+                dataMap: dailyLogs_22_end,
+                range: { start: 22, end: 31 }
             },
         ];
 
-        tables.forEach(({ placeholder, data }) => {
+        tables.forEach((tableConfig) => {
+            const { placeholder } = tableConfig;
             const startPositions = findAllPlaceholderPositions(worksheet, placeholder);
             if (!startPositions.length) return;
 
             startPositions.forEach(startPos => {
                 const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
-                placeholderCell.value = null; 
+                placeholderCell.value = null; // Clear placeholder text
                 
-                if (!data || data.length === 0) return;
+                // --- Logic for simple row-based tables (Crew, Materials) ---
+                if ('data' in tableConfig) {
+                    const { data, styleFromRowOffset } = tableConfig;
+                    if (!data || data.length === 0) return;
 
-                const styleTemplateRow = worksheet.getRow(startPos.row + 1); 
-                const templateStyles: Partial<ExcelJS.Style>[] = [];
-                const rowHeight = styleTemplateRow.height;
-                styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                    templateStyles[colNumber] = { ...cell.style };
-                });
+                    const styleTemplateRow = styleFromRowOffset ? worksheet.getRow(startPos.row + styleFromRowOffset) : null;
+                    const templateStyles: Partial<ExcelJS.Style>[] = [];
+                    const rowHeight = styleTemplateRow?.height;
 
-                data.forEach((rowData, rowIndex) => {
-                    const currentRowNum = startPos.row + rowIndex;
-                    let row: ExcelJS.Row;
-
-                    if (worksheet.rowCount < currentRowNum) {
-                        // This case should ideally not be hit if template has enough empty rows
-                        // but as a fallback, we duplicate the last row.
-                        worksheet.duplicateRow(worksheet.rowCount, 1, true);
+                    if (styleTemplateRow) {
+                        styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                            templateStyles[colNumber] = { ...cell.style };
+                        });
                     }
-                    row = worksheet.getRow(currentRowNum);
                     
-                    row.values = rowData;
-                    row.height = rowHeight;
-                    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                        if (templateStyles[colNumber]) {
-                            cell.style = templateStyles[colNumber];
-                        }
+                    data.forEach((rowData, rowIndex) => {
+                        const currentRowNum = startPos.row + rowIndex;
+                        const row = worksheet.getRow(currentRowNum);
+                        
+                        // Overwrite cells starting from placeholder column
+                        rowData.forEach((cellData, cellIndex) => {
+                            const cell = row.getCell(startPos.col + cellIndex);
+                            cell.value = cellData;
+                             if (templateStyles[startPos.col + cellIndex]) {
+                                cell.style = templateStyles[startPos.col + cellIndex];
+                            }
+                        });
+                        if(rowHeight) row.height = rowHeight;
+                        row.commit();
                     });
-                    row.commit();
-                });
-                 
-                // After writing data, clear the template row that was used for styling
-                const templateRowToDelete = worksheet.getRow(startPos.row + data.length);
-                templateRowToDelete.values = []; // Clear values
-                templateRowToDelete.commit();
+                }
+                // --- Logic for date-based daily logs ---
+                else if ('dataMap' in tableConfig) {
+                    const { dataMap, range } = tableConfig;
+                    
+                    const styleTemplateRow = worksheet.getRow(startPos.row); 
+                    const templateStyles: Partial<ExcelJS.Style>[] = [];
+                    styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                       templateStyles[colNumber] = { ...cell.style };
+                    });
+
+                    for (let day = range.start; day <= range.end; day++) {
+                        const rowIndex = startPos.row + (day - range.start);
+                        const row = worksheet.getRow(rowIndex);
+                        const update = dataMap.get(day);
+
+                        const rowData = update ? [
+                            update.dredgingHours, update.hourMeterReading,
+                            update.cutDepth, update.cutAdvance, update.cutWidth, update.volumeDredged,
+                            update.fuelConsumedDredge, update.fuelConsumedSupport, update.fuelIssuanceNo,
+                            update.fuelIssuanceLitres, update.fuelBalanceInStock, update.fuelTotalStock,
+                            update.fuelCost, update.activitiesPerformed,
+                        ] : Array(14).fill(null); // Create empty row data if no update
+
+                        rowData.forEach((cellData, cellIndex) => {
+                           const cell = row.getCell(startPos.col + cellIndex);
+                           cell.value = cellData;
+                           if (templateStyles[startPos.col + cellIndex]) {
+                              cell.style = templateStyles[startPos.col + cellIndex];
+                           }
+                        });
+                        row.commit();
+                    }
+                }
             });
         });
 
