@@ -98,7 +98,7 @@ export default function LoginPage() {
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
                 <Link href="/forgot-password" passHref>
-                  <Button variant="link" className="px-0 h-auto text-xs">
+                  <Button type="button" variant="link" className="px-0 h-auto text-xs">
                     Forgot password?
                   </Button>
                 </Link>
