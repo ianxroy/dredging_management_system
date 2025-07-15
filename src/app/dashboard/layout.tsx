@@ -23,7 +23,7 @@ import {
 import { Logo } from '@/components/logo';
 import { Badge } from '@/components/ui/badge';
 import { NotificationBell } from '@/components/notification-bell';
-import { getNotifications } from '../actions';
+import { getNotifications, getProjectRequests, getProjects, getUsers } from '../actions';
 
 // Mock user for layout
 const user = {
@@ -38,8 +38,13 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-
   const notifications = await getNotifications(user.id);
+  const requests = await getProjectRequests();
+  const projects = await getProjects();
+  const users = await getUsers();
+
+  const pendingRequestsCount = requests.length;
+  const completedProjectsCount = projects.filter(p => p.completionData).length;
 
   return (
     <div className="min-h-screen bg-gray-50/50">
@@ -77,7 +82,7 @@ export default async function DashboardLayout({
                 <Button variant="ghost" className="justify-between gap-3" asChild>
                     <Link href="/dashboard/requests">
                         <span className="flex items-center gap-3"><Mail />Project Requests</span>
-                        <Badge variant="destructive">1</Badge>
+                        {pendingRequestsCount > 0 && <Badge variant="destructive">{pendingRequestsCount}</Badge>}
                     </Link>
                 </Button>
                  <Button variant="ghost" className="justify-start gap-3" asChild>
@@ -115,16 +120,16 @@ export default async function DashboardLayout({
                     <div>
                         <div className="flex justify-between text-sm mb-1">
                             <span>Active Users</span>
-                            <span>18</span>
+                            <span>{users.length}</span>
                         </div>
-                        <Progress value={45} />
+                        <Progress value={(users.length / 50) * 100} />
                     </div>
                     <div>
                         <div className="flex justify-between text-sm mb-1">
                             <span>Tasks Completed</span>
-                            <span>78%</span>
+                            <span>{completedProjectsCount}</span>
                         </div>
-                        <Progress value={78} />
+                        <Progress value={projects.length > 0 ? (completedProjectsCount / projects.length) * 100 : 0} />
                     </div>
                 </CardContent>
             </Card>
