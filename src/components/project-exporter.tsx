@@ -9,6 +9,7 @@ import type { Project, ExcelTemplate } from '@/lib/types';
 import { format } from 'date-fns';
 import { getExcelTemplate } from '@/app/actions';
 import { Loader2 } from 'lucide-react';
+import { dpcnToTypeMap } from '@/lib/equipment';
 
 interface ProjectExporterProps {
   project: Project;
@@ -92,7 +93,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{Region}}': 'V',
             '{{PeriodCovered}}': periodCovered,
             '{{DredgeDpcn}}': project.equipment?.[0] || 'N/A',
-            '{{EquipmentType}}': 'N/A',
+            '{{EquipmentType}}': project.equipment?.[0] ? dpcnToTypeMap[project.equipment[0]] || 'N/A' : 'N/A',
             '{{FinalHourmeterReading}}': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
             '{{TotalHoursOperated}}': totalHoursOperated,
             '{{ProjectDurationDays}}': project.durationDays,
@@ -111,21 +112,34 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         };
         
         workbook.eachSheet(worksheet => {
+            // Replace simple placeholders first
             worksheet.eachRow({ includeEmpty: true }, (row) => {
                 row.eachCell({ includeEmpty: true }, (cell) => {
-                    if (typeof cell.value !== 'string' || !cell.value.includes('{{')) return;
+                    if (typeof cell.value === 'string' && placeholderData[cell.value]) {
+                        const originalStyle = { ...cell.style };
+                        const originalValue = cell.value;
 
-                    let newText = cell.value;
-                    const originalStyle = { ...cell.style };
+                        // Create a new cell value object to preserve rich text properties if they exist
+                        const newValue: Partial<ExcelJS.CellRichTextValue> = {
+                            richText: [{
+                                text: placeholderData[originalValue],
+                                font: originalStyle.font || undefined
+                            }]
+                        };
 
-                    Object.keys(placeholderData).forEach(key => {
-                        const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
-                        newText = newText.replace(regex, placeholderData[key]);
-                    });
-
-                    if (newText !== cell.value) {
-                       cell.value = newText;
-                       cell.style = originalStyle;
+                        cell.value = newValue;
+                        cell.style = originalStyle;
+                    } else if (typeof cell.value === 'string' && cell.value.includes('{{')) {
+                         let cellText = cell.value;
+                         const originalStyle = { ...cell.style };
+                         Object.keys(placeholderData).forEach(key => {
+                             const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
+                             cellText = cellText.replace(regex, placeholderData[key]);
+                         });
+                         if(cellText !== cell.value) {
+                             cell.value = cellText;
+                             cell.style = originalStyle;
+                         }
                     }
                 });
             });
@@ -133,7 +147,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             const tables = [
                 {
                     placeholder: '{{DailyUpdatesStart}}',
-                    headerCount: 1, // Number of header rows to skip before the style template row
+                    headerCount: 1, 
                     data: project.progressUpdates
                         .filter(update => update.remarkCategory === 'Operational' && !update.remarkSubCategory.includes('Completed'))
                         .map(update => ([
@@ -158,28 +172,35 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                 }
             ];
 
-            tables.forEach(({ placeholder, headerCount, data }) => {
+            tables.forEach(({ placeholder, data }) => {
                 const startPos = findPlaceholderPosition(worksheet, placeholder);
-                if (startPos) {
-                    const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
-                    placeholderCell.value = (placeholderCell.value?.toString() || '').replace(placeholder, '');
-                    if (String(placeholderCell.value).trim() === '') placeholderCell.value = null;
+                if (!startPos) return;
 
-                    if (data.length > 0) {
-                        const dataInsertRowIndex = startPos.row + headerCount;
-                        const styleTemplateRow = worksheet.getRow(dataInsertRowIndex);
-                        
-                        worksheet.spliceRows(dataInsertRowIndex, 1, ...data);
+                const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
+                let text = placeholderCell.value?.toString() || '';
+                text = text.replace(placeholder, '');
+                placeholderCell.value = text.trim() === '' ? null : text;
 
-                        for(let i = 0; i < data.length; i++) {
-                            const newRow = worksheet.getRow(dataInsertRowIndex + i);
-                            newRow.height = styleTemplateRow.height;
-                            newRow.eachCell({ includeEmpty: true }, (newCell, colNumber) => {
-                                const templateCell = styleTemplateRow.getCell(colNumber);
-                                newCell.style = { ...templateCell.style };
-                            });
-                        }
+
+                if (data.length > 0) {
+                    const dataInsertRowIndex = startPos.row;
+                    const styleTemplateRowIndex = startPos.row;
+                    const styleTemplateRow = worksheet.getRow(styleTemplateRowIndex);
+
+                    // Insert new rows and apply styles
+                    worksheet.spliceRows(dataInsertRowIndex, 0, ...data);
+
+                    for (let i = 0; i < data.length; i++) {
+                        const newRow = worksheet.getRow(dataInsertRowIndex + i);
+                        newRow.height = styleTemplateRow.height;
+                        newRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                            const templateCell = styleTemplateRow.getCell(colNumber);
+                            cell.style = { ...templateCell.style };
+                        });
                     }
+                    
+                    // Remove original placeholder row which is now after the data
+                    worksheet.spliceRows(dataInsertRowIndex + data.length, 1);
                 }
             });
         });
