@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -111,7 +112,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{TotalMaterialsCost}}': totalMaterialsCost > 0 ? totalMaterialsCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
         };
         
-        // Handle simple placeholders and merged cells
+        // 1. Handle simple placeholders first
         worksheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
             row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                 if (typeof cell.value === 'string') {
@@ -126,10 +127,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     });
 
                     if (replaced) {
-                        // Check if the cell is part of a merge
                         if (cell.isMerged) {
                             const master = cell.master;
-                            // Unmerge, update master, then re-merge
                             const mergeRange = (worksheet as any)._merges[master.address];
                             if (mergeRange) {
                                 worksheet.unMergeCells(mergeRange.top, mergeRange.left, mergeRange.bottom, mergeRange.right);
@@ -145,7 +144,18 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             });
         });
             
+        // 2. Handle dynamic tables last, in the specified order
         const tables = [
+            {
+                placeholder: '{{CrewListStart}}',
+                data: (project.crew || []).map(member => [member.name, member.position]),
+            },
+            {
+                placeholder: '{{MaterialsListStart}}',
+                data: project.progressUpdates.flatMap(u => u.materials || []).map(mat => [
+                    mat.quantity, mat.unit, mat.description, mat.cost, format(new Date(mat.dateDelivered), 'MM/dd/yyyy')
+                ]),
+            },
             {
                 placeholder: '{{DailyUpdatesStart}}',
                 data: project.progressUpdates
@@ -158,23 +168,12 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                         update.fuelCost, update.activitiesPerformed
                 ])),
             },
-            {
-                placeholder: '{{CrewListStart}}',
-                data: (project.crew || []).map(member => [member.name, member.position]),
-            },
-            {
-                placeholder: '{{MaterialsListStart}}',
-                data: project.progressUpdates.flatMap(u => u.materials || []).map(mat => [
-                    mat.quantity, mat.unit, mat.description, mat.cost, format(new Date(mat.dateDelivered), 'MM/dd/yyyy')
-                ]),
-            }
         ];
 
         tables.forEach(({ placeholder, data }) => {
             const startPos = findPlaceholderPosition(worksheet, placeholder);
             if (!startPos) return;
 
-            // Clear the placeholder cell
             const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
             if(placeholderCell.value?.toString() === placeholder) {
                  placeholderCell.value = null;
@@ -186,16 +185,14 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             if (data.length > 0) {
                 const styleTemplateRow = worksheet.getRow(startPos.row);
 
-                // Make space for the new data by duplicating the template row
                 for (let i = 1; i < data.length; i++) {
                     worksheet.duplicateRow(startPos.row, 1, true);
                 }
 
-                // Write data into the now-existing rows
                 data.forEach((rowData, rowIndex) => {
                     const currentRow = worksheet.getRow(startPos.row + rowIndex);
                     rowData.forEach((cellData, colIndex) => {
-                        const newCell = currentRow.getCell(colIndex + 1); // getCell is 1-based
+                        const newCell = currentRow.getCell(colIndex + 1); 
                         const templateCell = styleTemplateRow.getCell(colIndex + 1);
                         newCell.style = JSON.parse(JSON.stringify(templateCell.style));
                         newCell.value = cellData;
