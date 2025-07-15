@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -63,35 +62,15 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     worksheet.eachRow({ includeEmpty: true }, (row) => {
         row.eachCell({ includeEmpty: true }, (cell) => {
             if (!cell.value || typeof cell.value !== 'string') return;
-
-            let isMerged = false;
-            let masterCell: ExcelJS.Cell | undefined;
             
-            const merges = (worksheet as any)._merges;
-            for (const key in merges) {
-                if (Object.prototype.hasOwnProperty.call(merges, key)) {
-                    const merge = merges[key];
-                    if (cell.address === merge.master) {
-                        isMerged = true;
-                        masterCell = cell;
-                        break;
-                    }
-                    if (cell.row >= merge.top && cell.row <= merge.bottom && cell.col >= merge.left && cell.col <= merge.right) {
-                        isMerged = true;
-                        masterCell = worksheet.getCell(merge.master);
-                        break;
-                    }
-                }
-            }
-            
-            const cellToUpdate = masterCell || cell;
+            const cellToUpdate = cell.master || cell;
 
             if (typeof cellToUpdate.value === 'string' && cellToUpdate.value.includes('{{')) {
                 let cellText = cellToUpdate.value;
                 Object.entries(placeholderData).forEach(([key, value]) => {
                     const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
-                    if (regex.test(cellText)) {
-                      cellText = cellText.replace(regex, value);
+                    if(cellText === key) { // Exact match for safety
+                        cellText = value;
                     }
                 });
                 cellToUpdate.value = cellText;
@@ -158,7 +137,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             
         // 2. Handle dynamic tables last, in the specified order
         const tables = [
-             {
+            {
                 placeholder: '{{CrewListStart}}',
                 data: (project.crew || []).map(member => [member.name, member.position]),
                 styleFromRowOffset: 1, 
@@ -191,30 +170,37 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
 
             const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
             placeholderCell.value = null; 
-
-            if (data.length === 0) return;
             
-            const styleTemplateRow = worksheet.getRow(startPos.row);
-            if (!styleTemplateRow) return;
+            if (!data || data.length === 0) return;
 
+            // Use the row below placeholder as style template
+            const styleTemplateRow = worksheet.getRow(startPos.row + 1); 
             const templateStyles: Partial<ExcelJS.Style>[] = [];
             const rowHeight = styleTemplateRow.height;
             styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                 templateStyles[colNumber] = { ...cell.style };
             });
-            
-            worksheet.spliceRows(startPos.row, 1);
-            worksheet.insertRows(startPos.row, data);
 
-            for(let i=0; i<data.length; i++) {
-                const newRow = worksheet.getRow(startPos.row + i);
-                newRow.height = rowHeight;
-                newRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+            // Overwrite existing rows
+            data.forEach((rowData, rowIndex) => {
+                const currentRowNum = startPos.row + rowIndex;
+                const row = worksheet.getRow(currentRowNum);
+                
+                // If we need to write past the existing rows, we must create them.
+                if(currentRowNum > worksheet.rowCount) {
+                    worksheet.addRow(undefined); // This may not be ideal, but is necessary if data exceeds template space.
+                }
+
+                row.values = rowData;
+                row.height = rowHeight;
+                row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                     if (templateStyles[colNumber]) {
                         cell.style = templateStyles[colNumber];
                     }
                 });
-            }
+                row.commit();
+            });
+
         });
 
         const buffer = await workbook.xlsx.writeBuffer();
