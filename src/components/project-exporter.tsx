@@ -50,14 +50,13 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       worksheet.eachRow((row, rowNumber) => {
           row.eachCell((cell, colNumber) => {
               if (position) return;
-              if (cell.value && cell.value.toString().includes(placeholder)) {
+              if (cell.value && typeof cell.value === 'string' && cell.value.includes(placeholder)) {
                 position = { row: rowNumber, col: colNumber };
               }
           });
       });
       return position;
   };
-
 
   const handleExport = async () => {
     if (loading || exporting) return;
@@ -71,6 +70,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         const arrayBuffer = base64ToArrayBuffer(template.data);
         const workbook = new ExcelJS.Workbook();
         await workbook.xlsx.load(arrayBuffer);
+        const worksheet = workbook.worksheets[0];
 
         const completionData = project.completionData;
         const totalVolumeDredged = project.progressUpdates.reduce((acc, u) => acc + (u.volumeDredged || 0), 0);
@@ -111,99 +111,99 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{TotalMaterialsCost}}': totalMaterialsCost > 0 ? totalMaterialsCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
         };
         
-        workbook.eachSheet(worksheet => {
-            // Replace simple placeholders first
-            worksheet.eachRow({ includeEmpty: true }, (row) => {
-                row.eachCell({ includeEmpty: true }, (cell) => {
-                    if (typeof cell.value === 'string' && placeholderData[cell.value]) {
-                        const originalStyle = { ...cell.style };
-                        const originalValue = cell.value;
+        // Handle simple placeholders and merged cells
+        worksheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
+            row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                if (typeof cell.value === 'string') {
+                    let cellValue = cell.value;
+                    let replaced = false;
 
-                        // Create a new cell value object to preserve rich text properties if they exist
-                        const newValue: Partial<ExcelJS.CellRichTextValue> = {
-                            richText: [{
-                                text: placeholderData[originalValue],
-                                font: originalStyle.font || undefined
-                            }]
-                        };
+                    Object.entries(placeholderData).forEach(([key, value]) => {
+                        if (cellValue.includes(key)) {
+                            cellValue = cellValue.replace(new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), value);
+                            replaced = true;
+                        }
+                    });
 
-                        cell.value = newValue;
-                        cell.style = originalStyle;
-                    } else if (typeof cell.value === 'string' && cell.value.includes('{{')) {
-                         let cellText = cell.value;
-                         const originalStyle = { ...cell.style };
-                         Object.keys(placeholderData).forEach(key => {
-                             const regex = new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
-                             cellText = cellText.replace(regex, placeholderData[key]);
-                         });
-                         if(cellText !== cell.value) {
-                             cell.value = cellText;
-                             cell.style = originalStyle;
-                         }
+                    if (replaced) {
+                        // Check if the cell is part of a merge
+                        if (cell.isMerged) {
+                            const master = cell.master;
+                            // Unmerge, update master, then re-merge
+                            const mergeRange = (worksheet as any)._merges[master.address];
+                            if (mergeRange) {
+                                worksheet.unMergeCells(mergeRange.top, mergeRange.left, mergeRange.bottom, mergeRange.right);
+                                master.value = cellValue;
+                                master.style = { ...cell.style };
+                                worksheet.mergeCells(mergeRange.top, mergeRange.left, mergeRange.bottom, mergeRange.right);
+                            }
+                        } else {
+                            cell.value = cellValue;
+                        }
                     }
-                });
-            });
-            
-            const tables = [
-                {
-                    placeholder: '{{DailyUpdatesStart}}',
-                    headerCount: 1, 
-                    data: project.progressUpdates
-                        .filter(update => update.remarkCategory === 'Operational' && !update.remarkSubCategory.includes('Completed'))
-                        .map(update => ([
-                          format(new Date(update.date), 'd'), update.dredgingHours, update.hourMeterReading,
-                          update.cutDepth, update.cutAdvance, update.cutWidth, update.volumeDredged,
-                          update.fuelConsumedDredge, update.fuelConsumedSupport, update.fuelIssuanceNo,
-                          update.fuelIssuanceLitres, update.fuelBalanceInStock, update.fuelTotalStock,
-                          update.fuelCost, update.activitiesPerformed
-                    ])),
-                },
-                {
-                    placeholder: '{{CrewListStart}}',
-                    headerCount: 0,
-                    data: (project.crew || []).map(member => [member.name, member.position]),
-                },
-                {
-                    placeholder: '{{MaterialsListStart}}',
-                    headerCount: 0,
-                    data: project.progressUpdates.flatMap(u => u.materials || []).map(mat => [
-                        mat.quantity, mat.unit, mat.description, mat.cost, format(new Date(mat.dateDelivered), 'MM/dd/yyyy')
-                    ]),
-                }
-            ];
-
-            tables.forEach(({ placeholder, data }) => {
-                const startPos = findPlaceholderPosition(worksheet, placeholder);
-                if (!startPos) return;
-
-                const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
-                let text = placeholderCell.value?.toString() || '';
-                text = text.replace(placeholder, '');
-                placeholderCell.value = text.trim() === '' ? null : text;
-
-
-                if (data.length > 0) {
-                    const dataInsertRowIndex = startPos.row;
-                    const styleTemplateRowIndex = startPos.row;
-                    const styleTemplateRow = worksheet.getRow(styleTemplateRowIndex);
-
-                    // Insert new rows and apply styles
-                    worksheet.spliceRows(dataInsertRowIndex, 0, ...data);
-
-                    for (let i = 0; i < data.length; i++) {
-                        const newRow = worksheet.getRow(dataInsertRowIndex + i);
-                        newRow.height = styleTemplateRow.height;
-                        newRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                            const templateCell = styleTemplateRow.getCell(colNumber);
-                            cell.style = { ...templateCell.style };
-                        });
-                    }
-                    
-                    // Remove original placeholder row which is now after the data
-                    worksheet.spliceRows(dataInsertRowIndex + data.length, 1);
                 }
             });
         });
+            
+        const tables = [
+            {
+                placeholder: '{{DailyUpdatesStart}}',
+                data: project.progressUpdates
+                    .filter(update => update.remarkCategory === 'Operational' && !update.remarkSubCategory.includes('Completed'))
+                    .map(update => ([
+                        format(new Date(update.date), 'd'), update.dredgingHours, update.hourMeterReading,
+                        update.cutDepth, update.cutAdvance, update.cutWidth, update.volumeDredged,
+                        update.fuelConsumedDredge, update.fuelConsumedSupport, update.fuelIssuanceNo,
+                        update.fuelIssuanceLitres, update.fuelBalanceInStock, update.fuelTotalStock,
+                        update.fuelCost, update.activitiesPerformed
+                ])),
+            },
+            {
+                placeholder: '{{CrewListStart}}',
+                data: (project.crew || []).map(member => [member.name, member.position]),
+            },
+            {
+                placeholder: '{{MaterialsListStart}}',
+                data: project.progressUpdates.flatMap(u => u.materials || []).map(mat => [
+                    mat.quantity, mat.unit, mat.description, mat.cost, format(new Date(mat.dateDelivered), 'MM/dd/yyyy')
+                ]),
+            }
+        ];
+
+        tables.forEach(({ placeholder, data }) => {
+            const startPos = findPlaceholderPosition(worksheet, placeholder);
+            if (!startPos) return;
+
+            // Clear the placeholder cell
+            const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
+            if(placeholderCell.value?.toString() === placeholder) {
+                 placeholderCell.value = null;
+            } else if (typeof placeholderCell.value === 'string'){
+                placeholderCell.value = placeholderCell.value.replace(placeholder, '');
+            }
+
+
+            if (data.length > 0) {
+                const styleTemplateRow = worksheet.getRow(startPos.row);
+
+                // Make space for the new data by duplicating the template row
+                for (let i = 1; i < data.length; i++) {
+                    worksheet.duplicateRow(startPos.row, 1, true);
+                }
+
+                // Write data into the now-existing rows
+                data.forEach((rowData, rowIndex) => {
+                    const currentRow = worksheet.getRow(startPos.row + rowIndex);
+                    rowData.forEach((cellData, colIndex) => {
+                        const newCell = currentRow.getCell(colIndex + 1); // getCell is 1-based
+                        const templateCell = styleTemplateRow.getCell(colIndex + 1);
+                        newCell.style = JSON.parse(JSON.stringify(templateCell.style));
+                        newCell.value = cellData;
+                    });
+                });
+            }
+        });
+
 
         const buffer = await workbook.xlsx.writeBuffer();
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
