@@ -26,6 +26,25 @@ const base64ToArrayBuffer = (base64: string) => {
     return bytes.buffer;
 };
 
+// Helper function to sum hh:mm time strings
+function consolidateDredgingHours(updates: Project['progressUpdates']): string {
+    const totalMinutes = updates.reduce((acc, update) => {
+        if (!update.dredgingHours || !/^\d+:\d+$/.test(update.dredgingHours)) {
+            return acc;
+        }
+        const parts = update.dredgingHours.split(':');
+        const hours = parseInt(parts[0], 10) || 0;
+        const minutes = parseInt(parts[1], 10) || 0;
+        return acc + (hours * 60) + minutes;
+    }, 0);
+
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+}
+
+
 export function ProjectExporter({ project, children }: ProjectExporterProps) {
   const [template, setTemplate] = useState<ExcelTemplate | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,7 +68,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       const positions: { row: number, col: number }[] = [];
       worksheet.eachRow((row, rowNumber) => {
           row.eachCell((cell, colNumber) => {
-              if (cell.value && typeof cell.value === 'string' && cell.value.includes(placeholder)) {
+              if (typeof cell.value === 'string' && cell.value.includes(placeholder)) {
                 positions.push({ row: rowNumber, col: colNumber });
               }
           });
@@ -62,7 +81,6 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
         row.eachCell({ includeEmpty: true }, (cell) => {
             if (!cell.value || typeof cell.value !== 'string') return;
             
-            const cellValue = cell.value.toString();
             let isMerged = false;
             let masterCell: ExcelJS.Cell | undefined;
             
@@ -106,7 +124,8 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             : `${format(new Date(project.startDate), 'MM/dd/yyyy')} - Present`;
         
         const finalHourmeterReading = Math.max(0, ...project.progressUpdates.map(u => u.hourMeterReading || 0));
-        const totalHoursOperated = completionData?.totalHoursOperated ?? 'N/A';
+        
+        const totalHoursOperated = consolidateDredgingHours(project.progressUpdates);
         
         const totalCrewCost = completionData?.crew.reduce((acc, member) => acc + (member.cost || 0), 0) || 0;
         const totalMaterialsCost = project.progressUpdates.flatMap(u => u.materials || []).reduce((acc, mat) => acc + (mat.cost || 0), 0);
@@ -179,7 +198,6 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                 
                 if (!data || data.length === 0) return;
 
-                // Use the row below placeholder as style template
                 const styleTemplateRow = worksheet.getRow(startPos.row + 1); 
                 const templateStyles: Partial<ExcelJS.Style>[] = [];
                 const rowHeight = styleTemplateRow.height;
@@ -187,16 +205,17 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     templateStyles[colNumber] = { ...cell.style };
                 });
 
-                // Overwrite existing rows
                 data.forEach((rowData, rowIndex) => {
                     const currentRowNum = startPos.row + rowIndex;
-                    // If we need to write past the existing rows, we must "push" content down
-                    // by duplicating the last available row.
-                    if (currentRowNum > worksheet.rowCount) {
+                    let row: ExcelJS.Row;
+
+                    if (worksheet.rowCount < currentRowNum) {
+                        // This case should ideally not be hit if template has enough empty rows
+                        // but as a fallback, we duplicate the last row.
                         worksheet.duplicateRow(worksheet.rowCount, 1, true);
                     }
-                    const row = worksheet.getRow(currentRowNum);
-
+                    row = worksheet.getRow(currentRowNum);
+                    
                     row.values = rowData;
                     row.height = rowHeight;
                     row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
@@ -206,6 +225,11 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                     });
                     row.commit();
                 });
+                 
+                // After writing data, clear the template row that was used for styling
+                const templateRowToDelete = worksheet.getRow(startPos.row + data.length);
+                templateRowToDelete.values = []; // Clear values
+                templateRowToDelete.commit();
             });
         });
 
@@ -228,3 +252,5 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     </Button>
   );
 }
+
+    
