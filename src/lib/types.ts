@@ -103,6 +103,12 @@ export type CompletionData = {
     crew: CrewMember[];
 }
 
+export type InitialDocument = {
+  url: string;
+  type: string;
+  context: string;
+}
+
 export type Project = {
   id: string;
   dredgingProjectId: string;
@@ -125,6 +131,7 @@ export type Project = {
   office: string;
   dredgeMaster: string;
   projectEngineer: string;
+  initialDocuments: InitialDocument[];
 };
 
 export type CarouselItem = {
@@ -169,3 +176,5 @@ export type Equipment = {
     imageUrl: string;
     currentProjectId?: string | null;
 };
+
+    

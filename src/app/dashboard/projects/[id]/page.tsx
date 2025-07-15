@@ -57,3 +57,5 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
     </div>
   );
 }
+
+    

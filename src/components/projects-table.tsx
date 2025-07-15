@@ -137,6 +137,7 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
           {projects.length > 0 ? (
             projects.map((project) => {
               const latestUpdate = project.progressUpdates?.[project.progressUpdates.length - 1];
+              const docLink = userRole === 'Admin' ? `/dashboard/projects/${project.id}/documents` : '#';
               return (
                 <TableRow key={project.id}>
                   <TableCell className="font-medium">{project.name}</TableCell>
@@ -149,9 +150,11 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
                   </TableCell>
                   <TableCell className="text-right">{project.targetVolume > 0 ? project.targetVolume.toLocaleString() : 'N/A'}</TableCell>
                    <TableCell className="text-center">
-                    <Button variant="ghost" size="sm">
-                      <FileText className="mr-2 h-4 w-4" />
-                      Documents
+                    <Button variant="ghost" size="sm" asChild disabled={userRole !== 'Admin'}>
+                      <Link href={docLink}>
+                        <FileText className="mr-2 h-4 w-4" />
+                        Documents
+                      </Link>
                     </Button>
                   </TableCell>
                   <TableCell className="text-center">
@@ -175,3 +178,5 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
     </div>
   )
 }
+
+    

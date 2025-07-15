@@ -10,6 +10,8 @@ import { Badge } from "./ui/badge";
 import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2, Building, UserCheck, MapPin, Download, GanttChartSquare } from "lucide-react";
 import { UpdateProjectDialog } from './update-project-dialog';
 import { ProjectExporter } from './project-exporter';
+import Link from 'next/link';
+import { Button } from './ui/button';
 
 interface ProjectDetailsProps {
   project: Project;
@@ -81,6 +83,14 @@ export function ProjectDetails({ project, facilitatorName, userRole, children }:
                     <span className="hidden md:inline">Update Details</span>
                 </UpdateProjectDialog>
                 )}
+                {userRole === 'Admin' && (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/dashboard/projects/${project.id}/documents`}>
+                      <FileText />
+                       <span className="hidden md:inline">Documents</span>
+                    </Link>
+                  </Button>
+                )}
                 
                 {children}
             </div>
@@ -147,3 +157,5 @@ export function ProjectDetails({ project, facilitatorName, userRole, children }:
     </Card>
   );
 }
+
+    

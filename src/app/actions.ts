@@ -266,6 +266,12 @@ export async function createProjectFromRequest(data: {
     const projectRef = doc(collection(db, PROJECTS_COLLECTION));
     const requestRef = doc(db, REQUESTS_COLLECTION, requestId);
     
+    const requestDoc = await getDoc(requestRef);
+    if (!requestDoc.exists()) {
+        throw new Error("Request not found");
+    }
+    const request = requestDoc.data() as ProjectRequest;
+    
     const batch = writeBatch(db);
 
     const newProject: Omit<Project, 'id'> = {
@@ -287,6 +293,10 @@ export async function createProjectFromRequest(data: {
         dredgeMaster: projectData.dredgeMaster,
         projectEngineer: projectData.projectEngineer,
         coordinates: '',
+        initialDocuments: [
+            { url: request.letterUrl, type: 'Letter of Request', context: 'Initial Request' },
+            ...request.pictureUrls.map((url, i) => ({ url, type: `Site Picture ${i+1}`, context: 'Initial Request' }))
+        ]
     };
     
     batch.set(projectRef, newProject);
@@ -407,6 +417,7 @@ export async function getProjects(): Promise<Project[]> {
                 dredgeMaster: data.dredgeMaster || 'N/A',
                 projectEngineer: data.projectEngineer || 'N/A',
                 coordinates: data.coordinates || '',
+                initialDocuments: data.initialDocuments || [],
             } as Project;
 
             // Convert Firestore Timestamps to ISO strings if they exist
@@ -904,3 +915,5 @@ export async function getEquipment(): Promise<Equipment[]> {
         return [];
     }
 }
+
+    
