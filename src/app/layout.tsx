@@ -1,11 +1,11 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
-import { AuthProvider } from '@/hooks/use-auth';
+import { AuthProvider } from '@/hooks/use-auth.tsx';
 
 export const metadata: Metadata = {
   title: 'Dredging Management System',
-  description: 'Dredging Project Management System for DPWH Region V',
+  description: 'Dredging Project Management for DPWH Region V',
 };
 
 export default function RootLayout({

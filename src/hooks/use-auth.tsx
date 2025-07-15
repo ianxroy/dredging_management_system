@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -20,7 +19,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -34,7 +33,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             const notifications = await getNotifications(userData.id);
             const userProjects = userData.role === 'Facilitator' 
                 ? projects.filter(p => p.facilitatorId === userData.id) 
-                : projects; // Admins/LGUs might see different sets, simplified for now
+                : projects;
             
             const populatedUser: User = {
                 ...userData,
@@ -65,7 +64,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
       return { success: true, user: userData };
     } catch (error: any) {
-      return { success: false, error: error.message };
+      return { success: false, error: error.message || "Login failed" };
     }
   };
 
@@ -76,19 +75,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
         const batch = writeBatch(db);
 
-        // 1. Create user document in 'users' collection
+        // Create user document
         const userRef = doc(db, 'users', userId);
-        const newUser: Omit<User, 'id'> = {
+        const newUser = {
             ...userData,
             email,
             status: 'pending',
         };
         batch.set(userRef, newUser);
 
-        // 2. Create a request in 'registration-requests' collection
+        // Create registration request
         const requestRef = doc(collection(db, 'registration-requests'));
-        const { lgu, headOfOffice, contactNo, address, jobRole } = newUser as any; // Cast to access properties
-        batch.set(requestRef, {
+        const requestData: Record<string, any> = {
             userId,
             email,
             role: newUser.role,
@@ -98,20 +96,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             lastName: newUser.lastName,
             middleName: newUser.middleName,
             suffix: newUser.suffix,
-            ...(newUser.role === 'LGU' && { lgu, headOfOffice, contactNo, address }),
-            ...(newUser.role === 'Facilitator' && { jobRole }),
-        });
+        };
 
+        // Add role-specific fields
+        if (newUser.role === 'LGU') {
+            requestData.lgu = (userData as any).lgu;
+            requestData.headOfOffice = (userData as any).headOfOffice;
+            requestData.contactNo = (userData as any).contactNo;
+            requestData.address = (userData as any).address;
+        } else if (newUser.role === 'Facilitator') {
+            requestData.jobRole = (userData as any).jobRole;
+        }
+
+        batch.set(requestRef, requestData);
         await batch.commit();
 
         return { success: true };
     } catch (error: any) {
-        // Simple error handling
         let errorMessage = "An unknown error occurred.";
         if (error.code === 'auth/email-already-in-use') {
             errorMessage = 'This email address is already in use.';
         } else {
-            errorMessage = error.message;
+            errorMessage = error.message || "Registration failed";
         }
         return { success: false, error: errorMessage };
     }
@@ -124,7 +130,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   
   const sendPasswordReset = async (email: string) => {
     await sendPasswordResetEmail(auth, email);
-  }
+  };
 
   const value = {
     user,
