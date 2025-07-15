@@ -81,6 +81,23 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
       );
     }
     
+    if (isFacilitator && !isCompleted) {
+       return (
+        <div className="flex gap-2 justify-center">
+           <Button variant="outline" size="sm" asChild>
+              <Link href={projectLink}>
+                  <Eye className="mr-2 h-4 w-4" />
+                  View
+              </Link>
+          </Button>
+          <CompleteProjectDialog project={project}>
+            <CheckCircle className="mr-2 h-4 w-4" />
+            Complete
+          </CompleteProjectDialog>
+        </div>
+      );
+    }
+    
     if (isCompleted && (isAdmin || isFacilitator || isLgu)) {
         return (
              <Button variant="outline" size="sm" asChild>

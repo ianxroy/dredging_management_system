@@ -118,7 +118,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
 
         const completionData = project.completionData;
         const totalVolumeDredged = project.progressUpdates.reduce((acc, u) => acc + (u.volumeDredged || 0), 0);
-        const daysOperated = completionData ? new Set(project.progressUpdates.map(u => new Date(u.date).toDateString())).size : 'N/A';
+        const daysOperated = new Set(project.progressUpdates.map(u => new Date(u.date).toDateString())).size;
         const periodCovered = completionData
             ? `${format(new Date(project.startDate), 'MM/dd/yyyy')} - ${format(new Date(completionData.completionDate), 'MM/dd/yyyy')}`
             : `${format(new Date(project.startDate), 'MM/dd/yyyy')} - Present`;
@@ -142,7 +142,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{FinalHourmeterReading}}': completionData?.finalHourmeterReading?.toLocaleString() ?? finalHourmeterReading.toLocaleString(),
             '{{TotalHoursOperated}}': totalHoursOperated,
             '{{ProjectDurationDays}}': project.durationDays,
-            '{{NumberOfDaysOperated}}': daysOperated,
+            '{{NumberOfDaysOperated}}': daysOperated > 0 ? daysOperated : 'N/A',
             '{{EccCncNumber}}': project.eccCncNumber,
             '{{TargetVolume}}': project.targetVolume.toLocaleString(),
             '{{TotalVolumeDredged}}': totalVolumeDredged.toLocaleString(),
@@ -252,5 +252,3 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     </Button>
   );
 }
-
-    
