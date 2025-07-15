@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import React from 'react';
@@ -8,7 +9,6 @@ import type { Project } from "@/lib/types";
 import { Badge } from "./ui/badge";
 import { User, Calendar, Clock, Target, HardHat, FileText, Banknote, Edit, Users2, Building, UserCheck, MapPin, Download, GanttChartSquare } from "lucide-react";
 import { UpdateProjectDialog } from './update-project-dialog';
-import { Button } from './ui/button';
 import { ProjectExporter } from './project-exporter';
 
 interface ProjectDetailsProps {
@@ -73,18 +73,18 @@ export function ProjectDetails({ project, facilitatorName, userRole, children }:
         )}
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex flex-wrap justify-end items-start gap-2">
-            {canUpdate && (
-              <UpdateProjectDialog project={project}>
-                  <Edit />
-                  <span className="hidden md:inline">Update Details</span>
-              </UpdateProjectDialog>
-            )}
-            <ProjectExporter project={project}>
-                <Download />
-                <span className="hidden md:inline">Export</span>
-            </ProjectExporter>
-            {children}
+        <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap justify-end items-start gap-2">
+                {canUpdate && (
+                <UpdateProjectDialog project={project}>
+                    <Edit />
+                    <span className="hidden md:inline">Update Details</span>
+                </UpdateProjectDialog>
+                )}
+                
+                {children}
+            </div>
+            <ProjectExporter project={project} />
         </div>
         
         <Separator />
