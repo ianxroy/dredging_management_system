@@ -158,7 +158,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             
         // 2. Handle dynamic tables last, in the specified order
         const tables = [
-            {
+             {
                 placeholder: '{{CrewListStart}}',
                 data: (project.crew || []).map(member => [member.name, member.position]),
                 styleFromRowOffset: 1, 
@@ -194,7 +194,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
 
             if (data.length === 0) return;
             
-            const styleTemplateRow = worksheet.getRow(startPos.row + 1);
+            const styleTemplateRow = worksheet.getRow(startPos.row);
             if (!styleTemplateRow) return;
 
             const templateStyles: Partial<ExcelJS.Style>[] = [];
@@ -202,12 +202,12 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                 templateStyles[colNumber] = { ...cell.style };
             });
-            worksheet.spliceRows(startPos.row + 1, 1);
-
-            worksheet.insertRows(startPos.row + 1, data);
+            
+            worksheet.spliceRows(startPos.row, 1);
+            worksheet.insertRows(startPos.row, data);
 
             for(let i=0; i<data.length; i++) {
-                const newRow = worksheet.getRow(startPos.row + 1 + i);
+                const newRow = worksheet.getRow(startPos.row + i);
                 newRow.height = rowHeight;
                 newRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                     if (templateStyles[colNumber]) {
