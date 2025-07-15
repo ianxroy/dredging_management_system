@@ -1,7 +1,7 @@
 
 
 export type UserRole = 'Admin' | 'Facilitator' | 'LGU';
-export type UserStatus = 'pending' | 'approved' | 'rejected';
+export type UserStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export type Suffix = 'Jr.' | 'Sr.' | 'I' | 'II' | 'III' | 'IV' | 'V';
 
 export type User = {
@@ -19,6 +19,7 @@ export type User = {
 
   // LGU-specific fields
   lgu?: string;
+  province?: string;
   headOfOffice?: string;
   contactNo?: string;
   address?: string;

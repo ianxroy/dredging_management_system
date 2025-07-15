@@ -1,3 +1,4 @@
+
 import {
   Card,
   CardContent,
@@ -12,7 +13,7 @@ export default async function ManageUsersPage() {
   return (
     <div className="space-y-6">
        <div>
-        <h2 className="text-2xl font-bold tracking-tight font-headline">Manage Users</h2>
+        <h2 className="text-3xl font-bold tracking-tight font-headline">Manage Users</h2>
         <p className="text-muted-foreground">
           View, edit, and manage user accounts in the system.
         </p>
@@ -26,3 +27,4 @@ export default async function ManageUsersPage() {
     </div>
   );
 }
+

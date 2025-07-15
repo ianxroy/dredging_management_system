@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus } from "@/lib/types";
 import { z } from "zod";
 import { equipmentData } from "@/lib/equipment";
 
@@ -117,6 +117,38 @@ export async function rejectRegistrationRequest(requestId: string, userId: strin
     } catch (error) {
         console.error("Error rejecting registration:", error);
         return { success: false, message: "Failed to reject registration." };
+    }
+}
+
+export async function updateUser(userData: { userId: string } & Partial<User>) {
+    try {
+        const { userId, ...updateData } = userData;
+        const userRef = doc(db, USERS_COLLECTION, userId);
+        
+        await updateDoc(userRef, updateData);
+
+        const updatedUserDoc = await getDoc(userRef);
+        const updatedUser = { id: updatedUserDoc.id, ...updatedUserDoc.data() } as User;
+        
+        revalidatePath('/dashboard/users');
+        return { success: true, message: "User updated successfully.", user: updatedUser };
+    } catch (error) {
+        console.error("Error updating user:", error);
+        return { success: false, message: "Failed to update user details." };
+    }
+}
+
+export async function updateUserStatus(data: { userId: string; status: UserStatus }) {
+    try {
+        const { userId, status } = data;
+        const userRef = doc(db, USERS_COLLECTION, userId);
+        await updateDoc(userRef, { status });
+
+        revalidatePath('/dashboard/users');
+        return { success: true, message: "User status updated." };
+    } catch (error) {
+        console.error("Error updating user status:", error);
+        return { success: false, message: "Failed to update user status." };
     }
 }
 

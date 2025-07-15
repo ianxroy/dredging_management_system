@@ -77,7 +77,7 @@ export function LguRegisterForm() {
   async function onSubmit(data: FormValues) {
     setIsLoading(true);
     try {
-        const { email, password, province, ...rest } = data;
+        const { email, password, ...rest } = data;
         const result = await signUp(email, password, {
             role: 'LGU',
             ...rest

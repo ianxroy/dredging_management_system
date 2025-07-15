@@ -1,6 +1,7 @@
+
 'use client'
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -12,6 +13,12 @@ import {
 import { Badge } from "@/components/ui/badge"
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { MoreHorizontal, UserCog, UserX, UserCheck } from 'lucide-react';
+import { EditUserDialog } from './edit-user-dialog';
+import { updateUserStatus } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
 
 interface UsersTableProps {
   users: User[];
@@ -25,51 +32,119 @@ const getStatusVariant = (status: User['status']): "destructive" | "secondary" |
       return 'default';
     case 'rejected':
       return 'destructive';
+    case 'suspended':
+      return 'destructive';
     default:
       return 'secondary';
   }
 };
 
 
-export function UsersTable({ users }: UsersTableProps) {
+export function UsersTable({ users: initialUsers }: UsersTableProps) {
+  const [users, setUsers] = useState(initialUsers);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const { toast } = useToast();
+
+  const handleEdit = (user: User) => {
+    setSelectedUser(user);
+    setIsEditDialogOpen(true);
+  };
+  
+  const onUserUpdate = (updatedUser: User) => {
+    setUsers(currentUsers => currentUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
+  };
+  
+  const handleStatusChange = async (userId: string, newStatus: User['status']) => {
+    const result = await updateUserStatus({ userId, status: newStatus });
+    if (result.success) {
+      toast({ title: "Status Updated", description: `User status changed to ${newStatus}.` });
+      setUsers(currentUsers => currentUsers.map(u => u.id === userId ? { ...u, status: newStatus } : u));
+    } else {
+      toast({ title: "Error", description: result.message, variant: "destructive" });
+    }
+  };
+
+
   return (
-    <div className="rounded-lg border shadow-sm bg-card">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>User</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead>Status</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {users.map((user) => {
-            const fullName = `${user.lastName}, ${user.firstName} ${user.middleName || ''} ${user.suffix || ''}`.trim();
-            const fallback = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`;
-            const avatarUrl = user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=3399CC&color=fff`;
-            
-            return (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">
-                  <div className="flex items-center gap-3">
-                    <Avatar>
-                      <AvatarImage src={avatarUrl} alt={fullName} />
-                      <AvatarFallback>{fallback}</AvatarFallback>
-                    </Avatar>
-                    <span>{fullName}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="text-muted-foreground">{user.email}</TableCell>
-                <TableCell>{user.role}</TableCell>
-                <TableCell>
-                  <Badge variant={getStatusVariant(user.status)} className="capitalize">{user.status}</Badge>
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      <div className="rounded-lg border shadow-sm bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>User</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Role</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {users.map((user) => {
+              const fullName = `${user.lastName}, ${user.firstName} ${user.middleName || ''} ${user.suffix || ''}`.trim();
+              const fallback = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`;
+              const avatarUrl = user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=3399CC&color=fff`;
+              
+              return (
+                <TableRow key={user.id}>
+                  <TableCell className="font-medium">
+                    <div className="flex items-center gap-3">
+                      <Avatar>
+                        <AvatarImage src={avatarUrl} alt={fullName} />
+                        <AvatarFallback>{fallback}</AvatarFallback>
+                      </Avatar>
+                      <span>{fullName}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{user.email}</TableCell>
+                  <TableCell>{user.role}</TableCell>
+                  <TableCell>
+                    <Badge variant={getStatusVariant(user.status)} className="capitalize">{user.status}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                     <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Open menu</span>
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem onClick={() => handleEdit(user)}>
+                          <UserCog className="mr-2 h-4 w-4" />
+                          <span>Edit User</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {user.status === 'approved' && (
+                          <DropdownMenuItem onClick={() => handleStatusChange(user.id, 'suspended')}>
+                            <UserX className="mr-2 h-4 w-4" />
+                            <span>Suspend</span>
+                          </DropdownMenuItem>
+                        )}
+                        {user.status === 'suspended' && (
+                           <DropdownMenuItem onClick={() => handleStatusChange(user.id, 'approved')}>
+                            <UserCheck className="mr-2 h-4 w-4" />
+                            <span>Reactivate</span>
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </div>
+      {selectedUser && (
+        <EditUserDialog
+          isOpen={isEditDialogOpen}
+          setIsOpen={setIsEditDialogOpen}
+          user={selectedUser}
+          onUserUpdate={onUserUpdate}
+        />
+      )}
+    </>
   )
 }
