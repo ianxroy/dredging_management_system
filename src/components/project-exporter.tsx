@@ -62,35 +62,38 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
   const replacePlaceholders = (worksheet: ExcelJS.Worksheet, placeholderData: Record<string, any>) => {
     worksheet.eachRow({ includeEmpty: true }, (row) => {
         row.eachCell({ includeEmpty: true }, (cell) => {
-            if (typeof cell.value !== 'string' || !cell.value.includes('{{')) {
-                return;
-            }
+            if (!cell.value || typeof cell.value !== 'string') return;
 
-            let cellValue = cell.value;
-            let replaced = false;
-
-            Object.entries(placeholderData).forEach(([key, value]) => {
-                if (cellValue.includes(key)) {
-                    cellValue = cellValue.replace(new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), value);
-                    replaced = true;
-                }
-            });
-
-            if (replaced) {
-                // Handle merged cells to prevent text duplication
-                if (cell.isMerged) {
-                    const master = cell.master;
-                    const mergeRange = (worksheet as any)._merges[master.address];
-                    if (mergeRange) {
-                        worksheet.unMergeCells(mergeRange.top, mergeRange.left, mergeRange.bottom, mergeRange.right);
-                        master.value = cellValue;
-                        // It's crucial to copy the style from the original cell to the master
-                        master.style = JSON.parse(JSON.stringify(cell.style));
-                        worksheet.mergeCells(mergeRange.top, mergeRange.left, mergeRange.bottom, mergeRange.right);
+            let isMerged = false;
+            let masterCell: ExcelJS.Cell | undefined;
+            
+            // Check if the cell is part of a merge
+            for (const key in (worksheet as any)._merges) {
+                if (Object.prototype.hasOwnProperty.call((worksheet as any)._merges, key)) {
+                    const merge = (worksheet as any)._merges[key];
+                    if (cell.address === merge.master) {
+                        isMerged = true;
+                        masterCell = cell;
+                        break;
                     }
-                } else {
-                    cell.value = cellValue;
+                    if (cell.row >= merge.top && cell.row <= merge.bottom && cell.col >= merge.left && cell.col <= merge.right) {
+                        isMerged = true;
+                        masterCell = worksheet.getCell(merge.master);
+                        break;
+                    }
                 }
+            }
+            
+            const cellToUpdate = masterCell || cell;
+
+            if (typeof cellToUpdate.value === 'string' && cellToUpdate.value.includes('{{')) {
+                let cellText = cellToUpdate.value;
+                Object.entries(placeholderData).forEach(([key, value]) => {
+                    if (cellText.includes(key)) {
+                        cellText = cellText.replace(new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), value);
+                    }
+                });
+                cellToUpdate.value = cellText;
             }
         });
     });
@@ -157,7 +160,7 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             {
                 placeholder: '{{CrewListStart}}',
                 data: (project.crew || []).map(member => [member.name, member.position]),
-                styleFromRowOffset: 1, // Assume style is on the row below placeholder
+                styleFromRowOffset: 1, 
             },
             {
                 placeholder: '{{MaterialsListStart}}',
@@ -181,44 +184,54 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             },
         ];
 
-        tables.forEach(({ placeholder, data, styleFromRowOffset }) => {
+        tables.forEach(({ placeholder, data }) => {
             const startPos = findPlaceholderPosition(worksheet, placeholder);
             if (!startPos) return;
 
             const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
-            placeholderCell.value = null; // Clear the placeholder text
+            placeholderCell.value = null; 
 
             if (data.length === 0) return;
-
-            // Capture styles from the template row
-            const styleTemplateRow = worksheet.getRow(startPos.row + styleFromRowOffset);
+            
+            const styleTemplateRowNumber = startPos.row + 1;
+            const styleTemplateRow = worksheet.getRow(styleTemplateRowNumber);
             const templateStyles: Partial<ExcelJS.Style>[] = [];
+            const rowHeight = styleTemplateRow.height;
+
             styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                 templateStyles[colNumber] = { ...cell.style };
             });
 
-            // Overwrite existing rows with data and styles
-            data.forEach((rowData, rowIndex) => {
-                const targetRowNumber = startPos.row + rowIndex;
+            const maxIterations = Math.max(data.length, worksheet.rowCount - startPos.row);
+
+            for (let i = 0; i < maxIterations; i++) {
+                const targetRowNumber = startPos.row + i;
+                if (targetRowNumber > worksheet.rowCount) {
+                    worksheet.addRow([]);
+                }
                 const currentRow = worksheet.getRow(targetRowNumber);
+                const rowData = data[i];
 
-                rowData.forEach((cellData, colIndex) => {
-                    const cell = currentRow.getCell(colIndex + 1);
-                    cell.value = cellData;
-                    if (templateStyles[colIndex + 1]) {
-                        cell.style = templateStyles[colIndex + 1];
+                if(rowData){
+                    rowData.forEach((cellData, colIndex) => {
+                        const cell = currentRow.getCell(colIndex + 1);
+                        cell.value = cellData;
+                        if (templateStyles[colIndex + 1]) {
+                            cell.style = templateStyles[colIndex + 1];
+                        }
+                    });
+                     if (rowHeight) {
+                        currentRow.height = rowHeight;
                     }
-                });
-            });
+                }
+            }
 
-            // After writing the data, clear the original template row if it's separate
-            if (styleFromRowOffset > 0) {
-                 const rowToClear = worksheet.getRow(startPos.row + styleFromRowOffset);
-                 rowToClear.eachCell({ includeEmpty: true}, (cell) => {
+            if (data.length > 0) {
+                 const rowToDelete = worksheet.getRow(startPos.row + data.length);
+                 rowToDelete.eachCell({ includeEmpty: true }, cell => {
                      cell.value = null;
+                     cell.style = {};
                  });
-                 // If the template row had data for some reason, we clear it.
-                 // This assumes the template row is for styling only.
             }
         });
 
@@ -241,3 +254,4 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
     </Button>
   );
 }
+
