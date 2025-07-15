@@ -2,7 +2,6 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   /* config options here */
-  // Restarting server to fix HMR issue
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -25,7 +24,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // Adding this experimental flag can sometimes help with HMR issues in development.
   experimental: {
     serverComponentsExternalPackages: ['firebase-admin'],
   },

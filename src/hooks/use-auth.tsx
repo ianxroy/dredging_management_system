@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -19,6 +20,23 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const populateUser = async (userData: User): Promise<User> => {
+    const projects = await getProjects();
+    const notifications = await getNotifications(userData.id);
+    const userProjects = userData.role === 'Facilitator' 
+        ? projects.filter(p => p.facilitatorId === userData.id) 
+        : projects;
+    
+    return {
+        ...userData,
+        name: `${userData.firstName} ${userData.lastName}`,
+        avatar: `https://ui-avatars.com/api/?name=${userData.firstName}+${userData.lastName}&background=3399CC&color=fff`,
+        projects: userProjects,
+        notifications: notifications,
+    };
+}
+
+
 export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -28,20 +46,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
       if (firebaseUser) {
         const userData = await getUserById(firebaseUser.uid);
         if (userData) {
-            // Populate extra fields for convenience in layouts/wrappers
-            const projects = await getProjects();
-            const notifications = await getNotifications(userData.id);
-            const userProjects = userData.role === 'Facilitator' 
-                ? projects.filter(p => p.facilitatorId === userData.id) 
-                : projects;
-            
-            const populatedUser: User = {
-                ...userData,
-                name: `${userData.firstName} ${userData.lastName}`,
-                avatar: `https://ui-avatars.com/api/?name=${userData.firstName}+${userData.lastName}&background=3399CC&color=fff`,
-                projects: userProjects,
-                notifications: notifications,
-            };
+            const populatedUser = await populateUser(userData);
             setUser(populatedUser);
         } else {
             setUser(null);
@@ -62,7 +67,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
       if (!userData) {
         throw new Error("User data not found in database.");
       }
-      return { success: true, user: userData };
+      // Manually set user state here to ensure redirection logic has the full user object
+      const populatedUser = await populateUser(userData);
+      setUser(populatedUser);
+      return { success: true, user: populatedUser };
     } catch (error: any) {
       return { success: false, error: error.message || "Login failed" };
     }
