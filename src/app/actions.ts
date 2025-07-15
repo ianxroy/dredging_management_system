@@ -27,7 +27,14 @@ export async function getUserById(userId: string): Promise<User | null> {
     try {
         const userRef = doc(db, USERS_COLLECTION, userId);
         const userDoc = await getDoc(userRef);
-        return userDoc.exists() ? userDoc.data() as User : null;
+        if (!userDoc.exists()) return null;
+        
+        const data = userDoc.data();
+        return {
+            ...data,
+            id: userDoc.id,
+        } as User;
+
     } catch (error) {
         console.error("Error fetching user by ID:", error);
         return null;
@@ -550,9 +557,7 @@ export async function getProjects(): Promise<Project[]> {
 
 export async function getUsers(role?: User['role']): Promise<User[]> {
      try {
-        // This is a placeholder. In a real app, you would fetch from a 'users' collection.
-        // For now, we'll manually create some users to make the app work.
-        const allUsers: User[] = [
+        const mockUsers: User[] = [
             {
                 id: 'user-admin-01',
                 email: 'admin@dpwh.gov.ph',
@@ -593,13 +598,16 @@ export async function getUsers(role?: User['role']): Promise<User[]> {
             }
         ];
         
-        // This simulates adding these users to Firestore if they don't exist.
-        // In a real app, you'd have a user management system.
         const usersRef = collection(db, USERS_COLLECTION);
-        const snapshot = await getDocs(usersRef);
-        if (snapshot.docs.length < allUsers.length) {
+        const userIdsToGet = mockUsers.map(u => u.id);
+        const existingUsersSnapshot = await getDocs(query(usersRef, where(documentId(), 'in', userIdsToGet)));
+        const existingUserIds = new Set(existingUsersSnapshot.docs.map(d => d.id));
+        
+        const usersToCreate = mockUsers.filter(u => !existingUserIds.has(u.id));
+
+        if (usersToCreate.length > 0) {
             const batch = writeBatch(db);
-            allUsers.forEach(user => {
+            usersToCreate.forEach(user => {
                 const docRef = doc(db, USERS_COLLECTION, user.id);
                 const { id, ...userData } = user;
                 batch.set(docRef, userData);
