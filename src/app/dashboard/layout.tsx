@@ -102,7 +102,7 @@ export default async function DashboardLayout({
                       <Link href="/dashboard/projects"><Package />Manage Projects</Link>
                   </Button>
                   <Button variant="ghost" className="justify-start gap-3" asChild>
-                      <Link href="#"><Users />Manage Users</Link>
+                      <Link href="/dashboard/users"><Users />Manage Users</Link>
                   </Button>
                   <Button variant="ghost" className="justify-start gap-3" asChild>
                       <Link href="/dashboard/equipment"><Wrench />Equipment</Link>
