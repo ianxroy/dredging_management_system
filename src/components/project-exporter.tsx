@@ -59,6 +59,43 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
       return position;
   };
 
+  const replacePlaceholders = (worksheet: ExcelJS.Worksheet, placeholderData: Record<string, any>) => {
+    worksheet.eachRow({ includeEmpty: true }, (row) => {
+        row.eachCell({ includeEmpty: true }, (cell) => {
+            if (typeof cell.value !== 'string' || !cell.value.includes('{{')) {
+                return;
+            }
+
+            let cellValue = cell.value;
+            let replaced = false;
+
+            Object.entries(placeholderData).forEach(([key, value]) => {
+                if (cellValue.includes(key)) {
+                    cellValue = cellValue.replace(new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), value);
+                    replaced = true;
+                }
+            });
+
+            if (replaced) {
+                // Handle merged cells to prevent text duplication
+                if (cell.isMerged) {
+                    const master = cell.master;
+                    const mergeRange = (worksheet as any)._merges[master.address];
+                    if (mergeRange) {
+                        worksheet.unMergeCells(mergeRange.top, mergeRange.left, mergeRange.bottom, mergeRange.right);
+                        master.value = cellValue;
+                        // It's crucial to copy the style from the original cell to the master
+                        master.style = JSON.parse(JSON.stringify(cell.style));
+                        worksheet.mergeCells(mergeRange.top, mergeRange.left, mergeRange.bottom, mergeRange.right);
+                    }
+                } else {
+                    cell.value = cellValue;
+                }
+            }
+        });
+    });
+  };
+
   const handleExport = async () => {
     if (loading || exporting) return;
     if (!template || !template.data) {
@@ -112,49 +149,22 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
             '{{TotalMaterialsCost}}': totalMaterialsCost > 0 ? totalMaterialsCost.toLocaleString(undefined, {style: 'currency', currency: 'PHP'}) : 'N/A',
         };
         
-        // 1. Handle simple placeholders first
-        worksheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
-            row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                if (typeof cell.value === 'string') {
-                    let cellValue = cell.value;
-                    let replaced = false;
-
-                    Object.entries(placeholderData).forEach(([key, value]) => {
-                        if (cellValue.includes(key)) {
-                            cellValue = cellValue.replace(new RegExp(key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g'), value);
-                            replaced = true;
-                        }
-                    });
-
-                    if (replaced) {
-                        if (cell.isMerged) {
-                            const master = cell.master;
-                            const mergeRange = (worksheet as any)._merges[master.address];
-                            if (mergeRange) {
-                                worksheet.unMergeCells(mergeRange.top, mergeRange.left, mergeRange.bottom, mergeRange.right);
-                                master.value = cellValue;
-                                master.style = { ...cell.style };
-                                worksheet.mergeCells(mergeRange.top, mergeRange.left, mergeRange.bottom, mergeRange.right);
-                            }
-                        } else {
-                            cell.value = cellValue;
-                        }
-                    }
-                }
-            });
-        });
+        // 1. Handle all simple placeholders first
+        replacePlaceholders(worksheet, placeholderData);
             
         // 2. Handle dynamic tables last, in the specified order
         const tables = [
             {
                 placeholder: '{{CrewListStart}}',
                 data: (project.crew || []).map(member => [member.name, member.position]),
+                styleFromRowOffset: 1, // Assume style is on the row below placeholder
             },
             {
                 placeholder: '{{MaterialsListStart}}',
                 data: project.progressUpdates.flatMap(u => u.materials || []).map(mat => [
                     mat.quantity, mat.unit, mat.description, mat.cost, format(new Date(mat.dateDelivered), 'MM/dd/yyyy')
                 ]),
+                styleFromRowOffset: 1,
             },
             {
                 placeholder: '{{DailyUpdatesStart}}',
@@ -167,40 +177,50 @@ export function ProjectExporter({ project, children }: ProjectExporterProps) {
                         update.fuelIssuanceLitres, update.fuelBalanceInStock, update.fuelTotalStock,
                         update.fuelCost, update.activitiesPerformed
                 ])),
+                styleFromRowOffset: 1,
             },
         ];
 
-        tables.forEach(({ placeholder, data }) => {
+        tables.forEach(({ placeholder, data, styleFromRowOffset }) => {
             const startPos = findPlaceholderPosition(worksheet, placeholder);
             if (!startPos) return;
 
             const placeholderCell = worksheet.getCell(startPos.row, startPos.col);
-            if(placeholderCell.value?.toString() === placeholder) {
-                 placeholderCell.value = null;
-            } else if (typeof placeholderCell.value === 'string'){
-                placeholderCell.value = placeholderCell.value.replace(placeholder, '');
-            }
+            placeholderCell.value = null; // Clear the placeholder text
 
+            if (data.length === 0) return;
 
-            if (data.length > 0) {
-                const styleTemplateRow = worksheet.getRow(startPos.row);
+            // Capture styles from the template row
+            const styleTemplateRow = worksheet.getRow(startPos.row + styleFromRowOffset);
+            const templateStyles: Partial<ExcelJS.Style>[] = [];
+            styleTemplateRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                templateStyles[colNumber] = { ...cell.style };
+            });
 
-                for (let i = 1; i < data.length; i++) {
-                    worksheet.duplicateRow(startPos.row, 1, true);
-                }
+            // Overwrite existing rows with data and styles
+            data.forEach((rowData, rowIndex) => {
+                const targetRowNumber = startPos.row + rowIndex;
+                const currentRow = worksheet.getRow(targetRowNumber);
 
-                data.forEach((rowData, rowIndex) => {
-                    const currentRow = worksheet.getRow(startPos.row + rowIndex);
-                    rowData.forEach((cellData, colIndex) => {
-                        const newCell = currentRow.getCell(colIndex + 1); 
-                        const templateCell = styleTemplateRow.getCell(colIndex + 1);
-                        newCell.style = JSON.parse(JSON.stringify(templateCell.style));
-                        newCell.value = cellData;
-                    });
+                rowData.forEach((cellData, colIndex) => {
+                    const cell = currentRow.getCell(colIndex + 1);
+                    cell.value = cellData;
+                    if (templateStyles[colIndex + 1]) {
+                        cell.style = templateStyles[colIndex + 1];
+                    }
                 });
+            });
+
+            // After writing the data, clear the original template row if it's separate
+            if (styleFromRowOffset > 0) {
+                 const rowToClear = worksheet.getRow(startPos.row + styleFromRowOffset);
+                 rowToClear.eachCell({ includeEmpty: true}, (cell) => {
+                     cell.value = null;
+                 });
+                 // If the template row had data for some reason, we clear it.
+                 // This assumes the template row is for styling only.
             }
         });
-
 
         const buffer = await workbook.xlsx.writeBuffer();
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
