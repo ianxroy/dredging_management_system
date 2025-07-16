@@ -3,16 +3,16 @@ import { Activity, CheckCircle, Package, Users, FileText, Wrench, PlusCircle } f
 import { ProjectsTable } from '@/components/projects-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { getProjects, getUsers } from '../actions';
+import { getProjects, getUsers, getEquipment } from '../actions';
 
 export default async function DashboardPage() {
   const projects = await getProjects();
-  const users = await getUsers();
+  const allUsers = await getUsers();
+  const allEquipment = await getEquipment();
 
   const totalProjects = projects.length;
-  const ongoingProjects = projects.filter(p => p.progressUpdates[p.progressUpdates.length-1]?.remarkSubCategory === 'Ongoing Operation').length;
-  const totalUsers = users.length;
-  const totalEquipment = projects.reduce((acc, p) => acc + p.equipment.length, 0);
+  const approvedUsers = allUsers.filter(u => u.status === 'approved').length;
+  const totalEquipment = allEquipment.length;
 
   return (
     <>
@@ -24,7 +24,7 @@ export default async function DashboardPage() {
         />
         <StatCard 
           title="Registered Users"
-          value={totalUsers.toString()}
+          value={approvedUsers.toString()}
           Icon={Users}
         />
         <StatCard 
@@ -49,7 +49,7 @@ export default async function DashboardPage() {
         
         <Card>
           <CardContent className="p-0">
-             <ProjectsTable projects={projects} users={users} userRole="Admin" />
+             <ProjectsTable projects={projects} users={allUsers} userRole="Admin" />
           </CardContent>
         </Card>
       </div>

@@ -78,9 +78,14 @@ export function LguRegisterForm() {
     setIsLoading(true);
     try {
         const { email, password, ...rest } = data;
+        const payload = {
+            ...rest,
+            suffix: rest.suffix === 'N/A' ? undefined : (rest.suffix as Suffix | undefined),
+        };
+
         const result = await signUp(email, password, {
             role: 'LGU',
-            ...rest
+            ...payload
         });
 
         if (result.success) {

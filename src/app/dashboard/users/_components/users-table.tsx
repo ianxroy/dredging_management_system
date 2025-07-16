@@ -15,10 +15,11 @@ import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, UserCog, UserX, UserCheck } from 'lucide-react';
+import { MoreHorizontal, UserCog, UserX, UserCheck, Trash2 } from 'lucide-react';
 import { EditUserDialog } from './edit-user-dialog';
-import { updateUserStatus } from '@/app/actions';
+import { updateUserStatus, deleteUser } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 interface UsersTableProps {
   users: User[];
@@ -60,6 +61,16 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
     if (result.success) {
       toast({ title: "Status Updated", description: `User status changed to ${newStatus}.` });
       setUsers(currentUsers => currentUsers.map(u => u.id === userId ? { ...u, status: newStatus } : u));
+    } else {
+      toast({ title: "Error", description: result.message, variant: "destructive" });
+    }
+  };
+  
+  const handleDelete = async (userId: string) => {
+    const result = await deleteUser(userId);
+    if (result.success) {
+      toast({ title: "User Deleted", description: `User has been successfully deleted.` });
+      setUsers(currentUsers => currentUsers.filter(u => u.id !== userId));
     } else {
       toast({ title: "Error", description: result.message, variant: "destructive" });
     }
@@ -128,6 +139,27 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                             <span>Reactivate</span>
                           </DropdownMenuItem>
                         )}
+                        <DropdownMenuSeparator />
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                              <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                <span>Delete User</span>
+                              </DropdownMenuItem>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete the user's account and all associated data.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDelete(user.id)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

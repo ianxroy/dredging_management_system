@@ -59,9 +59,14 @@ export function FacilitatorRegisterForm() {
   async function onSubmit(data: FormValues) {
     setIsLoading(true);
     try {
-        const result = await signUp(data.email, data.password, {
-            role: 'Facilitator',
+        const payload = {
             ...data,
+            suffix: data.suffix === 'N/A' ? undefined : (data.suffix as Suffix | undefined),
+        };
+        
+        const result = await signUp(payload.email, payload.password, {
+            role: 'Facilitator',
+            ...payload,
         });
 
         if (result.success) {

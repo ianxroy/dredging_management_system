@@ -97,7 +97,11 @@ export function EditUserDialog({ isOpen, setIsOpen, user, onUserUpdate }: EditUs
 
     setIsSubmitting(true);
     
-    const result = await updateUser({ userId: user.id, ...data });
+    const result = await updateUser({ 
+        userId: user.id, 
+        ...data,
+        suffix: data.suffix === 'N/A' ? undefined : (data.suffix as Suffix | undefined)
+    });
 
     if (result.success && result.user) {
         toast({

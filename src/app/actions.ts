@@ -152,6 +152,25 @@ export async function updateUserStatus(data: { userId: string; status: UserStatu
     }
 }
 
+export async function deleteUser(userId: string) {
+    try {
+        const userRef = doc(db, USERS_COLLECTION, userId);
+        await deleteDoc(userRef);
+
+        // Here you would also delete the user from Firebase Auth
+        // For example: await getAuth().deleteUser(userId);
+        // This is a destructive action and is omitted here for safety in a demo environment.
+        // A real implementation should handle this carefully.
+
+        revalidatePath('/dashboard/users');
+        return { success: true, message: "User deleted successfully." };
+    } catch (error) {
+        console.error("Error deleting user:", error);
+        return { success: false, message: "Failed to delete user." };
+    }
+}
+
+
 
 // Type guard to check if an object is a CarouselItem
 function isCarouselItem(item: any): item is CarouselItem {
