@@ -9,6 +9,8 @@ import { db, storage } from "@/lib/firebase";
 import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus } from "@/lib/types";
 import { z } from "zod";
 import { equipmentData } from "@/lib/equipment";
+import { getAuth } from "firebase-admin/auth";
+import { adminApp } from "@/lib/firebase-admin";
 
 const CAROUSEL_COLLECTION = "carousel-items";
 const PROJECTS_COLLECTION = "projects";
@@ -94,29 +96,24 @@ export async function rejectRegistrationRequest(requestId: string, userId: strin
         const userRef = doc(db, USERS_COLLECTION, userId);
 
         const batch = writeBatch(db);
-        batch.update(requestRef, { status: 'rejected', rejectionReason: reason });
-        batch.update(userRef, { status: 'rejected', rejectionReason: reason });
+        // Delete the user document and the registration request
+        batch.delete(userRef);
+        batch.delete(requestRef);
         
-        // Notify user of rejection
-        const notificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
-        const notification: Omit<Notification, 'id' | 'timestamp'> = {
-            userId: userId,
-            message: `Your registration request has been rejected. Reason: ${reason}`,
-            link: `/register`,
-            read: false,
-        };
-        batch.set(notificationRef, { ...notification, timestamp: serverTimestamp() });
+        // Notify user of rejection - we are not creating a persistent notification
+        // as the user will be deleted. This would need an external service like email.
+        // For now, we'll skip sending a notification upon rejection/deletion.
 
-        await batch.commit();
+        // Delete user from Firebase Auth
+        await getAuth(adminApp).deleteUser(userId);
         
-        // Note: We are not deleting the user from Firebase Auth, just marking as rejected.
-        // A cleanup process could be implemented later if needed.
+        await batch.commit();
 
         revalidatePath('/dashboard/user-requests');
-        return { success: true, message: "User rejected successfully." };
+        return { success: true, message: "User rejected and deleted successfully." };
     } catch (error) {
         console.error("Error rejecting registration:", error);
-        return { success: false, message: "Failed to reject registration." };
+        return { success: false, message: "Failed to reject and delete registration." };
     }
 }
 
@@ -157,10 +154,8 @@ export async function deleteUser(userId: string) {
         const userRef = doc(db, USERS_COLLECTION, userId);
         await deleteDoc(userRef);
 
-        // Here you would also delete the user from Firebase Auth
-        // For example: await getAuth().deleteUser(userId);
-        // This is a destructive action and is omitted here for safety in a demo environment.
-        // A real implementation should handle this carefully.
+        // Also delete the user from Firebase Auth
+        await getAuth(adminApp).deleteUser(userId);
 
         revalidatePath('/dashboard/users');
         return { success: true, message: "User deleted successfully." };

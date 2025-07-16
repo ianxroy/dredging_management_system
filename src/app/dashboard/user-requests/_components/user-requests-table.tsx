@@ -116,7 +116,7 @@ export function UserRequestsTable({ requests: initialRequests }: UserRequestsTab
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Reject Registration?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Please provide a reason for rejecting this user. This will be sent to them.
+                                    This will permanently delete the user's account and registration request. This action cannot be undone. Please provide a reason for rejection.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <div className="grid gap-2">
@@ -130,7 +130,7 @@ export function UserRequestsTable({ requests: initialRequests }: UserRequestsTab
                             </div>
                             <AlertDialogFooter>
                                 <AlertDialogCancel onClick={() => setRejectionReason('')}>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleReject(request)}>Confirm Rejection</AlertDialogAction>
+                                <AlertDialogAction onClick={() => handleReject(request)} disabled={!rejectionReason}>Confirm Rejection</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>

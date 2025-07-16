@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, type User as FirebaseUser } from 'firebase/auth';
-import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { getProjects, getNotifications, getUserById } from '@/app/actions';
 import type { User, UserRole } from '@/lib/types';
