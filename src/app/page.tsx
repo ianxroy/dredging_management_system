@@ -1,16 +1,8 @@
 import { Header } from '@/components/header';
 import { getCarouselItems, getEquipment } from '@/app/actions';
 import { MediaCarousel } from '@/components/media-carousel';
-import { EquipmentCard } from '@/components/equipment-card';
 import { Footer } from '@/components/footer';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel"
-import Autoplay from "embla-carousel-autoplay"
+import { EquipmentCarousel } from '@/components/equipment-carousel';
 
 
 export default async function Home() {
@@ -43,30 +35,7 @@ export default async function Home() {
                         We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.
                     </p>
                 </div>
-                 <Carousel 
-                    opts={{
-                        align: "start",
-                        loop: true,
-                    }}
-                    plugins={[
-                        Autoplay({
-                          delay: 3000,
-                        }),
-                      ]}
-                    className="w-full max-w-5xl mx-auto"
-                 >
-                    <CarouselContent>
-                        {equipmentList.map((equipment) => (
-                        <CarouselItem key={equipment.id} className="md:basis-1/2 lg:basis-1/3">
-                             <div className="p-1">
-                                <EquipmentCard equipment={equipment} />
-                            </div>
-                        </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                    <CarouselPrevious />
-                    <CarouselNext />
-                </Carousel>
+                 <EquipmentCarousel equipmentList={equipmentList} />
             </div>
         </section>
 
