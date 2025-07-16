@@ -42,6 +42,24 @@ export async function getUserById(userId: string): Promise<User | null> {
     }
 }
 
+export async function updateUserProfilePicture(userId: string, dataUrl: string) {
+    try {
+        const avatarRef = ref(storage, `avatars/${userId}/profile.png`);
+        await uploadString(avatarRef, dataUrl, 'data_url');
+        const downloadURL = await getDownloadURL(avatarRef);
+
+        const userRef = doc(db, USERS_COLLECTION, userId);
+        await updateDoc(userRef, { avatar: downloadURL });
+
+        revalidatePath('/', 'layout');
+        return { success: true, message: "Profile picture updated successfully.", newAvatarUrl: downloadURL };
+    } catch (error) {
+        console.error("Error updating profile picture:", error);
+        return { success: false, message: "Failed to update profile picture." };
+    }
+}
+
+
 export async function getRegistrationRequests(): Promise<RegistrationRequest[]> {
     try {
         const q = query(collection(db, REGISTRATION_REQUESTS_COLLECTION), where("status", "==", "pending"));
@@ -137,10 +155,6 @@ export async function updateUser(userData: { userId: string } & Partial<User>) {
 export async function updateUserRole(data: { userId: string; role: UserRole }) {
     try {
         const { userId, role } = data;
-        if (role === 'Admin') {
-            return { success: false, message: "Cannot change role to Admin." };
-        }
-
         const userRef = doc(db, USERS_COLLECTION, userId);
         await updateDoc(userRef, { role });
 

@@ -22,6 +22,7 @@ import { updateUserStatus, deleteUser } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { ChangeRoleDialog } from './change-role-dialog';
+import { useAuth } from '@/hooks/use-auth';
 
 interface UsersTableProps {
   users: User[];
@@ -49,6 +50,8 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false);
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
+
 
   const handleEdit = (user: User) => {
     setSelectedUser(user);
@@ -103,6 +106,7 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
               const fullName = `${user.lastName}, ${user.firstName} ${user.middleName || ''} ${user.suffix || ''}`.trim();
               const fallback = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`;
               const avatarUrl = user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=3399CC&color=fff`;
+              const isOtherAdmin = user.role === 'Admin' && user.id !== currentUser?.id;
               
               return (
                 <TableRow key={user.id}>
@@ -123,7 +127,7 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                   <TableCell className="text-right">
                      <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <Button variant="ghost" className="h-8 w-8 p-0" disabled={isOtherAdmin}>
                           <span className="sr-only">Open menu</span>
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
@@ -134,12 +138,11 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                           <UserCog className="mr-2 h-4 w-4" />
                           <span>Edit User</span>
                         </DropdownMenuItem>
-                        {user.role !== 'Admin' && (
-                          <DropdownMenuItem onClick={() => handleRoleChangeClick(user)}>
-                            <Replace className="mr-2 h-4 w-4" />
-                            <span>Change Role</span>
-                          </DropdownMenuItem>
-                        )}
+                        <DropdownMenuItem onClick={() => handleRoleChangeClick(user)}>
+                          <Replace className="mr-2 h-4 w-4" />
+                          <span>Change Role</span>
+                        </DropdownMenuItem>
+                        
                         <DropdownMenuSeparator />
                         {user.status === 'approved' && (
                           <DropdownMenuItem onClick={() => handleStatusChange(user.id, 'suspended')}>

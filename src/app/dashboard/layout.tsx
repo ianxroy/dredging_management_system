@@ -1,11 +1,11 @@
 
+
 import React from 'react';
 import Link from 'next/link';
 import {
   Home,
   Package,
   Settings,
-  LogOut,
   BarChart,
   Users,
   Wrench,
@@ -27,6 +27,7 @@ import { Badge } from '@/components/ui/badge';
 import { NotificationBell } from '@/components/notification-bell';
 import { getNotifications, getProjectRequests, getProjects, getUsers, getRegistrationRequests } from '../actions';
 import { AuthWrapper } from '@/components/auth-wrapper';
+import { UserAvatar } from '@/components/user-avatar';
 
 
 export default async function DashboardLayout({
@@ -37,10 +38,12 @@ export default async function DashboardLayout({
   const user = {
       id: 'user-admin-01',
       name: "Admin User",
-      role: "Administrator",
+      role: "Admin",
       email: "admin@dpwh.gov.ph",
-      avatar: "https://ui-avatars.com/api/?name=Admin+User&background=3399CC&color=fff"
-  }
+      avatar: "https://ui-avatars.com/api/?name=Admin+User&background=3399CC&color=fff",
+      firstName: "Admin",
+      lastName: "User",
+  } as any;
   
   const notifications = await getNotifications(user.id);
   const requests = await getProjectRequests();
@@ -61,16 +64,7 @@ export default async function DashboardLayout({
                   <Logo />
                   <div className="flex items-center gap-4">
                       <NotificationBell userId={user.id} initialNotifications={notifications} />
-                      <div className="flex items-center gap-3">
-                          <Avatar>
-                              <AvatarImage src={user.avatar} alt={user.name} />
-                              <AvatarFallback>{user.name.split(' ').map(n=>n[0]).join('')}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                              <p className="font-semibold">{user.name}</p>
-                              <p className="text-xs text-muted-foreground">{user.email}</p>
-                          </div>
-                      </div>
+                      <UserAvatar user={user} />
                   </div>
               </div>
           </div>
@@ -112,9 +106,6 @@ export default async function DashboardLayout({
                   </Button>
                   <Button variant="ghost" className="justify-start gap-3" asChild>
                       <Link href="/dashboard/settings"><Settings />Settings</Link>
-                  </Button>
-                  <Button variant="ghost" className="justify-start gap-3 mt-4" asChild>
-                      <Link href="/"><LogOut />Logout</Link>
                   </Button>
                 </CardContent>
               </Card>

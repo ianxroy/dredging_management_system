@@ -29,7 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { User, UserRole } from '@/lib/types';
 import { updateUserRole } from '@/app/actions';
 
-const roleOptions: Exclude<UserRole, 'Admin'>[] = ['Facilitator', 'LGU'];
+const roleOptions: UserRole[] = ['Admin', 'Facilitator', 'LGU'];
 
 const changeRoleSchema = z.object({
   role: z.enum(roleOptions),
@@ -58,7 +58,7 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
   useEffect(() => {
     if (user) {
         form.reset({
-            role: user.role === 'Admin' ? 'Facilitator' : user.role
+            role: user.role
         });
     }
   }, [user, form]);

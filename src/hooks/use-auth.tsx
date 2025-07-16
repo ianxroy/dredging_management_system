@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, type User as FirebaseUser, getAuth } from 'firebase/auth';
 import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { app, db } from '@/lib/firebase';
@@ -18,6 +18,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, userData: Omit<User, 'id' | 'email' | 'status'>) => Promise<{ success: boolean; error?: string; }>;
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,7 +33,7 @@ const populateUser = async (userData: User): Promise<User> => {
     return {
         ...userData,
         name: `${userData.firstName} ${userData.lastName}`,
-        avatar: `https://ui-avatars.com/api/?name=${userData.firstName}+${userData.lastName}&background=3399CC&color=fff`,
+        // avatar is now a direct URL from storage, fallback is handled in component
         projects: userProjects,
         notifications: notifications,
     };
@@ -43,9 +44,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const refreshUser = useCallback(async () => {
+    const firebaseUser = auth.currentUser;
+    if (firebaseUser) {
+        const userData = await getUserById(firebaseUser.uid);
+        if (userData) {
+            const populatedUser = await populateUser(userData);
+            setUser(populatedUser);
+        }
+    }
+  }, []);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        setLoading(true);
         const userData = await getUserById(firebaseUser.uid);
         if (userData) {
             const populatedUser = await populateUser(userData);
@@ -161,6 +174,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
     signUp,
     signOut: logOut,
     sendPasswordReset,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
