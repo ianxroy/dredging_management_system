@@ -217,7 +217,7 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
                           <SelectContent>
                             {facilitators.map((facilitator) => (
                               <SelectItem key={facilitator.id} value={facilitator.id}>
-                                {facilitator.name}
+                                {`${facilitator.firstName} ${facilitator.lastName}`}
                               </SelectItem>
                             ))}
                           </SelectContent>
