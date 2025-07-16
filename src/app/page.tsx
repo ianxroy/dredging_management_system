@@ -1,32 +1,59 @@
 import { Header } from '@/components/header';
-import { getCarouselItems } from '@/app/actions';
+import { getCarouselItems, getEquipment } from '@/app/actions';
 import { MediaCarousel } from '@/components/media-carousel';
+import { EquipmentCard } from '@/components/equipment-card';
+import { Footer } from '@/components/footer';
+import { HardHat } from 'lucide-react';
 
 export default async function Home() {
   const carouselItems = await getCarouselItems();
+  const equipmentList = await getEquipment();
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
-      <main className="flex-grow flex flex-col items-center justify-center p-4 md:p-8 overflow-hidden">
-        {carouselItems.length > 0 ? (
-          <MediaCarousel items={carouselItems} />
-        ) : (
-          <div className="text-center">
-            <h2 className="text-2xl font-bold">Welcome to Dredging Management System</h2>
-            <p className="text-muted-foreground">Carousel content is not configured yet. Please set it up in the admin dashboard.</p>
-          </div>
-        )}
+      <main className="flex-grow">
+        <section className="w-full min-h-[calc(100vh-80px)] flex flex-col items-center justify-center p-4 md:p-8 overflow-hidden">
+            {carouselItems.length > 0 ? (
+            <MediaCarousel items={carouselItems} />
+            ) : (
+            <div className="text-center">
+                <h2 className="text-2xl font-bold">Welcome to Dredging Management System</h2>
+                <p className="text-muted-foreground">Carousel content is not configured yet.</p>
+            </div>
+            )}
+        </section>
+
+        <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 bg-muted/50">
+            <div className="container px-4 md:px-6">
+                <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+                    <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm">Our Fleet</div>
+                    <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
+                        State-of-the-Art Equipment
+                    </h2>
+                    <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                        We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.
+                    </p>
+                </div>
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {equipmentList.map((equipment) => (
+                        <EquipmentCard key={equipment.id} equipment={equipment} />
+                    ))}
+                </div>
+            </div>
+        </section>
+
+        <section id="about" className="w-full py-12 md:py-16">
+            <div className="container px-4 md:px-6">
+            <div className="flex flex-col items-center justify-center space-y-4 text-center">
+                <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed">
+                    Ensuring river channels are maintained and cleared to mitigate flooding and protect lives.
+                </p>
+            </div>
+            </div>
+        </section>
       </main>
-      <div id="about" className="w-full py-12 md:py-16 bg-background">
-        <div className="container px-4 md:px-6">
-          <div className="flex flex-col items-center justify-center space-y-4 text-center">
-              <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed">
-                Ensuring river channels are maintained and cleared to mitigate flooding and protect lives.
-              </p>
-          </div>
-        </div>
-      </div>
+      <Footer />
     </div>
   );
 }
