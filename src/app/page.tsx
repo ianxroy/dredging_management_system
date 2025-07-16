@@ -27,7 +27,7 @@ export default async function Home() {
         <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 bg-muted/50">
             <div className="container px-4 md:px-6">
                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-                    <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm">Our Fleet</div>
+                    <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm text-primary font-semibold">Our Fleet</div>
                     <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
                         State-of-the-Art Equipment
                     </h2>
