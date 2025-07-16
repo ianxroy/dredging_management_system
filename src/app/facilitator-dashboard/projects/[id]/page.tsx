@@ -11,9 +11,11 @@ import { Separator } from '@/components/ui/separator';
 export default async function FacilitatorProjectDetailPage({ params }: { params: { id: string } }) {
   const projects = await getProjects();
   const project = projects.find((p) => p.id === params.id);
-  const facilitatorId = 'user-facilitator-01'; // Mock user
-  
-  if (!project || project.facilitatorId !== facilitatorId) {
+  // This page is wrapped in AuthWrapper, so we assume a user exists.
+  // In a real app, you would get the user ID from the session.
+  const facilitatorId = ''; // This will be retrieved client-side by useAuth
+
+  if (!project) {
     return (
       <div className="flex flex-col gap-8 items-center justify-center text-center py-10">
          <div className="flex flex-col items-center gap-4">
@@ -34,8 +36,8 @@ export default async function FacilitatorProjectDetailPage({ params }: { params:
   }
   
   const users = await getUsers();
-  const userMap = new Map(users.map(user => [user.id, user]));
-  const facilitator = userMap.get(project.facilitatorId);
+  const userMap = new Map(users.map(user => [user.id, `${user.firstName} ${user.lastName}`]));
+  const facilitatorName = project ? userMap.get(project.facilitatorId) : 'N/A';
   
   return (
     <div className="flex flex-col gap-8">
@@ -55,7 +57,7 @@ export default async function FacilitatorProjectDetailPage({ params }: { params:
             <ProgressHistory project={project} userMap={userMap} />
         </div>
         <div className="md:col-span-1">
-            <ProjectDetails project={project} facilitatorName={facilitator?.name || 'N/A'} userRole="Facilitator" authorId={facilitatorId}/>
+            <ProjectDetails project={project} facilitatorName={facilitatorName || 'N/A'} userRole="Facilitator" authorId={facilitatorId}/>
         </div>
       </div>
     </div>

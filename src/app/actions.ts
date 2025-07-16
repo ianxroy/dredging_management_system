@@ -602,65 +602,6 @@ export async function getProjects(): Promise<Project[]> {
 
 export async function getUsers(role?: User['role']): Promise<User[]> {
      try {
-        const mockUsers: User[] = [
-            {
-                id: 'user-admin-01',
-                email: 'admin@dpwh.gov.ph',
-                role: 'Admin',
-                status: 'approved',
-                firstName: 'Admin',
-                lastName: 'User',
-            },
-            {
-                id: 'user-facilitator-01',
-                email: 'juan.delacruz@dpwh.gov.ph',
-                role: 'Facilitator',
-                status: 'approved',
-                firstName: 'Juan',
-                lastName: 'Dela Cruz',
-                jobRole: 'Lead Facilitator'
-            },
-            {
-                id: 'user-facilitator-02',
-                email: 'maria.clara@dpwh.gov.ph',
-                role: 'Facilitator',
-                status: 'approved',
-                firstName: 'Maria',
-                lastName: 'Clara',
-                jobRole: 'Junior Facilitator',
-            },
-            {
-                id: 'user-lgu-01',
-                email: 'lgu.rep@gov.ph',
-                role: 'LGU',
-                status: 'approved',
-                firstName: 'LGU',
-                lastName: 'Representative',
-                lgu: 'Naga City',
-                headOfOffice: 'City Mayor',
-                contactNo: '123-456-7890',
-                address: 'Naga City Hall'
-            }
-        ];
-        
-        const usersRef = collection(db, USERS_COLLECTION);
-        const userIdsToGet = mockUsers.map(u => u.id);
-        const existingUsersSnapshot = await getDocs(query(usersRef, where(documentId(), 'in', userIdsToGet)));
-        const existingUserIds = new Set(existingUsersSnapshot.docs.map(d => d.id));
-        
-        const usersToCreate = mockUsers.filter(u => !existingUserIds.has(u.id));
-
-        if (usersToCreate.length > 0) {
-            const batch = writeBatch(db);
-            usersToCreate.forEach(user => {
-                const docRef = doc(db, USERS_COLLECTION, user.id);
-                const { id, ...userData } = user;
-                batch.set(docRef, userData);
-            });
-            await batch.commit();
-        }
-
-
         if (role) {
             const q = query(collection(db, USERS_COLLECTION), where("role", "==", role));
             const roleSnapshot = await getDocs(q);

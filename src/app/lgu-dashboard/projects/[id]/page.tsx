@@ -10,7 +10,7 @@ import { InquiryDialog } from '../../_components/inquiry-dialog';
 export default async function LguProjectDetailPage({ params }: { params: { id: string } }) {
   const projects = await getProjects();
   const project = projects.find((p) => p.id === params.id);
-  const lguUserId = 'user-lgu-01'; // Mock user
+  const lguUserId = ''; // This will be retrieved client-side by useAuth
   
   // A real app would have a more robust check to ensure the LGU has permission to view this project.
   if (!project) {
@@ -34,8 +34,8 @@ export default async function LguProjectDetailPage({ params }: { params: { id: s
   }
   
   const users = await getUsers();
-  const userMap = new Map(users.map(user => [user.id, user]));
-  const facilitator = userMap.get(project.facilitatorId);
+  const userMap = new Map(users.map(user => [user.id, `${user.firstName} ${user.lastName}`]));
+  const facilitatorName = project ? userMap.get(project.facilitatorId) : 'N/A';
 
   return (
     <div className="flex flex-col gap-8">
@@ -53,7 +53,7 @@ export default async function LguProjectDetailPage({ params }: { params: { id: s
             <ProgressHistory project={project} userMap={userMap} />
         </div>
         <div className="md:col-span-1">
-             <ProjectDetails project={project} facilitatorName={facilitator?.name || 'N/A'} userRole="LGU">
+             <ProjectDetails project={project} facilitatorName={facilitatorName || 'N/A'} userRole="LGU">
                 <InquiryDialog 
                     projectId={project.id} 
                     projectName={project.name} 

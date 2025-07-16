@@ -18,7 +18,7 @@ import Link from "next/link";
 
 interface ProgressHistoryProps {
   project: Project;
-  userMap: Map<string, User>;
+  userMap: Map<string, string>;
 }
 
 const getBadgeVariant = (status?: string): "destructive" | "secondary" | "default" | "outline" => {
@@ -76,8 +76,8 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
       <CardContent>
         <div className="space-y-4">
           {sortedUpdates.map((update, index) => {
-            const author = userMap.get(update.authorId);
-            const authorInitials = author?.name.split(' ').map(n => n[0]).join('') || 'U';
+            const authorName = userMap.get(update.authorId) || 'Unknown User';
+            const authorInitials = authorName.split(' ').map(n => n[0]).join('') || 'U';
             const isOperational = update.remarkCategory === 'Operational';
 
             return (
@@ -89,7 +89,6 @@ export function ProgressHistory({ project, userMap }: ProgressHistoryProps) {
                     <div className="flex items-start justify-between group">
                         <div className="flex items-center gap-3 text-left">
                             <Avatar className="h-10 w-10">
-                                <AvatarImage src={author?.avatar} />
                                 <AvatarFallback>{authorInitials}</AvatarFallback>
                             </Avatar>
                             <div>

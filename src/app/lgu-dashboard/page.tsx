@@ -1,14 +1,25 @@
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+'use client';
+
 import { ProjectRequestForm } from "./_components/request-form";
+import { useAuth } from "@/hooks/use-auth";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function LGUDashboardPage() {
+  const { user, loading } = useAuth();
+
+  if (loading || !user) {
+    return (
+       <div className="space-y-6">
+        <div>
+          <Skeleton className="h-8 w-72" />
+          <Skeleton className="h-4 w-96 mt-2" />
+        </div>
+        <Skeleton className="h-[500px] w-full" />
+       </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
        <div>
@@ -18,7 +29,7 @@ export default function LGUDashboardPage() {
         </p>
       </div>
 
-      <ProjectRequestForm />
+      <ProjectRequestForm userId={user.id} />
       
     </div>
   );

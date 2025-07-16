@@ -16,7 +16,7 @@ import { CompleteProjectDialog } from "./complete-project-dialog"
 
 interface ProjectsTableProps {
   projects: Project[];
-  users: User[];
+  users?: User[];
   userRole?: UserRole;
 }
 
@@ -37,7 +37,7 @@ const getStatusVariant = (status?: string): "destructive" | "secondary" | "defau
 
 
 export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsTableProps) {
-  const userMap = new Map(users.map(user => [user.id, user.name]));
+  const userMap = users ? new Map(users.map(user => [user.id, `${user.firstName} ${user.lastName}`])) : new Map();
 
   const getActionButtons = (project: Project) => {
     const isFacilitator = userRole === 'Facilitator';
@@ -178,5 +178,3 @@ export function ProjectsTable({ projects, users, userRole = "Admin" }: ProjectsT
     </div>
   )
 }
-
-    

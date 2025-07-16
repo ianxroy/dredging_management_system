@@ -32,8 +32,8 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
   }
   
   const users = await getUsers();
-  const userMap = new Map(users.map(user => [user.id, user]));
-  const facilitator = userMap.get(project.facilitatorId);
+  const userMap = new Map(users.map(user => [user.id, `${user.firstName} ${user.lastName}`]));
+  const facilitatorName = project ? userMap.get(project.facilitatorId) : 'N/A';
 
   return (
     <div className="flex flex-col gap-8">
@@ -51,11 +51,9 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
             <ProgressHistory project={project} userMap={userMap} />
         </div>
         <div className="md:col-span-1">
-            <ProjectDetails project={project} facilitatorName={facilitator?.name || 'N/A'} userRole="Admin"/>
+            <ProjectDetails project={project} facilitatorName={facilitatorName || 'N/A'} userRole="Admin"/>
         </div>
       </div>
     </div>
   );
 }
-
-    

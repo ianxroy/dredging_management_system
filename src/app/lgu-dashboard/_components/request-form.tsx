@@ -43,13 +43,14 @@ const requestFormSchema = z.object({
 
 type RequestFormValues = z.infer<typeof requestFormSchema>;
 
-export function ProjectRequestForm() {
+interface ProjectRequestFormProps {
+    userId: string;
+}
+
+export function ProjectRequestForm({ userId }: ProjectRequestFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
-
-  // MOCK: In a real app, this would come from the authenticated user's session
-  const requesterId = 'user-lgu-01'; 
 
   const form = useForm<RequestFormValues>({
     resolver: zodResolver(requestFormSchema),
@@ -68,7 +69,7 @@ export function ProjectRequestForm() {
     
     if (!formRef.current) return;
     const formData = new FormData(formRef.current);
-    formData.append('requesterId', requesterId);
+    formData.append('requesterId', userId);
     
     const result = await submitProjectRequest(formData);
 
