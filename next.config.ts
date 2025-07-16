@@ -24,9 +24,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  experimental: {
-    serverComponentsExternalPackages: ['firebase-admin'],
-  },
+  
   webpack: (config, { isServer }) => {
     if (!isServer) {
         config.watchOptions = {
