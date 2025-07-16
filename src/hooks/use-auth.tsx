@@ -2,12 +2,15 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, type User as FirebaseUser } from 'firebase/auth';
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, type User as FirebaseUser, getAuth } from 'firebase/auth';
 import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp, deleteDoc } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+import { app, db } from '@/lib/firebase';
 import { getProjects, getNotifications, getUserById } from '@/app/actions';
 import type { User, UserRole } from '@/lib/types';
 import { Suffix } from '@/lib/types';
+
+// Initialize auth here to ensure it's a singleton on the client
+const auth = getAuth(app);
 
 interface AuthContextType {
   user: User | null;
