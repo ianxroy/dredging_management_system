@@ -2,7 +2,9 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
-import { getAuth, connectAuthEmulator } from "firebase/auth";
+// The client-side Auth instance is now initialized and managed as a singleton
+// within the `useAuth` hook to prevent conflicts and ensure it only runs on the client.
+// We no longer initialize it here.
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -17,7 +19,6 @@ const firebaseConfig = {
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const db = getFirestore(app);
 const storage = getStorage(app);
-// The auth instance is now initialized and managed in the useAuth hook
-// to ensure it's a client-side singleton. We no longer export it from here.
+
 
 export { app, db, storage };

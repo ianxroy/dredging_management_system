@@ -9,7 +9,6 @@ import { getProjects, getNotifications, getUserById } from '@/app/actions';
 import type { User, UserRole } from '@/lib/types';
 import { Suffix } from '@/lib/types';
 
-// Initialize auth here to ensure it's a singleton on the client
 const auth = getAuth(app);
 
 interface AuthContextType {

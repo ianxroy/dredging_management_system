@@ -9,8 +9,7 @@ import { db, storage } from "@/lib/firebase";
 import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus } from "@/lib/types";
 import { z } from "zod";
 import { equipmentData } from "@/lib/equipment";
-import { getAuth } from "firebase-admin/auth";
-import { adminApp } from "@/lib/firebase-admin";
+import { getAuth } from "@/lib/firebase-admin";
 
 const CAROUSEL_COLLECTION = "carousel-items";
 const PROJECTS_COLLECTION = "projects";
@@ -105,7 +104,7 @@ export async function rejectRegistrationRequest(requestId: string, userId: strin
         // For now, we'll skip sending a notification upon rejection/deletion.
 
         // Delete user from Firebase Auth
-        await getAuth(adminApp).deleteUser(userId);
+        await getAuth().deleteUser(userId);
         
         await batch.commit();
 
@@ -155,7 +154,7 @@ export async function deleteUser(userId: string) {
         await deleteDoc(userRef);
 
         // Also delete the user from Firebase Auth
-        await getAuth(adminApp).deleteUser(userId);
+        await getAuth().deleteUser(userId);
 
         revalidatePath('/dashboard/users');
         return { success: true, message: "User deleted successfully." };
