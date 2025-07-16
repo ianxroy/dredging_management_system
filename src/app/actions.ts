@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc } from "firebase/firestore";
 import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus, UserRole } from "@/lib/types";
 import { z } from "zod";
 import { equipmentData } from "@/lib/equipment";
 // import { getAuth } from "@/lib/firebase-admin";
@@ -133,6 +133,25 @@ export async function updateUser(userData: { userId: string } & Partial<User>) {
         return { success: false, message: "Failed to update user details." };
     }
 }
+
+export async function updateUserRole(data: { userId: string; role: UserRole }) {
+    try {
+        const { userId, role } = data;
+        if (role === 'Admin') {
+            return { success: false, message: "Cannot change role to Admin." };
+        }
+
+        const userRef = doc(db, USERS_COLLECTION, userId);
+        await updateDoc(userRef, { role });
+
+        revalidatePath('/dashboard/users');
+        return { success: true, message: "User role updated successfully." };
+    } catch (error) {
+        console.error("Error updating user role:", error);
+        return { success: false, message: "Failed to update user role." };
+    }
+}
+
 
 export async function updateUserStatus(data: { userId: string; status: UserStatus }) {
     try {

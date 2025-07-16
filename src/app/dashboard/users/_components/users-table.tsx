@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import React, { useState } from 'react';
@@ -15,11 +16,12 @@ import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, UserCog, UserX, UserCheck, Trash2 } from 'lucide-react';
+import { MoreHorizontal, UserCog, UserX, UserCheck, Trash2, Replace } from 'lucide-react';
 import { EditUserDialog } from './edit-user-dialog';
 import { updateUserStatus, deleteUser } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { ChangeRoleDialog } from './change-role-dialog';
 
 interface UsersTableProps {
   users: User[];
@@ -45,12 +47,18 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
   const [users, setUsers] = useState(initialUsers);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const handleEdit = (user: User) => {
     setSelectedUser(user);
     setIsEditDialogOpen(true);
   };
+  
+  const handleRoleChangeClick = (user: User) => {
+    setSelectedUser(user);
+    setIsRoleDialogOpen(true);
+  }
   
   const onUserUpdate = (updatedUser: User) => {
     setUsers(currentUsers => currentUsers.map(u => u.id === updatedUser.id ? updatedUser : u));
@@ -126,6 +134,12 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                           <UserCog className="mr-2 h-4 w-4" />
                           <span>Edit User</span>
                         </DropdownMenuItem>
+                        {user.role !== 'Admin' && (
+                          <DropdownMenuItem onClick={() => handleRoleChangeClick(user)}>
+                            <Replace className="mr-2 h-4 w-4" />
+                            <span>Change Role</span>
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         {user.status === 'approved' && (
                           <DropdownMenuItem onClick={() => handleStatusChange(user.id, 'suspended')}>
@@ -173,6 +187,14 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
         <EditUserDialog
           isOpen={isEditDialogOpen}
           setIsOpen={setIsEditDialogOpen}
+          user={selectedUser}
+          onUserUpdate={onUserUpdate}
+        />
+      )}
+      {selectedUser && (
+         <ChangeRoleDialog
+          isOpen={isRoleDialogOpen}
+          setIsOpen={setIsRoleDialogOpen}
           user={selectedUser}
           onUserUpdate={onUserUpdate}
         />
