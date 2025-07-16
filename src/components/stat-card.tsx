@@ -1,3 +1,4 @@
+
 import {
   Card,
   CardContent,
@@ -5,25 +6,27 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import type { LucideIcon } from "lucide-react"
+import Link from "next/link"
 
 interface StatCardProps {
   title: string;
   value: string;
   Icon: LucideIcon;
+  href: string;
 }
 
-export function StatCard({ title, value, Icon }: StatCardProps) {
+export function StatCard({ title, value, Icon, href }: StatCardProps) {
   return (
-    <Card className="text-center p-4">
-      <CardHeader className="p-0 flex-row justify-center items-center mb-2">
-        <Icon className="h-8 w-8 text-primary" />
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="text-2xl font-bold font-headline">{value}</div>
-        <p className="text-xs text-muted-foreground">
-          {title}
-        </p>
-      </CardContent>
-    </Card>
+    <Link href={href} className="block hover:bg-muted/50 transition-colors rounded-lg">
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">{title}</CardTitle>
+          <Icon className="h-4 w-4 text-muted-foreground" />
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">{value}</div>
+        </CardContent>
+      </Card>
+    </Link>
   )
 }

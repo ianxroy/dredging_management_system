@@ -1,41 +1,55 @@
 import { StatCard } from '@/components/stat-card';
-import { Activity, CheckCircle, Package, Users, FileText, Wrench, PlusCircle } from 'lucide-react';
+import { Activity, CheckCircle, Package, Users, FileText, Wrench, PlusCircle, UserCheck, Mail } from 'lucide-react';
 import { ProjectsTable } from '@/components/projects-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { getProjects, getUsers, getEquipment } from '../actions';
+import { getProjects, getUsers, getEquipment, getRegistrationRequests, getProjectRequests } from '../actions';
 
 export default async function DashboardPage() {
   const projects = await getProjects();
   const allUsers = await getUsers();
   const allEquipment = await getEquipment();
+  const registrationRequests = await getRegistrationRequests();
+  const projectRequests = await getProjectRequests();
 
-  const totalProjects = projects.length;
-  const approvedUsers = allUsers.filter(u => u.status === 'approved').length;
-  const totalEquipment = allEquipment.length;
+  const activeProjects = projects.filter(p => p.progressUpdates.some(pu => pu.remarkSubCategory === 'Ongoing Operation') && !p.completionData).length;
+  const completedProjects = projects.filter(p => p.completionData).length;
+  const pendingRegistrations = registrationRequests.length;
+  const pendingProjectRequests = projectRequests.length;
+  
+  const totalDocuments = projects.reduce((acc, p) => {
+    const initialDocs = p.initialDocuments?.length || 0;
+    const updateDocs = p.progressUpdates?.filter(u => u.attachmentUrl).length || 0;
+    return acc + initialDocs + updateDocs;
+  }, 0);
+
 
   return (
-    <>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+    <div className='space-y-8'>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard 
           title="Active Projects"
-          value={totalProjects.toString()}
-          Icon={Package}
+          value={activeProjects.toString()}
+          Icon={Activity}
+          href="/dashboard/projects"
         />
         <StatCard 
-          title="Registered Users"
-          value={approvedUsers.toString()}
-          Icon={Users}
+          title="Completed Projects"
+          value={completedProjects.toString()}
+          Icon={CheckCircle}
+          href="/dashboard/projects"
         />
         <StatCard 
-          title="Equipment Units"
-          value={totalEquipment.toString()}
-          Icon={Wrench}
+          title="Pending Requests"
+          value={pendingProjectRequests.toString()}
+          Icon={Mail}
+          href="/dashboard/requests"
         />
-        <StatCard 
-          title="Documents"
-          value={"0"}
-          Icon={FileText}
+         <StatCard 
+          title="Pending Registrations"
+          value={pendingRegistrations.toString()}
+          Icon={UserCheck}
+          href="/dashboard/user-requests"
         />
       </div>
 
@@ -53,6 +67,37 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-    </>
+
+       <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">System Information</CardTitle>
+              <CardDescription>At-a-glance metrics about the system.</CardDescription>
+            </CardHeader>
+            <CardContent>
+               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                 <StatCard 
+                  title="Registered Users"
+                  value={allUsers.length.toString()}
+                  Icon={Users}
+                  href="/dashboard/users"
+                />
+                <StatCard 
+                  title="Equipment Units"
+                  value={allEquipment.length.toString()}
+                  Icon={Wrench}
+                  href="/dashboard/equipment"
+                />
+                <StatCard 
+                  title="Total Documents"
+                  value={totalDocuments.toString()}
+                  Icon={FileText}
+                  href="/dashboard/projects"
+                />
+              </div>
+            </CardContent>
+          </Card>
+      </div>
+    </div>
   );
 }
