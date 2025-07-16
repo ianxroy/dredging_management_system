@@ -22,7 +22,7 @@ import {
 import { Logo } from '@/components/logo';
 import { Badge } from '@/components/ui/badge';
 import { NotificationBell } from '@/components/notification-bell';
-import { getNotifications, getProjectRequests, getProjects, getUsers, getRegistrationRequests } from '../actions';
+import { getNotifications, getProjectRequests, getProjects, getUsers, getRegistrationRequests, getUserById } from '../actions';
 import { AuthWrapper } from '@/components/auth-wrapper';
 import { UserAvatar } from '@/components/user-avatar';
 import { DashboardNav } from './_components/dashboard-nav';
@@ -33,15 +33,13 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = {
-      id: 'user-admin-01',
-      name: "Admin User",
-      role: "Admin",
-      email: "admin@dpwh.gov.ph",
-      avatar: "https://ui-avatars.com/api/?name=Admin+User&background=020165&color=fff",
-      firstName: "Admin",
-      lastName: "User",
-  } as any;
+  // Fetch the actual user data instead of hardcoding it.
+  const user = await getUserById('user-admin-01');
+  
+  if (!user) {
+    // Handle case where admin user is not found, perhaps redirect or show an error.
+    return <div>Admin user not found.</div>;
+  }
   
   const notifications = await getNotifications(user.id);
   const requests = await getProjectRequests();
