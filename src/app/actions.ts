@@ -417,7 +417,7 @@ export async function createProjectFromRequest(data: {
     if (!requestDoc.exists()) {
         throw new Error("Request not found");
     }
-    const request = requestDoc.data() as ProjectRequest;
+    const request = requestDoc.data();
     
     const batch = writeBatch(db);
 
@@ -442,7 +442,7 @@ export async function createProjectFromRequest(data: {
         coordinates: '',
         initialDocuments: [
             { url: request.letterUrl, type: 'Letter of Request', context: 'Initial Request' },
-            ...request.pictureUrls.map((url, i) => ({ url, type: `Site Picture ${i+1}`, context: 'Initial Request' }))
+            ...request.pictureUrls.map((url: string, i: number) => ({ url, type: `Site Picture ${i+1}`, context: 'Initial Request' }))
         ]
     };
     
