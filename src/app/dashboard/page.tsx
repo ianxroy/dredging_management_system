@@ -1,3 +1,4 @@
+
 import { StatCard } from '@/components/stat-card';
 import { Activity, CheckCircle, Package, Users, FileText, Wrench, PlusCircle, UserCheck, Mail } from 'lucide-react';
 import { ProjectsTable } from '@/components/projects-table';
@@ -66,37 +67,6 @@ export default async function DashboardPage() {
              <ProjectsTable projects={projects} users={allUsers} userRole="Admin" />
           </CardContent>
         </Card>
-      </div>
-
-       <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-headline">System Information</CardTitle>
-              <CardDescription>At-a-glance metrics about the system.</CardDescription>
-            </CardHeader>
-            <CardContent>
-               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                 <StatCard 
-                  title="Registered Users"
-                  value={allUsers.length.toString()}
-                  Icon={Users}
-                  href="/dashboard/users"
-                />
-                <StatCard 
-                  title="Equipment Units"
-                  value={allEquipment.length.toString()}
-                  Icon={Wrench}
-                  href="/dashboard/equipment"
-                />
-                <StatCard 
-                  title="Total Documents"
-                  value={totalDocuments.toString()}
-                  Icon={FileText}
-                  href="/dashboard/projects"
-                />
-              </div>
-            </CardContent>
-          </Card>
       </div>
     </div>
   );
