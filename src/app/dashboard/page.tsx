@@ -1,10 +1,18 @@
 
 import { StatCard } from '@/components/stat-card';
-import { Activity, CheckCircle, Package, Users, FileText, Wrench, PlusCircle, UserCheck, Mail } from 'lucide-react';
+import { CheckCircle, Package, Users, FileText, Wrench, PlusCircle, UserCheck, Mail } from 'lucide-react';
 import { ProjectsTable } from '@/components/projects-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getProjects, getUsers, getEquipment, getRegistrationRequests, getProjectRequests } from '../actions';
+
+const GreenDotIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="8" cy="8" r="4" fill="#22C55E" />
+    <circle cx="8" cy="8" r="4" fill="#22C55E" className="animate-ping" />
+  </svg>
+);
+
 
 export default async function DashboardPage() {
   const projects = await getProjects();
@@ -31,7 +39,7 @@ export default async function DashboardPage() {
         <StatCard 
           title="Active Projects"
           value={activeProjects.toString()}
-          Icon={Activity}
+          Icon={GreenDotIcon}
           href="/dashboard/projects"
         />
         <StatCard 
