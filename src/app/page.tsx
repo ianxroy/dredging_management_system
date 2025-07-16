@@ -10,7 +10,7 @@ export default async function Home() {
   const equipmentList = await getEquipment();
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div className="flex flex-col min-h-screen bg-background text-foreground">
       <Header />
       <main className="flex-grow">
         <section className="w-full min-h-[calc(100vh-80px)] flex flex-col items-center justify-center p-4 md:p-8 overflow-hidden">
@@ -24,10 +24,10 @@ export default async function Home() {
             )}
         </section>
 
-        <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 bg-chart-5/10">
+        <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 bg-card">
             <div className="container px-4 md:px-6">
                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-                    <div className="inline-block rounded-lg bg-chart-5/20 px-3 py-1 text-sm text-chart-5 font-semibold">Our Fleet</div>
+                    <div className="inline-block rounded-lg bg-primary/10 px-3 py-1 text-sm text-primary font-semibold">Our Fleet</div>
                     <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
                         State-of-the-Art Equipment
                     </h2>
