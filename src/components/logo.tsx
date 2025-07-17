@@ -12,7 +12,7 @@ export function Logo() {
         className="h-12 w-12"
       />
       <div className="flex flex-col">
-        <span className="text-sm font-bold leading-tight text-white hidden md:block">
+        <span className="text-sm font-bold leading-tight text-primary hidden md:block">
           DPWH Region V
         </span>
         <span className="text-xs font-semibold leading-tight text-muted-foreground hidden md:block">
