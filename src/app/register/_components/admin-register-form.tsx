@@ -1,0 +1,109 @@
+
+'use client';
+
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useRouter } from 'next/navigation';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2, UserPlus } from 'lucide-react';
+import Link from 'next/link';
+import { useAuth } from '@/hooks/use-auth.tsx';
+
+const formSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+export function AdminRegisterForm() {
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = React.useState(false);
+  const router = useRouter();
+  const { signUp } = useAuth();
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      password: '',
+    },
+  });
+
+  async function onSubmit(data: FormValues) {
+    setIsLoading(true);
+    try {
+        const result = await signUp(data.email, data.password, {
+            role: 'Admin',
+            firstName: data.firstName,
+            lastName: data.lastName,
+        });
+
+        if (result.success) {
+            toast({
+                title: 'Admin Account Created!',
+                description: 'You can now log in with your credentials.',
+            });
+            router.push('/login');
+        } else {
+            throw new Error(result.error);
+        }
+    } catch (error: any) {
+        toast({
+            title: 'Registration Failed',
+            description: error.message,
+            variant: 'destructive',
+        });
+    } finally {
+        setIsLoading(false);
+    }
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="grid grid-cols-2 gap-4">
+          <FormField control={form.control} name="firstName" render={({ field }) => (
+            <FormItem><FormLabel>First Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+          )} />
+          <FormField control={form.control} name="lastName" render={({ field }) => (
+            <FormItem><FormLabel>Last Name</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+          )} />
+        </div>
+        
+        <FormField control={form.control} name="email" render={({ field }) => (
+            <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+        )} />
+        <FormField control={form.control} name="password" render={({ field }) => (
+            <FormItem><FormLabel>Password</FormLabel><FormControl><Input type="password" {...field} /></FormControl><FormMessage /></FormItem>
+        )} />
+
+        <div className="flex flex-col gap-4">
+          <Button type="submit" disabled={isLoading} className="w-full">
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
+            Register as Admin
+          </Button>
+          <Button variant="link" size="sm" asChild className="font-normal">
+              <Link href="/login">Already have an account? Log in</Link>
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+}

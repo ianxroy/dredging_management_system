@@ -55,42 +55,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
     }
   }, []);
   
-  const ensureAdminExists = async () => {
-    const adminId = 'user-admin-01';
-    const adminRef = doc(db, 'users', adminId);
-    const adminDoc = await getDoc(adminRef);
-
-    if (!adminDoc.exists()) {
-      console.log("Default admin not found, creating one...");
-      const adminEmail = "admin@dms.com";
-      const adminPassword = "password123"; 
-
-      try {
-        const userCredential = await createUserWithEmailAndPassword(auth, adminEmail, adminPassword);
-        const adminData: User = {
-          id: userCredential.user.uid,
-          email: adminEmail,
-          role: 'Admin',
-          status: 'approved',
-          firstName: 'Admin',
-          lastName: 'User',
-        };
-        await setDoc(doc(db, 'users', userCredential.user.uid), adminData);
-        console.log("Default admin account created.");
-        // Sign out to force login with new credentials
-        await signOut(auth);
-      } catch (error: any) {
-         if (error.code === 'auth/email-already-in-use') {
-             // If email exists in auth but not firestore, something is out of sync.
-             // We can't create it, so we'll just log it.
-             console.log("Default admin email exists in Auth, but not in Firestore. Manual sync may be required.");
-         } else {
-            console.error("Failed to create default admin:", error);
-         }
-      }
-    }
-  };
-
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -104,7 +68,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
             setUser(null);
         }
       } else {
-        await ensureAdminExists();
         setUser(null);
       }
       setLoading(false);
@@ -137,7 +100,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const userId = userCredential.user.uid;
         
-        // This is the fix: remove password before saving to DB
         const { password: formPassword, ...userDataToSave } = userData;
 
         const isAutoApproved = userData.role === 'Admin';
@@ -146,8 +108,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
         // For Admin, we only create the user document.
         if (isAutoApproved) {
             const userRef = doc(db, 'users', userId);
-            const newUser = {
+            const newUser: Omit<User, 'id'> = {
                 ...userDataToSave,
+                id: userId,
                 email,
                 status,
             };
