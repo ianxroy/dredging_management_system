@@ -16,11 +16,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import type { User } from '@/lib/types';
+import { useAuth } from '@/hooks/use-auth';
 
 interface DashboardNavProps {
   pendingRegistrationsCount: number;
   pendingRequestsCount: number;
 }
+
 
 export function DashboardNav({ pendingRegistrationsCount, pendingRequestsCount }: DashboardNavProps) {
   const pathname = usePathname();
