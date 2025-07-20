@@ -1029,6 +1029,7 @@ export async function getEquipment(): Promise<Equipment[]> {
         for (const equip of equipmentList) {
             equip.currentProjectId = null;
             equip.location = 'Equipment Depot'; // Reset to default
+            equip.coordinates = undefined; // Reset coordinates
         }
         
         // Assign project if equipment is in use
@@ -1040,6 +1041,7 @@ export async function getEquipment(): Promise<Equipment[]> {
                         const equip = equipmentMap.get(dpcn)!;
                         equip.currentProjectId = project.id;
                         equip.location = project.location; // Set location from project
+                        equip.coordinates = project.coordinates; // Set coordinates from project
                     }
                 }
             }

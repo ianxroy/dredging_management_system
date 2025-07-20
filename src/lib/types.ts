@@ -229,4 +229,5 @@ export type Equipment = {
     description: string;
     imageUrl: string;
     currentProjectId?: string | null;
+    coordinates?: string;
 };
