@@ -222,6 +222,10 @@ export type Equipment = {
     id: string;
     dpcn: string;
     type: string;
+    model: string;
+    engineSerialNumber?: string;
+    unitSerialNumber?: string;
+    location: string;
     description: string;
     imageUrl: string;
     currentProjectId?: string | null;

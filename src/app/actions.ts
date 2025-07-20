@@ -989,19 +989,21 @@ async function seedEquipmentData() {
     const equipmentRef = collection(db, EQUIPMENT_COLLECTION);
     let count = 0;
 
-    for (const [type, dpcns] of Object.entries(equipmentData)) {
-        for (const dpcn of dpcns) {
-            count++;
-            const docRef = doc(equipmentRef, dpcn.replace(/[^a-zA-Z0-9]/g, ''));
-            const equipment: Omit<Equipment, 'id'> = {
-                dpcn: dpcn,
-                type: type,
-                description: `This is a high-performance ${type}, identified by DPCN ${dpcn}, designed for various dredging operations. It offers reliability and efficiency for waterway maintenance.`,
-                imageUrl: `https://placehold.co/600x400.png?text=${encodeURIComponent(dpcn)}`,
-                currentProjectId: null
-            };
-            batch.set(docRef, equipment);
-        }
+    for (const item of equipmentData) {
+        count++;
+        const docRef = doc(equipmentRef, item.dpcn.replace(/[^a-zA-Z0-9]/g, ''));
+        const equipment: Omit<Equipment, 'id'> = {
+            dpcn: item.dpcn,
+            type: item.type,
+            model: item.model,
+            location: 'Equipment Depot', // Default location
+            description: `This is a high-performance ${item.type}, identified by DPCN ${item.dpcn}, designed for various dredging operations. It offers reliability and efficiency for waterway maintenance.`,
+            imageUrl: `https://placehold.co/600x400.png?text=${encodeURIComponent(item.dpcn)}`,
+            currentProjectId: null,
+            engineSerialNumber: '',
+            unitSerialNumber: ''
+        };
+        batch.set(docRef, equipment);
     }
     await batch.commit();
     console.log(`Seeded ${count} equipment items into Firestore.`);
@@ -1020,13 +1022,13 @@ export async function getEquipment(): Promise<Equipment[]> {
 
         const equipmentList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Equipment));
         
-        // This is a temporary solution to link projects to equipment
         const projects = await getProjects();
         const equipmentMap = new Map(equipmentList.map(e => [e.dpcn, e]));
 
         // Reset all assignments first
         for (const equip of equipmentList) {
             equip.currentProjectId = null;
+            equip.location = 'Equipment Depot'; // Reset to default
         }
         
         // Assign project if equipment is in use
@@ -1037,6 +1039,7 @@ export async function getEquipment(): Promise<Equipment[]> {
                     if (equipmentMap.has(dpcn)) {
                         const equip = equipmentMap.get(dpcn)!;
                         equip.currentProjectId = project.id;
+                        equip.location = project.location; // Set location from project
                     }
                 }
             }
