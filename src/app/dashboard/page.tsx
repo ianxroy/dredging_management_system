@@ -1,10 +1,12 @@
 
+
 import { StatCard } from '@/components/stat-card';
 import { CheckCircle, Package, Users, FileText, Wrench, PlusCircle, UserCheck, Mail } from 'lucide-react';
 import { ProjectsTable } from '@/components/projects-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getProjects, getUsers, getEquipment, getRegistrationRequests, getProjectRequests } from '../actions';
+import { DashboardMap } from './_components/dashboard-map';
 
 const GreenDotIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -61,6 +63,19 @@ export default async function DashboardPage() {
           href="/dashboard/user-requests"
         />
       </div>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-headline text-2xl">Projects Map</CardTitle>
+          <CardDescription>
+            An overview of all project locations. Click a pin to see the project name.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DashboardMap projects={projects} />
+        </CardContent>
+      </Card>
+
 
       <div className="space-y-6">
          <div className="flex items-center justify-between">
@@ -79,3 +94,4 @@ export default async function DashboardPage() {
     </div>
   );
 }
+
