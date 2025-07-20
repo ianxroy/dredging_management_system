@@ -12,6 +12,7 @@ import { UpdateProjectDialog } from './update-project-dialog';
 import { ProjectExporter } from './project-exporter';
 import Link from 'next/link';
 import { Button } from './ui/button';
+import { ProjectMap } from './project-map';
 
 interface ProjectDetailsProps {
   project: Project;
@@ -75,6 +76,12 @@ export function ProjectDetails({ project, facilitatorName, userRole, children }:
         )}
       </CardHeader>
       <CardContent className="space-y-6">
+        {project.coordinates && (
+          <>
+            <ProjectMap coordinates={project.coordinates} />
+            <Separator />
+          </>
+        )}
         <div className="flex flex-col gap-2">
             <div className="flex flex-wrap justify-end items-start gap-2">
                 {canUpdate && (
@@ -157,5 +164,3 @@ export function ProjectDetails({ project, facilitatorName, userRole, children }:
     </Card>
   );
 }
-
-    
