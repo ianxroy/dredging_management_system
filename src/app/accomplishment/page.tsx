@@ -34,6 +34,12 @@ export default function AccomplishmentPage() {
   const [positions, setPositions] = useState<Position[]>([]);
   const [selectedItem, setSelectedItem] = useState<CarouselItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [skeletonPositions, setSkeletonPositions] = useState<Position[]>([]);
+
+  // Generate skeleton positions only once on the client
+  useEffect(() => {
+    setSkeletonPositions(Array.from({ length: 8 }).map(() => generateRandomPosition()));
+  }, []);
 
   useEffect(() => {
     const fetchItems = async () => {
@@ -94,10 +100,9 @@ export default function AccomplishmentPage() {
 
         {loading ? (
             <div className="absolute inset-0">
-                {Array.from({ length: 8 }).map((_, i) => {
-                    const pos = generateRandomPosition();
-                    return <Skeleton key={i} style={{ top: pos.top, left: pos.left, width: pos.width, height: pos.height, position: 'absolute' }} className="rounded-lg bg-white/10" />
-                })}
+                {skeletonPositions.map((pos, i) => (
+                    <Skeleton key={i} style={{ top: pos.top, left: pos.left, width: pos.width, height: pos.height, position: 'absolute' }} className="rounded-lg bg-white/10" />
+                ))}
             </div>
         ) : (
             items.map((item, index) => (
