@@ -40,7 +40,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         grabCursor={true}
         centeredSlides={true}
         slidesPerView={'auto'}
-        loop={false}
+        loop={true}
         autoplay={{
           delay: 5000,
           disableOnInteraction: false,
