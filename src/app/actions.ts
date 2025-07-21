@@ -1094,33 +1094,27 @@ export async function addEquipment(formData: FormData) {
     }
 }
 
-export async function updateEquipment(formData: FormData) {
+export async function updateEquipment(data: {
+    id: string;
+    dpcn: string;
+    type: string;
+    model: string;
+    description: string;
+    engineSerialNumber: string;
+    unitSerialNumber: string;
+    imageDataUrl?: string;
+}) {
     try {
-        const id = formData.get('id') as string;
-        const imageFile = formData.get('image') as File | null;
-
-        if (!id) {
-            return { success: false, message: "Equipment ID is missing." };
-        }
-
+        const { id, imageDataUrl, ...updateData } = data;
         const equipmentRef = doc(db, EQUIPMENT_COLLECTION, id);
 
-        const dataToUpdate: Partial<Equipment> = {
-            dpcn: formData.get('dpcn') as string,
-            type: formData.get('type') as string,
-            model: formData.get('model') as string,
-            description: formData.get('description') as string,
-            engineSerialNumber: formData.get('engineSerialNumber') as string,
-            unitSerialNumber: formData.get('unitSerialNumber') as string,
-        };
-
-        if (imageFile && imageFile.size > 0) {
-            const imageRef = ref(storage, `equipment/${id}-${imageFile.name}`);
-            await uploadBytes(imageRef, imageFile);
-            dataToUpdate.imageUrl = await getDownloadURL(imageRef);
+        if (imageDataUrl) {
+            const imageRef = ref(storage, `equipment/${id}-profile.png`);
+            await uploadString(imageRef, imageDataUrl, 'data_url');
+            updateData.imageUrl = await getDownloadURL(imageRef);
         }
 
-        await updateDoc(equipmentRef, dataToUpdate);
+        await updateDoc(equipmentRef, updateData);
         
         revalidatePath('/dashboard/equipment');
         return { success: true, message: "Equipment updated successfully." };

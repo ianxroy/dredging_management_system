@@ -37,7 +37,7 @@ const editEquipmentSchema = z.object({
   description: z.string().min(1, 'Description is required.'),
   engineSerialNumber: z.string().optional(),
   unitSerialNumber: z.string().optional(),
-  image: z.custom<FileList>().optional(),
+  // image field is no longer needed for zod validation here
 });
 
 type EditEquipmentFormValues = z.infer<typeof editEquipmentSchema>;
@@ -77,19 +77,11 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
   async function onSubmit(data: EditEquipmentFormValues) {
     setIsSubmitting(true);
     
-    const formData = new FormData();
-    formData.append('id', equipment.id);
-    formData.append('dpcn', data.dpcn);
-    formData.append('type', data.type);
-    formData.append('model', data.model);
-    formData.append('description', data.description);
-    formData.append('engineSerialNumber', data.engineSerialNumber || '');
-    formData.append('unitSerialNumber', data.unitSerialNumber || '');
-    if (data.image && data.image.length > 0) {
-      formData.append('image', data.image[0]);
-    }
-    
-    const result = await updateEquipment(formData);
+    const result = await updateEquipment({
+        id: equipment.id,
+        ...data,
+        imageDataUrl: preview || undefined,
+    });
 
     if (result.success) {
       toast({
@@ -97,6 +89,7 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
         description: 'The equipment details have been saved.',
       });
       setIsOpen(false);
+      setPreview(null);
     } else {
       toast({
         title: "Error",
@@ -146,25 +139,16 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
                 <div className="relative aspect-video w-full rounded-md border overflow-hidden">
                   <Image src={preview || equipment.imageUrl} alt={equipment.description} fill className="object-cover" />
                 </div>
-                <FormField
-                  control={form.control}
-                  name="image"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => {
-                            field.onChange(e.target.files);
-                            handleFileChange(e);
-                          }}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <FormItem>
+                    <FormControl>
+                    <Input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                    />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
               </div>
             </div>
             <DialogFooter>
