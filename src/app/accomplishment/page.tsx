@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, 'useState', useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
@@ -81,11 +81,8 @@ export default function AccomplishmentPage() {
   return (
     <div className="flex flex-col min-h-screen bg-gray-900">
       <Header />
-      <main className="flex-1 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-primary/40 to-gray-900 opacity-60" />
-        <div className="absolute inset-0 bg-gradient-radial from-transparent to-black/70" />
-        
-        <div className="container px-4 md:px-6 py-12 text-center relative z-20">
+      <main className="flex-1 flex flex-col">
+        <div className="container px-4 md:px-6 py-12 text-center">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -99,8 +96,11 @@ export default function AccomplishmentPage() {
             </p>
           </motion.div>
         </div>
-
-        <div className="absolute inset-0 top-0 left-0 w-full h-full">
+        
+        <div className="flex-1 relative">
+            <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-primary/40 to-gray-900 opacity-60" />
+            <div className="absolute inset-0 bg-gradient-radial from-transparent to-black/70" />
+            
             {loading ? (
                 <>
                     {skeletonPositions.map((pos, i) => (
