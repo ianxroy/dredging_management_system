@@ -25,7 +25,7 @@ export function Header() {
                     <span className="sr-only">Open navigation menu</span>
                 </Button>
             </SheetTrigger>
-            <SheetContent side="left">
+            <SheetContent side="right">
                 <nav className="grid gap-4 text-lg font-medium p-6">
                     {navItems.map((item) => (
                         <Link
