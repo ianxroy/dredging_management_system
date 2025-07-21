@@ -1,7 +1,8 @@
 
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import type { CarouselItem, Equipment } from '@/lib/types';
 import { EquipmentCarousel } from './equipment-carousel';
 import { AnimatedSection } from './animated-section';
@@ -13,27 +14,31 @@ interface HomepageContentProps {
 }
 
 export function HomepageContent({ carouselItems, equipmentList }: HomepageContentProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start start', 'end end'],
+  });
+
+  const backgroundColor = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    ['hsl(var(--primary))', '#D95B07', 'hsl(var(--background))']
+  );
 
   return (
-    <main className="flex-grow">
-        {carouselItems.length > 0 ? (
-           <InteractiveCarousel items={carouselItems} />
-        ) : (
-            <div className="text-center h-screen flex flex-col items-center justify-center">
-                <h2 className="text-2xl font-bold">Welcome to Dredging Management System</h2>
-                <p className="text-muted-foreground">Carousel content is not configured yet.</p>
-            </div>
-        )}
+    <motion.main ref={containerRef} style={{ backgroundColor }} className="relative">
+        <InteractiveCarousel items={carouselItems} />
       
-      <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 bg-background">
+      <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10">
           <AnimatedSection>
             <div className="container px-4 md:px-6">
                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-                    <div className="inline-block rounded-lg bg-primary/10 px-3 py-1 text-sm text-primary font-semibold">Our Fleet</div>
-                    <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
+                    <div className="inline-block rounded-lg bg-white/10 px-3 py-1 text-sm text-white font-semibold">Our Fleet</div>
+                    <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline text-white">
                         State-of-the-Art Equipment
                     </h2>
-                    <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                    <p className="max-w-[900px] text-white/80 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
                         We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.
                     </p>
                 </div>
@@ -42,7 +47,7 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
           </AnimatedSection>
       </section>
 
-      <section id="about" className="w-full py-12 md:py-24 lg:py-32 bg-muted/20">
+      <section id="about" className="w-full py-12 md:py-24 lg:py-32 relative z-10">
         <AnimatedSection>
           <div className="container px-4 md:px-6">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -56,6 +61,6 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
           </div>
         </AnimatedSection>
       </section>
-    </main>
+    </motion.main>
   );
 }
