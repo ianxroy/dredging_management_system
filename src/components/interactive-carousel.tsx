@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import type { CarouselItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -12,21 +12,33 @@ interface InteractiveCarouselProps {
 
 export const InteractiveCarousel = ({ items }: InteractiveCarouselProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [endX, setEndX] = useState('0%');
+
+  useEffect(() => {
+    // This code now runs only on the client, after the component has mounted
+    if (typeof window !== 'undefined') {
+      const cardWidthVW = 40;
+      const gapRem = 2;
+      const gapVW = (gapRem * 16 / window.innerWidth * 100);
+      const totalScrollWidthVW = (items.length - 1) * (cardWidthVW + gapVW);
+      
+      const calculatedEndX = `calc(-${totalScrollWidthVW}vw + 50% - ${cardWidthVW / 2}vw)`;
+      setEndX(calculatedEndX);
+    }
+  }, [items.length]);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start start', 'end end'],
   });
 
-  // This will transform the vertical scroll progress (0 to 1)
-  // into a horizontal translation for the card track.
-  // The '300' value can be adjusted to control how much the track moves.
-  const x = useTransform(scrollYProgress, [0, 1], ['0%', `-${100 - 100 / items.length}%`]);
+  const startX = 'calc(50% - 20vw)';
+  const x = useTransform(scrollYProgress, [0, 1], [startX, endX]);
 
   return (
     <section ref={containerRef} className="relative h-[300vh] bg-primary">
       <div className="sticky top-0 h-screen flex items-center overflow-hidden">
-        <motion.div style={{ x }} className="flex gap-8 px-8">
+        <motion.div style={{ x }} className="flex gap-8">
           {items.map((item, index) => {
             return <Card key={item.id || index} item={item} />;
           })}
@@ -44,7 +56,7 @@ const Card = ({ item }: CardProps) => {
   return (
     <div
       className={cn(
-        'group relative h-[450px] w-[70vw] max-w-lg overflow-hidden rounded-2xl shadow-2xl bg-background/20 backdrop-blur-lg',
+        'group relative h-[450px] w-[70vw] max-w-lg shrink-0 overflow-hidden rounded-2xl shadow-2xl bg-background/20 backdrop-blur-lg',
         'md:h-[500px] md:w-[40vw] md:max-w-xl'
       )}
     >
