@@ -42,7 +42,11 @@ const newEquipmentSchema = z.object({
 
 type NewEquipmentFormValues = z.infer<typeof newEquipmentSchema>;
 
-export function AddEquipmentDialog() {
+interface AddEquipmentDialogProps {
+  onEquipmentAdded: () => void;
+}
+
+export function AddEquipmentDialog({ onEquipmentAdded }: AddEquipmentDialogProps) {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -88,6 +92,7 @@ export function AddEquipmentDialog() {
         title: 'Equipment Added!',
         description: `Successfully added ${data.dpcn} to the fleet.`,
       });
+      onEquipmentAdded();
       setIsOpen(false);
       form.reset();
       setPreview(null);
@@ -103,7 +108,13 @@ export function AddEquipmentDialog() {
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open) {
+        form.reset();
+        setPreview(null);
+      }
+      setIsOpen(open);
+    }}>
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2" />
