@@ -3,7 +3,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle } from "lucide-react";
+import { CheckCircle, Mail, Phone } from "lucide-react";
 import Image from "next/image";
 
 const transparencyItems = [
@@ -18,6 +18,26 @@ const transparencyItems = [
     "Annual reports on the status of income authorized by law to be retained or used and be deposited outside of the National Treasury"
 ];
 
+const ContactPerson = ({ name, title, contact, email }: { name: string, title: string, contact?: string, email: string }) => (
+    <div>
+        <h4 className="font-bold">{name}</h4>
+        <p className="text-sm text-muted-foreground">{title}</p>
+        <div className="mt-2 space-y-1 text-sm">
+            {contact && (
+                 <div className="flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-muted-foreground" />
+                    <span>{contact}</span>
+                </div>
+            )}
+            <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-muted-foreground" />
+                <a href={`mailto:${email}`} className="hover:underline">{email}</a>
+            </div>
+        </div>
+    </div>
+);
+
+
 export default function TransparencyPage() {
   return (
     <div className="flex flex-col min-h-screen">
@@ -25,55 +45,23 @@ export default function TransparencyPage() {
       <main className="flex-1">
         <section className="w-full py-12 md:py-24 lg:py-32">
           <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-              <Image 
-                src="/images/transparency-seal.png" 
-                alt="Transparency Seal"
-                width={150}
-                height={150}
-              />
+            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-16 animate-fade-in">
               <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl font-headline">
                 Transparency Seal
               </h1>
-              <p className="max-w-[700px] text-muted-foreground md:text-xl">
-                DPWH Region V's commitment to transparency and accountability.
+              <p className="max-w-[800px] text-muted-foreground md:text-xl">
+                 A pearl buried inside a tightly-shut shell is practically worthless. Government information is a pearl, meant to be shared with the public in order to maximize its inherent value.
               </p>
             </div>
 
             <div className="grid gap-12 lg:grid-cols-5">
                 <div className="lg:col-span-3 space-y-8">
-                    <Card>
+                    <Card className="animate-fade-in [animation-delay:200ms]">
                         <CardHeader>
-                            <CardTitle className="font-headline">Legal Basis</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <p className="text-muted-foreground">
-                                Pursuant to Sec.103 of R.A.11975 (General Appropriations Act FY 2024). To enhance transparency and enforce accountability, all agencies of the government shall maintain a Transparency Seal to be posted on their websites. The Transparency Seal shall contain the following:
-                            </p>
-                        </CardContent>
-                    </Card>
-                     <Card>
-                        <CardHeader>
-                            <CardTitle className="font-headline">Symbolism</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4 text-muted-foreground">
-                            <p>
-                                A pearl buried inside a tightly-shut shell is practically worthless. Government information is a pearl, meant to be shared with the public in order to maximize its inherent value.
-                            </p>
-                            <p>
-                                The Transparency Seal, depicted by a pearl shining out of an open shell, is a symbol of a policy shift towards openness in access to government information. On the one hand, it hopes to inspire Filipinos in the civil service to be more open to citizen engagement; on the other, to invite the Filipino citizenry to exercise their right to participate in governance.
-                            </p>
-                             <p>
-                                This initiative is envisioned as a step in the right direction towards solidifying the position of the Philippines as the Pearl of the Orient – a shining example for democratic virtue in the region.
-                            </p>
-                        </CardContent>
-                    </Card>
-                </div>
-                <div className="lg:col-span-2">
-                    <Card className="sticky top-24">
-                        <CardHeader>
-                            <CardTitle>Mandatory Disclosures</CardTitle>
-                            <CardDescription>DPWH compliance with Sec. 103 of R.A. No. 11975</CardDescription>
+                            <CardTitle className="font-headline">Mandatory Disclosures</CardTitle>
+                             <CardDescription>
+                                Pursuant to Sec.103 of R.A.11975 (General Appropriations Act FY 2024), all agencies of the government shall maintain a Transparency Seal to be posted on their websites.
+                            </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <ul className="space-y-3">
@@ -86,6 +74,40 @@ export default function TransparencyPage() {
                             </ul>
                         </CardContent>
                     </Card>
+                </div>
+                <div className="lg:col-span-2">
+                    <div className="sticky top-24 space-y-8 animate-fade-in [animation-delay:400ms]">
+                        <div className="flex justify-center">
+                            <Image 
+                                src="/images/transparency-seal.png" 
+                                alt="Transparency Seal"
+                                width={200}
+                                height={200}
+                                className="drop-shadow-lg"
+                            />
+                        </div>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Contact Information</CardTitle>
+                                <CardDescription>Regional Office V, Old Airport Road, Brgy. 40-Cruzada, Legazpi City, Philippines</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-6">
+                               <ContactPerson 
+                                    name="RD VIRGILIO C. EDUARTE"
+                                    title="Regional Director"
+                                    contact="(052) 482-0395"
+                                    email="eduarte.virgilio@dpwh.gov.ph"
+                                />
+                                <Separator />
+                                <ContactPerson 
+                                    name="ARD BRIGILDO M. FABIA"
+                                    title="Asst. Regional Director"
+                                    contact="(052) 481-2093"
+                                    email="fabia.brigildo@dpwh.gov.ph"
+                                />
+                            </CardContent>
+                        </Card>
+                    </div>
                 </div>
             </div>
           </div>
