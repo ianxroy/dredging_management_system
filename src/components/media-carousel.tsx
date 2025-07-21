@@ -4,34 +4,26 @@
 import React, { useState } from 'react';
 import type { CarouselItem } from '@/lib/types';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectFade, Autoplay, A11y } from 'swiper/modules';
+import { EffectCoverflow, Autoplay, A11y, Navigation, Pagination } from 'swiper/modules';
 import type { Swiper as SwiperCore } from 'swiper';
 import { useMediaDimensions } from '@/hooks/use-media-dimensions';
 import { Skeleton } from './ui/skeleton';
+import { cn } from '@/lib/utils';
+import Image from 'next/image';
 
 import 'swiper/css';
-import 'swiper/css/effect-fade';
+import 'swiper/css/effect-coverflow';
 import 'swiper/css/autoplay';
+import 'swiper/css/navigation';
+import 'swiper/css/pagination';
 
-const Slide = ({ item }: { item: CarouselItem }) => {
-    const { width, height, loading } = useMediaDimensions(item.src);
-    const aspectRatio = width && height ? width / height : 16 / 9;
-    const slideHeight = 400; // max-height from css
-
-    if (loading) {
-        return (
-            <div style={{ width: `${slideHeight * (16 / 9)}px` }}>
-                <Skeleton className="w-full h-full bg-white/20" />
-            </div>
-        );
-    }
-
+const Slide = ({ item, isActive }: { item: CarouselItem; isActive: boolean }) => {
     return (
-        <div style={{ width: `${slideHeight * aspectRatio}px` }}>
+        <div className={cn("w-full h-full flex items-center justify-center transition-transform duration-500", isActive ? "scale-100" : "scale-90")}>
              {item.mediaType === 'video' ? (
-                <video src={item.src} loop autoPlay muted playsInline />
+                <video src={item.src} loop autoPlay muted playsInline className="w-full h-full object-contain" />
             ) : (
-                <img src={item.src} alt={item.alt} />
+                <Image src={item.src} alt={item.alt} fill className="object-contain" />
             )}
         </div>
     )
@@ -60,20 +52,33 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   return (
     <div className="w-full max-w-7xl relative">
       <Swiper
-        modules={[EffectFade, Autoplay, A11y]}
-        effect="fade"
-        fadeEffect={{ crossFade: true }}
+        modules={[EffectCoverflow, Autoplay, A11y, Navigation, Pagination]}
+        effect="coverflow"
+        grabCursor={true}
+        centeredSlides={true}
+        slidesPerView={'auto'}
+        coverflowEffect={{
+          rotate: 50,
+          stretch: 0,
+          depth: 100,
+          modifier: 1,
+          slideShadows: true,
+        }}
         loop={true}
         autoplay={{
           delay: 5000,
           disableOnInteraction: false,
         }}
+        navigation={true}
+        pagination={{ clickable: true }}
         onSlideChange={handleSlideChange}
         className="media-carousel"
       >
         {items.map((item, index) => (
-          <SwiperSlide key={item.id || index}>
-            <Slide item={item} />
+          <SwiperSlide key={item.id || index} style={{width: '70%', height: '450px'}}>
+             {({ isActive }) => (
+               <Slide item={item} isActive={isActive} />
+            )}
           </SwiperSlide>
         ))}
       </Swiper>
