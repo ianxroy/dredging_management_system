@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -84,40 +85,39 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         {items.map((item, index) => (
           <SwiperSlide 
             key={item.id || index} 
-            className="flex items-center justify-center !w-auto"
+            className="flex items-center justify-center !w-[90vw] md:!w-[70vw] max-w-4xl"
           >
-            <div className="w-full max-w-4xl mx-auto flex flex-col items-center">
-              <div className="relative w-full h-[350px]">
-                {item.mediaType === 'video' ? (
-                  <video
-                    src={item.src}
-                    loop
-                    autoPlay
-                    muted
-                    playsInline
-                    className="w-full h-full object-contain"
-                    data-swiper-parallax="-300"
-                  />
-                ) : (
-                  <Image
-                    src={item.src}
-                    alt={item.alt}
-                    fill
-                    className="object-contain"
-                    data-swiper-parallax="-300"
-                  />
-                )}
-              </div>
-              <div className="mt-8 text-center max-w-3xl px-4">
-                <div data-swiper-parallax="-200">
-                  <h3 className="text-2xl md:text-3xl font-bold font-headline">
-                    {item.title}
-                  </h3>
+            <div className="relative w-full aspect-video rounded-lg overflow-hidden shadow-2xl">
+              {item.mediaType === 'video' ? (
+                <video
+                  src={item.src}
+                  loop
+                  autoPlay
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover"
+                  data-swiper-parallax="-300"
+                />
+              ) : (
+                <Image
+                  src={item.src}
+                  alt={item.alt}
+                  fill
+                  className="object-cover"
+                  data-swiper-parallax="-300"
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+                 <div data-swiper-parallax="-200">
+                    <h3 className="text-2xl md:text-3xl font-bold font-headline">
+                        {item.title}
+                    </h3>
                 </div>
                 <div data-swiper-parallax="-100">
-                  <p className="text-md md:text-lg text-primary-foreground/80 mt-2">
-                    {item.description}
-                  </p>
+                    <p className="text-md md:text-lg text-white/80 mt-2">
+                        {item.description}
+                    </p>
                 </div>
               </div>
             </div>
