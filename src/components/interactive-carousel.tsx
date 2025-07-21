@@ -4,51 +4,74 @@
 import React, { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import type { CarouselItem } from '@/lib/types';
-import { cn } from '@/lib/utils';
 
 interface InteractiveCarouselProps {
   items: CarouselItem[];
 }
 
 export const InteractiveCarousel = ({ items }: InteractiveCarouselProps) => {
-  const targetRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const { scrollYProgress } = useScroll({
-    target: targetRef,
+    target: containerRef,
+    offset: ['start start', 'end end'],
   });
 
-  const x = useTransform(scrollYProgress, [0, 1], ['1%', `-${(items.length - 1) * 60}%`]);
-
   return (
-    <section ref={targetRef} className="relative h-[300vh] bg-primary">
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
-        <motion.div style={{ x }} className="flex gap-4">
-          {items.map((item, index) => (
-            <Card item={item} key={item.id || index} />
-          ))}
-        </motion.div>
+    <div ref={containerRef} className="relative h-[800vh] bg-primary text-primary-foreground">
+      <div className="sticky top-0 h-screen overflow-hidden">
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 space-y-8">
+          {items.map((item, index) => {
+            const totalItems = items.length;
+            const start = index / totalItems;
+            const end = (index + 1) / totalItems;
+
+            return <Card key={item.id} item={item} scrollYProgress={scrollYProgress} range={[start, end]} />;
+          })}
+        </div>
       </div>
-    </section>
+    </div>
   );
 };
 
-const Card = ({ item }: { item: CarouselItem }) => {
+interface CardProps {
+  item: CarouselItem;
+  scrollYProgress: any; // MotionValue
+  range: [number, number];
+}
+
+const Card = ({ item, scrollYProgress, range }: CardProps) => {
+  const { scrollY } = useScroll();
+  const scale = useTransform(scrollYProgress, range, [0.8, 1]);
+  const opacity = useTransform(scrollYProgress, range, [0.3, 1]);
+
   return (
-    <div
-      key={item.id}
-      className="group relative h-[450px] w-[600px] overflow-hidden bg-neutral-900 rounded-xl"
+    <motion.div
+      style={{
+        scale,
+        opacity,
+        y: useTransform(scrollY, [0, 100], [0, -50]), // Add a slight parallax
+      }}
+      className="relative h-[50vh] w-[80vw] max-w-4xl mx-auto rounded-2xl shadow-2xl overflow-hidden bg-background/20 backdrop-blur-lg"
     >
-      <div
-        style={{
-          backgroundImage: `url(${item.src})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-        className="absolute inset-0 z-0 transition-transform duration-300 group-hover:scale-110"
-      ></div>
-      <div className="absolute inset-0 z-10 grid place-content-end p-8 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
-        <h3 className="text-3xl font-bold text-white font-headline">{item.title}</h3>
-        <p className="text-lg text-neutral-300">{item.description}</p>
+      <div className="absolute inset-0 z-0">
+        {item.mediaType === 'video' ? (
+          <video
+            src={item.src}
+            className="w-full h-full object-cover"
+            autoPlay
+            loop
+            muted
+            playsInline
+          />
+        ) : (
+          <img src={item.src} alt={item.alt} className="w-full h-full object-cover" />
+        )}
       </div>
-    </div>
+       <div className="absolute inset-0 z-10 grid place-content-end p-8 bg-gradient-to-t from-black/60 via-black/30 to-transparent">
+        <h3 className="text-3xl font-bold text-white font-headline">{item.title}</h3>
+        <p className="text-lg text-neutral-200">{item.description}</p>
+      </div>
+    </motion.div>
   );
 };
