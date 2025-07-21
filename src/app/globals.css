@@ -67,36 +67,3 @@
     @apply bg-background text-foreground;
   }
 }
-
-/* Swiper custom styles */
-@layer components {
-    .media-carousel .swiper-slide {
-        @apply flex justify-center items-center;
-        background: transparent;
-    }
-    
-    .media-carousel .swiper-slide-active video,
-    .media-carousel .swiper-slide-active img {
-        filter: none;
-        transform: scale(1);
-    }
-    
-    .media-carousel .swiper-pagination {
-        @apply pt-4 text-center bottom-auto;
-    }
-    .media-carousel .swiper-pagination-bullet {
-        @apply bg-primary-foreground/50;
-    }
-    .media-carousel .swiper-pagination-bullet-active {
-        @apply bg-primary-foreground scale-100;
-    }
-
-    .media-carousel .swiper-button-next,
-    .media-carousel .swiper-button-prev {
-        @apply bg-white/10 text-primary-foreground p-4 rounded-full;
-    }
-    .media-carousel .swiper-button-next:hover,
-    .media-carousel .swiper-button-prev:hover {
-        @apply bg-white/20;
-    }
-}

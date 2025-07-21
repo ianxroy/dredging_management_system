@@ -1,8 +1,7 @@
 
 'use client';
 
-import React, { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import React from 'react';
 import type { CarouselItem, Equipment } from '@/lib/types';
 import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
@@ -14,25 +13,14 @@ interface HomepageContentProps {
 }
 
 export function HomepageContent({ carouselItems, equipmentList }: HomepageContentProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start start', 'end end'],
-  });
-
-  const backgroundColor = useTransform(
-    scrollYProgress,
-    [0, 0.5, 1],
-    ['hsl(var(--primary))', '#D95B07', 'hsl(var(--background))']
-  );
 
   return (
-    <motion.main ref={containerRef} style={{ backgroundColor }} className="relative">
+    <main className="relative bg-primary">
       <section className="w-full min-h-screen flex items-center justify-center pt-24 pb-12 relative z-10">
         <MediaCarousel items={carouselItems} />
       </section>
       
-      <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10">
+      <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-orange-custom">
           <AnimatedSection>
             <div className="container px-4 md:px-6">
                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
@@ -49,7 +37,7 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
           </AnimatedSection>
       </section>
 
-      <section id="about" className="w-full py-12 md:py-24 lg:py-32 relative z-10">
+      <section id="about" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-background">
         <AnimatedSection>
           <div className="container px-4 md:px-6">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -63,6 +51,6 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
           </div>
         </AnimatedSection>
       </section>
-    </motion.main>
+    </main>
   );
 }

@@ -2,51 +2,22 @@
 'use client'
 
 import * as React from "react"
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay, A11y } from 'swiper/modules';
 import type { Equipment } from "@/lib/types"
 import { EquipmentCard } from "./equipment-card"
-
-import 'swiper/css';
-import 'swiper/css/autoplay';
-
 
 interface EquipmentCarouselProps {
     equipmentList: Equipment[]
 }
 
 export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
+    if (!equipmentList || equipmentList.length === 0) {
+        return <p className="text-center text-white/80">No equipment to display.</p>
+    }
     return (
-        <Swiper
-            modules={[Autoplay, A11y]}
-            spaceBetween={16}
-            slidesPerView={1}
-            loop={true}
-            autoplay={{
-                delay: 7000,
-                disableOnInteraction: false,
-                pauseOnMouseEnter: true,
-            }}
-            breakpoints={{
-                640: {
-                    slidesPerView: 1,
-                },
-                768: {
-                    slidesPerView: 2,
-                },
-                1024: {
-                    slidesPerView: 3,
-                },
-            }}
-            className="w-full max-w-6xl mx-auto"
-        >
-            {equipmentList.map((equipment) => (
-                <SwiperSlide key={equipment.id}>
-                    <div className="p-1 h-full">
-                        <EquipmentCard equipment={equipment} />
-                    </div>
-                </SwiperSlide>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {equipmentList.slice(0, 3).map((equipment) => (
+                 <EquipmentCard key={equipment.id} equipment={equipment} />
             ))}
-        </Swiper>
+        </div>
     )
 }
