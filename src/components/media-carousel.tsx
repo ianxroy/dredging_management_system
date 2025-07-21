@@ -51,7 +51,9 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
             el: `#${paginationId}`,
             clickable: true 
         }}
-        mousewheel={true}
+        mousewheel={{
+            sensitivity: 0.8,
+        }}
         coverflowEffect={{
           rotate: 0,
           stretch: 0,
