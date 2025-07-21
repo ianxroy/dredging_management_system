@@ -21,6 +21,7 @@ import { NotificationBell } from '@/components/notification-bell';
 import { AuthWrapper } from '@/components/auth-wrapper';
 import { UserAvatar } from '@/components/user-avatar';
 import { useAuth } from '@/hooks/use-auth';
+import { Footer } from '@/components/footer';
 
 function FacilitatorLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -32,7 +33,7 @@ function FacilitatorLayout({ children }: { children: React.ReactNode }) {
   const unconfiguredProjects = user.projects?.filter(p => !p.dredgingProjectId).length || 0;
         
   return (
-    <div className="min-h-screen bg-gray-50/50">
+    <div className="flex flex-col min-h-screen bg-gray-50/50">
       <header className="bg-card text-card-foreground shadow-md">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center py-4">
@@ -44,7 +45,7 @@ function FacilitatorLayout({ children }: { children: React.ReactNode }) {
             </div>
         </div>
       </header>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <div className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
         <div className="grid lg:grid-cols-12 gap-8">
           <aside className="lg:col-span-3">
             <Card className="mb-6">
@@ -72,11 +73,7 @@ function FacilitatorLayout({ children }: { children: React.ReactNode }) {
           </main>
         </div>
       </div>
-      <footer className="bg-primary text-primary-foreground/80 py-4 mt-8">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-sm text-center">
-                <p>&copy; {new Date().getFullYear()} Dredging Management System. All rights reserved.</p>
-            </div>
-        </footer>
+      <Footer />
     </div>
   );
 }

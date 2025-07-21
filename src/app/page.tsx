@@ -1,3 +1,4 @@
+
 import { Header } from '@/components/header';
 import { getCarouselItems, getEquipment } from '@/app/actions';
 import { MediaCarousel } from '@/components/media-carousel';

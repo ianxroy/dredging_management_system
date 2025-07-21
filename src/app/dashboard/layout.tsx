@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { DashboardNav } from './_components/dashboard-nav';
 import { useAuth } from '@/hooks/use-auth';
 import type { ProjectRequest, RegistrationRequest } from '@/lib/types';
+import { Footer } from '@/components/footer';
 
 function DashboardView({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -36,7 +38,7 @@ function DashboardView({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex flex-col min-h-screen bg-background">
       <header className="bg-card text-card-foreground shadow-md sticky top-0 z-50">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center py-4">
@@ -48,7 +50,7 @@ function DashboardView({ children }: { children: React.ReactNode }) {
             </div>
         </div>
       </header>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+      <div className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
         <div className="grid lg:grid-cols-12 gap-8">
           <aside className="lg:col-span-3 lg:sticky lg:top-24 self-start">
             <Card>
@@ -68,11 +70,7 @@ function DashboardView({ children }: { children: React.ReactNode }) {
           </main>
         </div>
       </div>
-      <footer className="bg-card text-muted-foreground py-4 mt-8">
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-sm text-center">
-                <p>&copy; {new Date().getFullYear()} Dredging Management System. All rights reserved.</p>
-            </div>
-        </footer>
+      <Footer />
     </div>
   );
 }
