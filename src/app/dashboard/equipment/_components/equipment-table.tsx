@@ -103,5 +103,3 @@ export function EquipmentTable({ equipment }: EquipmentTableProps) {
     </>
   )
 }
-
-    
