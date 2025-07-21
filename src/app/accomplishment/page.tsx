@@ -11,24 +11,58 @@ import { X } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface Position {
-  top: string;
-  left: string;
-  width: string;
-  height: string;
+  top: number;
+  left: number;
+  width: number;
+  height: number;
   zIndex: number;
 }
 
-const generateRandomPosition = (): Position => {
-  const size = Math.random() * (20 - 15) + 15; // % of viewport, more consistent size
-  return {
-    // Keep items below the title area (which is roughly 25-30% from the top)
-    top: `${Math.random() * (80 - 35) + 35}%`,
-    left: `${Math.random() * (80 - 10) + 10}%`, // Keep away from edges
-    width: `${size}vmin`,
-    height: `${size}vmin`,
-    zIndex: Math.floor(Math.random() * 10),
-  };
+const generateNonCollidingPositions = (count: number): Position[] => {
+    const positions: Position[] = [];
+    const maxAttempts = 100; // Prevent infinite loops
+    const minSize = 15; // vmin
+    const maxSize = 25; // vmin
+
+    const doesCollide = (newPos: Position, existingPositions: Position[]): boolean => {
+        for (const existingPos of existingPositions) {
+            // Simple AABB collision detection with a small buffer
+            const buffer = 2; // in vmin, to ensure some spacing
+            if (
+                newPos.left < existingPos.left + existingPos.width + buffer &&
+                newPos.left + newPos.width + buffer > existingPos.left &&
+                newPos.top < existingPos.top + existingPos.height + buffer &&
+                newPos.top + newPos.height + buffer > existingPos.top
+            ) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    for (let i = 0; i < count; i++) {
+        let newPos: Position;
+        let attempt = 0;
+        let collided: boolean;
+
+        do {
+            const size = Math.random() * (maxSize - minSize) + minSize;
+            newPos = {
+                top: Math.random() * (85 - 35) + 35, // Percentage from top
+                left: Math.random() * 90 + 5, // Percentage from left
+                width: size, // vmin
+                height: size, // vmin
+                zIndex: Math.floor(Math.random() * 10),
+            };
+            collided = doesCollide(newPos, positions);
+            attempt++;
+        } while (collided && attempt < maxAttempts);
+        
+        positions.push(newPos);
+    }
+    return positions;
 };
+
 
 export default function AccomplishmentPage() {
   const [items, setItems] = useState<CarouselItem[]>([]);
@@ -39,7 +73,7 @@ export default function AccomplishmentPage() {
 
   useEffect(() => {
     // Generate skeleton positions only once on the client
-    setSkeletonPositions(Array.from({ length: 8 }).map(() => generateRandomPosition()));
+    setSkeletonPositions(generateNonCollidingPositions(8));
   }, []);
 
   useEffect(() => {
@@ -47,7 +81,9 @@ export default function AccomplishmentPage() {
       setLoading(true);
       const fetchedItems = await getAccomplishmentItems();
       setItems(fetchedItems);
-      setPositions(fetchedItems.map(() => generateRandomPosition()));
+      if (fetchedItems.length > 0) {
+        setPositions(generateNonCollidingPositions(fetchedItems.length));
+      }
       setLoading(false);
     };
     fetchItems();
@@ -82,7 +118,7 @@ export default function AccomplishmentPage() {
   return (
     <div className="flex flex-col min-h-screen bg-gray-900">
       <Header />
-      <main className="flex-1 flex flex-col relative">
+      <main className="flex-1 flex flex-col relative overflow-hidden">
         <div className="absolute inset-x-0 top-0 container px-4 md:px-6 py-12 text-center z-20 pointer-events-none">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
@@ -98,14 +134,18 @@ export default function AccomplishmentPage() {
           </motion.div>
         </div>
         
-        <div className="flex-1 relative">
+        <div className="flex-1 relative w-full h-full">
             <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-primary/40 to-gray-900 opacity-60" />
             <div className="absolute inset-0 bg-gradient-radial from-transparent to-black/70" />
             
             {loading ? (
                 <>
                     {skeletonPositions.map((pos, i) => (
-                        <Skeleton key={i} style={{ top: pos.top, left: pos.left, width: pos.width, height: pos.height, position: 'absolute' }} className="rounded-lg bg-white/10" />
+                        <Skeleton 
+                            key={i} 
+                            style={{ top: `${pos.top}%`, left: `${pos.left}%`, width: `${pos.width}vmin`, height: `${pos.height}vmin`, position: 'absolute' }} 
+                            className="rounded-lg bg-white/10" 
+                        />
                     ))}
                 </>
             ) : (
@@ -118,7 +158,10 @@ export default function AccomplishmentPage() {
                     whileHover="hover"
                     variants={floatingVariants}
                     style={{
-                      ...positions[index],
+                      top: `${positions[index]?.top}%`,
+                      left: `${positions[index]?.left}%`,
+                      width: `${positions[index]?.width}vmin`,
+                      height: `${positions[index]?.height}vmin`,
                       position: 'absolute',
                       cursor: 'pointer',
                     }}
