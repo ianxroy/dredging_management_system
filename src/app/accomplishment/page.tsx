@@ -77,7 +77,7 @@ export default function AccomplishmentPage() {
       <Header />
       <main className="flex-1 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-primary/40 to-gray-900 opacity-60" />
-        <div className="container px-4 md:px-6 py-12 text-center relative z-10">
+        <div className="container px-4 md:px-6 py-12 text-center relative z-20">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
