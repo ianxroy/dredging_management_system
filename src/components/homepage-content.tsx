@@ -16,7 +16,6 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
 
   return (
     <main>
-      {/* Section 1: Carousel */}
       <section className="relative z-0 w-full bg-primary text-primary-foreground">
         {carouselItems.length > 0 ? (
             <InteractiveCarousel items={carouselItems} />
@@ -28,7 +27,6 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
         )}
       </section>
 
-      {/* Section 2: Equipment */}
       <section id="equipment" className="relative z-10 w-full py-12 md:py-24 lg:py-32 bg-orange-custom">
           <AnimatedSection>
             <div className="container px-4 md:px-6">
@@ -46,9 +44,7 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
           </AnimatedSection>
       </section>
 
-
-      {/* Section 3: About */}
-      <section id="about" className="w-full py-12 md:py-16">
+      <section id="about" className="w-full py-12 md:py-24 lg:py-32 bg-background">
         <AnimatedSection>
           <div className="container px-4 md:px-6">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">

@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import type { CarouselItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -13,18 +13,24 @@ interface InteractiveCarouselProps {
 export const InteractiveCarousel = ({ items }: InteractiveCarouselProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [endX, setEndX] = useState('0%');
+  const [startX, setStartX] = useState('0%');
 
   useEffect(() => {
-    // This code now runs only on the client, after the component has mounted
-    if (typeof window !== 'undefined') {
-      const cardWidthVW = 70; // From w-[70vw]
+    if (typeof window !== 'undefined' && items.length > 0) {
+      const cardWidthVW = 70; 
+      const cardMaxWidthLG = 512; // From max-w-lg
+      const cardWidth = Math.min(window.innerWidth * (cardWidthVW / 100), cardMaxWidthLG);
+      
       const gapRem = 2; // from gap-8 -> 2rem
-      const gapVW = (gapRem * 16 / window.innerWidth * 100);
+      const gapPx = gapRem * 16;
       
-      const totalScrollWidthVW = (items.length - 1) * (cardWidthVW + gapVW);
+      const totalScrollWidth = (items.length - 1) * (cardWidth + gapPx);
       
-      const calculatedEndX = `calc(-${totalScrollWidthVW}vw + 50% - ${cardWidthVW / 2}vw)`;
-      setEndX(calculatedEndX);
+      const startOffset = (window.innerWidth / 2) - (cardWidth / 2);
+      const endOffset = startOffset - totalScrollWidth;
+
+      setStartX(`${startOffset}px`);
+      setEndX(`${endOffset}px`);
     }
   }, [items.length]);
 
@@ -33,7 +39,6 @@ export const InteractiveCarousel = ({ items }: InteractiveCarouselProps) => {
     offset: ['start start', 'end end'],
   });
 
-  const startX = 'calc(50% - 35vw)'; // half of card width
   const x = useTransform(scrollYProgress, [0, 1], [startX, endX]);
 
   return (
