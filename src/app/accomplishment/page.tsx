@@ -37,6 +37,7 @@ export default function AccomplishmentPage() {
   const [skeletonPositions, setSkeletonPositions] = useState<Position[]>([]);
 
   useEffect(() => {
+    // Generate skeleton positions only once on the client
     setSkeletonPositions(Array.from({ length: 8 }).map(() => generateRandomPosition()));
   }, []);
 
@@ -99,40 +100,42 @@ export default function AccomplishmentPage() {
           </motion.div>
         </div>
 
-        {loading ? (
-            <div className="absolute inset-0">
-                {skeletonPositions.map((pos, i) => (
-                    <Skeleton key={i} style={{ top: pos.top, left: pos.left, width: pos.width, height: pos.height, position: 'absolute' }} className="rounded-lg bg-white/10" />
-                ))}
-            </div>
-        ) : (
-            items.map((item, index) => (
-              <motion.div
-                key={item.id || index}
-                layoutId={item.id || `item-${index}`}
-                initial="initial"
-                animate="animate"
-                whileHover="hover"
-                variants={floatingVariants}
-                style={{
-                  ...positions[index],
-                  position: 'absolute',
-                  cursor: 'pointer',
-                }}
-                className="rounded-lg shadow-2xl overflow-hidden group"
-                onClick={() => handleSelect(item)}
-              >
-                {item.mediaType === 'video' ? (
-                  <video src={item.src} className="w-full h-full object-cover" muted autoPlay loop playsInline />
-                ) : (
-                  <img src={item.src} alt={item.alt} className="w-full h-full object-cover" />
-                )}
-                <div className="absolute inset-x-0 bottom-0 p-2 bg-black/40 backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100">
-                    <h3 className="text-white text-xs font-bold truncate">{item.title}</h3>
-                </div>
-              </motion.div>
-            ))
-        )}
+        <div className="absolute inset-0 top-0 left-0 w-full h-full">
+            {loading ? (
+                <>
+                    {skeletonPositions.map((pos, i) => (
+                        <Skeleton key={i} style={{ top: pos.top, left: pos.left, width: pos.width, height: pos.height, position: 'absolute' }} className="rounded-lg bg-white/10" />
+                    ))}
+                </>
+            ) : (
+                items.map((item, index) => (
+                  <motion.div
+                    key={item.id || index}
+                    layoutId={item.id || `item-${index}`}
+                    initial="initial"
+                    animate="animate"
+                    whileHover="hover"
+                    variants={floatingVariants}
+                    style={{
+                      ...positions[index],
+                      position: 'absolute',
+                      cursor: 'pointer',
+                    }}
+                    className="rounded-lg shadow-2xl overflow-hidden group"
+                    onClick={() => handleSelect(item)}
+                  >
+                    {item.mediaType === 'video' ? (
+                      <video src={item.src} className="w-full h-full object-cover" muted autoPlay loop playsInline />
+                    ) : (
+                      <img src={item.src} alt={item.alt} className="w-full h-full object-cover" />
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 p-2 bg-black/40 backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100">
+                        <h3 className="text-white text-xs font-bold truncate">{item.title}</h3>
+                    </div>
+                  </motion.div>
+                ))
+            )}
+        </div>
 
         <AnimatePresence>
           {selectedItem && (
