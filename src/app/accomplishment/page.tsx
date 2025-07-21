@@ -21,7 +21,8 @@ interface Position {
 const generateRandomPosition = (): Position => {
   const size = Math.random() * (20 - 15) + 15; // % of viewport, more consistent size
   return {
-    top: `${Math.random() * (80 - 10) + 10}%`,
+    // Keep items below the title area (which is roughly 25-30% from the top)
+    top: `${Math.random() * (80 - 35) + 35}%`,
     left: `${Math.random() * (80 - 10) + 10}%`, // Keep away from edges
     width: `${size}vmin`,
     height: `${size}vmin`,
