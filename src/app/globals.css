@@ -1,3 +1,4 @@
+@import '@splidejs/react-splide/css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -70,48 +71,38 @@
 
 /* Swiper custom styles */
 @layer components {
-    .media-carousel .swiper-wrapper {
-        @apply items-center;
-    }
-    .media-carousel .swiper-slide {
-        @apply !w-auto flex-shrink-0;
+    .media-carousel .splide__slide {
+        @apply flex justify-center items-center;
         background: transparent;
     }
-    .media-carousel .swiper-slide video,
-    .media-carousel .swiper-slide img {
+    .media-carousel .splide__slide video,
+    .media-carousel .splide__slide img {
         max-width: 80%;
         max-height: 400px;
         @apply h-auto w-auto rounded-lg transition-all duration-500 ease-in-out;
         filter: blur(4px) brightness(0.7);
         transform: scale(0.9);
     }
-    .media-carousel .swiper-slide-active video,
-    .media-carousel .swiper-slide-active img {
+    .media-carousel .splide__slide.is-active video,
+    .media-carousel .splide__slide.is-active img {
         filter: none;
         transform: scale(1);
     }
     
-    .media-carousel-pagination {
-        @apply pt-4 text-center;
+    .media-carousel .splide__pagination {
+        @apply pt-4 text-center bottom-auto;
     }
-    .media-carousel-pagination .swiper-pagination-bullet {
+    .media-carousel .splide__pagination__page {
         @apply bg-primary-foreground/50;
     }
-    .media-carousel-pagination .swiper-pagination-bullet-active {
-        @apply bg-primary-foreground;
+    .media-carousel .splide__pagination__page.is-active {
+        @apply bg-primary-foreground scale-100;
     }
 
-    .media-carousel .swiper-button-next,
-    .media-carousel .swiper-button-prev {
-        @apply text-primary-foreground bg-white/10 rounded-full w-10 h-10;
-        transition: background-color 0.3s ease;
+    .media-carousel .splide__arrow {
+        @apply bg-white/10 text-primary-foreground;
     }
-    .media-carousel .swiper-button-next:hover,
-    .media-carousel .swiper-button-prev:hover {
+    .media-carousel .splide__arrow:hover {
         @apply bg-white/20;
-    }
-    .media-carousel .swiper-button-next::after,
-    .media-carousel .swiper-button-prev::after {
-        @apply !text-xl;
     }
 }

@@ -2,14 +2,7 @@
 'use client'
 
 import * as React from "react"
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel"
-import Autoplay from "embla-carousel-autoplay"
+import { Splide, SplideSlide } from '@splidejs/react-splide';
 import type { Equipment } from "@/lib/types"
 import { EquipmentCard } from "./equipment-card"
 
@@ -19,29 +12,33 @@ interface EquipmentCarouselProps {
 
 export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
     return (
-        <Carousel 
-            opts={{
-                align: "start",
-                loop: true,
+        <Splide
+            options={{
+                type: 'loop',
+                perPage: 3,
+                perMove: 1,
+                gap: '1rem',
+                autoplay: true,
+                interval: 7000,
+                pauseOnHover: true,
+                breakpoints: {
+                    1024: {
+                        perPage: 2,
+                    },
+                    640: {
+                        perPage: 1,
+                    },
+                }
             }}
-            plugins={[
-                Autoplay({
-                  delay: 7000,
-                }),
-              ]}
             className="w-full max-w-5xl mx-auto"
-         >
-            <CarouselContent>
-                {equipmentList.map((equipment) => (
-                <CarouselItem key={equipment.id} className="md:basis-1/2 lg:basis-1/3">
-                     <div className="p-1">
+        >
+            {equipmentList.map((equipment) => (
+                <SplideSlide key={equipment.id}>
+                    <div className="p-1 h-full">
                         <EquipmentCard equipment={equipment} />
                     </div>
-                </CarouselItem>
-                ))}
-            </CarouselContent>
-            <CarouselPrevious />
-            <CarouselNext />
-        </Carousel>
+                </SplideSlide>
+            ))}
+        </Splide>
     )
 }

@@ -3,13 +3,8 @@
 
 import React, { useState } from 'react';
 import type { CarouselItem } from '@/lib/types';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import type SwiperCore from 'swiper';
-import { EffectCoverflow, Navigation, Autoplay, Pagination } from 'swiper/modules';
-import 'swiper/css';
-import 'swiper/css/effect-coverflow';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
+import { Splide, SplideSlide, type Options } from '@splidejs/react-splide';
+import type { Splide as SplideCore } from '@splidejs/splide';
 import { useMediaDimensions } from '@/hooks/use-media-dimensions';
 import { Skeleton } from './ui/skeleton';
 
@@ -46,8 +41,8 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [contentKey, setContentKey] = useState(0);
 
-  const handleSlideChange = (swiper: SwiperCore) => {
-    setActiveIndex(swiper.realIndex);
+  const handleSlideChange = (splide: SplideCore) => {
+    setActiveIndex(splide.realIndex);
     setContentKey(prev => prev + 1); 
   };
 
@@ -56,45 +51,30 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   }
   
   const activeItem = items[activeIndex];
-  const paginationId = React.useId();
+
+  const splideOptions: Options = {
+    type: 'fade',
+    rewind: true,
+    autoplay: true,
+    interval: 5000,
+    speed: 1000,
+    pauseOnHover: true,
+  };
+
 
   return (
     <div className="w-full max-w-7xl relative">
-      <Swiper
-        effect={'coverflow'}
-        grabCursor={true}
-        centeredSlides={true}
-        slidesPerView={'auto'}
-        loop={false}
-        autoplay={{
-          delay: 5000,
-          disableOnInteraction: false,
-        }}
-        speed={1000}
-        navigation={true}
-        pagination={{ 
-            el: `#${paginationId}`,
-            clickable: true 
-        }}
-        coverflowEffect={{
-          rotate: 0,
-          stretch: 0,
-          depth: 300,
-          modifier: 1,
-          slideShadows: false,
-        }}
-        modules={[EffectCoverflow, Navigation, Autoplay, Pagination]}
+      <Splide
+        options={splideOptions}
+        onMoved={handleSlideChange}
         className="media-carousel"
-        onSlideChange={handleSlideChange}
       >
         {items.map((item, index) => (
-          <SwiperSlide key={item.id || index}>
+          <SplideSlide key={item.id || index}>
             <Slide item={item} />
-          </SwiperSlide>
+          </SplideSlide>
         ))}
-      </Swiper>
-      
-      <div id={paginationId} className="media-carousel-pagination" />
+      </Splide>
 
       {activeItem && (
         <div
