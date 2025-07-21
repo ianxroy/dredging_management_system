@@ -81,8 +81,8 @@ export default function AccomplishmentPage() {
   return (
     <div className="flex flex-col min-h-screen bg-gray-900">
       <Header />
-      <main className="flex-1 flex flex-col">
-        <div className="container px-4 md:px-6 py-12 text-center">
+      <main className="flex-1 flex flex-col relative">
+        <div className="absolute inset-x-0 top-0 container px-4 md:px-6 py-12 text-center z-20 pointer-events-none">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
