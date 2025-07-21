@@ -1,34 +1,168 @@
 
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Header } from '@/components/header';
+import { Footer } from '@/components/footer';
+import { getAccomplishmentItems } from '@/app/actions';
+import type { CarouselItem } from '@/lib/types';
+import { X } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+
+interface Position {
+  top: string;
+  left: string;
+  width: string;
+  height: string;
+  zIndex: number;
+}
+
+const generateRandomPosition = (): Position => {
+  const size = Math.random() * (25 - 10) + 10; // % of viewport
+  return {
+    top: `${Math.random() * (80 - 10) + 10}%`,
+    left: `${Math.random() * (85 - 5) + 5}%`,
+    width: `${size}vmin`,
+    height: `${size}vmin`,
+    zIndex: Math.floor(Math.random() * 10),
+  };
+};
 
 export default function AccomplishmentPage() {
+  const [items, setItems] = useState<CarouselItem[]>([]);
+  const [positions, setPositions] = useState<Position[]>([]);
+  const [selectedItem, setSelectedItem] = useState<CarouselItem | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchItems = async () => {
+      setLoading(true);
+      const fetchedItems = await getAccomplishmentItems();
+      setItems(fetchedItems);
+      setPositions(fetchedItems.map(() => generateRandomPosition()));
+      setLoading(false);
+    };
+    fetchItems();
+  }, []);
+
+  const handleSelect = (item: CarouselItem) => {
+    setSelectedItem(item);
+  };
+
+  const handleDeselect = () => {
+    setSelectedItem(null);
+  };
+  
+  const floatingVariants = {
+    initial: { y: 0, scale: 1, filter: 'blur(0px)' },
+    animate: {
+      y: [0, -10, 0, 10, 0],
+      transition: {
+        duration: Math.random() * 5 + 5,
+        repeat: Infinity,
+        ease: 'easeInOut',
+      },
+    },
+    hover: {
+      scale: 1.15,
+      zIndex: 20,
+      filter: 'blur(0px) brightness(1.1)',
+      transition: { duration: 0.3 },
+    },
+  };
+
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-gray-900">
       <Header />
-      <main className="flex-1">
-        <section className="w-full py-12 md:py-24 lg:py-32">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-              <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl font-headline">
-                Accomplishment Report
-              </h1>
-              <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                Review the latest accomplishment reports from DPWH Region V.
-              </p>
+      <main className="flex-1 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-primary/40 to-gray-900 opacity-60" />
+        <div className="container px-4 md:px-6 py-12 text-center relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl font-headline text-white">
+              Accomplishments Gallery
+            </h1>
+            <p className="max-w-[700px] mx-auto text-white/70 md:text-xl mt-4">
+              Hover to zoom, click to learn more. An interactive showcase of our recent achievements.
+            </p>
+          </motion.div>
+        </div>
+
+        {loading ? (
+            <div className="absolute inset-0">
+                {Array.from({ length: 8 }).map((_, i) => {
+                    const pos = generateRandomPosition();
+                    return <Skeleton key={i} style={{ top: pos.top, left: pos.left, width: pos.width, height: pos.height, position: 'absolute' }} className="rounded-lg bg-white/10" />
+                })}
             </div>
-            <div className="aspect-[8.5/11] w-full max-w-4xl mx-auto rounded-lg overflow-hidden border shadow-lg">
-              <iframe
-                src="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                title="DPWH Accomplishment Report"
-                loading="lazy"
-              ></iframe>
-            </div>
-          </div>
-        </section>
+        ) : (
+            items.map((item, index) => (
+              <motion.div
+                key={item.id || index}
+                layoutId={item.id || `item-${index}`}
+                initial="initial"
+                animate="animate"
+                whileHover="hover"
+                variants={floatingVariants}
+                style={{
+                  ...positions[index],
+                  position: 'absolute',
+                  cursor: 'pointer',
+                }}
+                className="rounded-lg shadow-2xl overflow-hidden"
+                onClick={() => handleSelect(item)}
+              >
+                {item.mediaType === 'video' ? (
+                  <video src={item.src} className="w-full h-full object-cover" muted autoPlay loop playsInline />
+                ) : (
+                  <img src={item.src} alt={item.alt} className="w-full h-full object-cover" />
+                )}
+              </motion.div>
+            ))
+        )}
+
+        <AnimatePresence>
+          {selectedItem && (
+            <motion.div
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-30 flex items-center justify-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <div className="w-full h-full" onClick={handleDeselect} />
+              <motion.div
+                layoutId={selectedItem.id || `item-${items.findIndex(i => i.id === selectedItem.id)}`}
+                className="absolute w-[80vw] h-[70vh] max-w-4xl max-h-[70vh] rounded-lg shadow-2xl overflow-hidden z-40"
+              >
+                {selectedItem.mediaType === 'video' ? (
+                   <video src={selectedItem.src} className="w-full h-full object-contain" controls autoPlay loop />
+                ) : (
+                   <img src={selectedItem.src} alt={selectedItem.alt} className="w-full h-full object-contain" />
+                )}
+              </motion.div>
+               <motion.div 
+                 className="absolute bottom-8 text-center text-white p-4 z-40"
+                 initial={{y: 20, opacity: 0}}
+                 animate={{y: 0, opacity: 1, transition: {delay: 0.3}}}
+               >
+                 <h2 className="text-3xl font-bold font-headline">{selectedItem.title}</h2>
+                 <p className="max-w-2xl">{selectedItem.description}</p>
+              </motion.div>
+              <motion.button
+                onClick={handleDeselect}
+                className="absolute top-4 right-4 text-white/70 hover:text-white z-50"
+                initial={{scale:0, opacity: 0}}
+                animate={{scale:1, opacity: 1, transition: {delay: 0.3}}}
+              >
+                <X className="h-8 w-8" />
+              </motion.button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
       <Footer />
     </div>

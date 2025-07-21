@@ -12,6 +12,7 @@ import { equipmentData } from "@/lib/equipment";
 // import { getAuth } from "@/lib/firebase-admin";
 
 const CAROUSEL_COLLECTION = "carousel-items";
+const ACCOMPLISHMENTS_COLLECTION = "accomplishments";
 const PROJECTS_COLLECTION = "projects";
 const REQUESTS_COLLECTION = "project-requests";
 const USERS_COLLECTION = "users";
@@ -211,46 +212,34 @@ function isCarouselItem(item: any): item is CarouselItem {
   );
 }
 
-export async function getCarouselItems(): Promise<CarouselItem[]> {
-  try {
-    const snapshot = await getDocs(collection(db, CAROUSEL_COLLECTION));
-    if (snapshot.empty) {
-      return [];
-    }
-    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a,b) => a.id.localeCompare(b.id));
-    const validItems = items.filter(isCarouselItem);
-    return validItems;
-  } catch (error) {
-    console.error("Error fetching carousel items:", error);
-    return [];
-  }
-}
+// --- Content Management Actions (Admin) ---
 
-async function uploadMedia(fileDataUrl: string, slideId: string): Promise<string> {
-    const storageRef = ref(storage, `carousel/${slideId}`);
+async function uploadMedia(fileDataUrl: string, storagePath: string): Promise<string> {
+    const storageRef = ref(storage, storagePath);
     const uploadResult = await uploadString(storageRef, fileDataUrl, 'data_url');
     const downloadURL = await getDownloadURL(uploadResult.ref);
     return downloadURL;
 }
 
-export async function updateCarouselItems(items: CarouselItem[]) {
+
+async function updateMediaItems(items: CarouselItem[], collectionName: string, storageFolder: string) {
   try {
     const batch = writeBatch(db);
-    const collectionRef = collection(db, CAROUSEL_COLLECTION);
+    const collectionRef = collection(db, collectionName);
     
     const existingDocsSnapshot = await getDocs(collectionRef);
     const existingIds = new Set(existingDocsSnapshot.docs.map(doc => doc.id));
-    const newIds = new Set(items.map((item, index) => `slide-${index}`));
+    const newIds = new Set(items.map((item, index) => `item-${index}`));
 
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        const docId = `slide-${i}`;
-        const docRef = doc(db, CAROUSEL_COLLECTION, docId);
+        const docId = `item-${i}`;
+        const docRef = doc(db, collectionName, docId);
         
         const { id, ...itemData } = item; 
 
         if (item.src.startsWith('data:')) {
-            const newSrc = await uploadMedia(item.src, docId);
+            const newSrc = await uploadMedia(item.src, `${storageFolder}/${docId}`);
             itemData.src = newSrc;
         }
         batch.set(docRef, itemData);
@@ -258,8 +247,8 @@ export async function updateCarouselItems(items: CarouselItem[]) {
     
     for (const oldId of existingIds) {
         if (!newIds.has(oldId)) {
-            batch.delete(doc(db, CAROUSEL_COLLECTION, oldId));
-            const storageRef = ref(storage, `carousel/${oldId}`);
+            batch.delete(doc(db, collectionName, oldId));
+            const storageRef = ref(storage, `${storageFolder}/${oldId}`);
             try {
               await deleteObject(storageRef);
             } catch (error: any) {
@@ -271,19 +260,58 @@ export async function updateCarouselItems(items: CarouselItem[]) {
     }
 
     await batch.commit();
-
-    revalidatePath("/");
-    revalidatePath("/dashboard/settings");
-
-    return { success: true, message: "Carousel updated successfully." };
+    return { success: true, message: `${collectionName} updated successfully.` };
   } catch (error) {
-    console.error("Error updating carousel items:", error);
+    console.error(`Error updating ${collectionName} items:`, error);
     if (error instanceof Error) {
-        return { success: false, message: `Failed to update carousel: ${error.message}` };
+        return { success: false, message: `Failed to update ${collectionName}: ${error.message}` };
     }
-    return { success: false, message: "An unknown error occurred while updating carousel." };
+    return { success: false, message: `An unknown error occurred while updating ${collectionName}.` };
   }
 }
+
+export async function getCarouselItems(): Promise<CarouselItem[]> {
+  try {
+    const snapshot = await getDocs(collection(db, CAROUSEL_COLLECTION));
+    if (snapshot.empty) return [];
+    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a,b) => a.id.localeCompare(b.id));
+    return items.filter(isCarouselItem);
+  } catch (error) {
+    console.error("Error fetching carousel items:", error);
+    return [];
+  }
+}
+
+export async function updateCarouselItems(items: CarouselItem[]) {
+    const result = await updateMediaItems(items, CAROUSEL_COLLECTION, 'carousel');
+    if (result.success) {
+        revalidatePath("/");
+        revalidatePath("/dashboard/settings");
+    }
+    return result;
+}
+
+export async function getAccomplishmentItems(): Promise<CarouselItem[]> {
+  try {
+    const snapshot = await getDocs(collection(db, ACCOMPLISHMENTS_COLLECTION));
+    if (snapshot.empty) return [];
+    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a,b) => a.id.localeCompare(b.id));
+    return items.filter(isCarouselItem);
+  } catch (error) {
+    console.error("Error fetching accomplishment items:", error);
+    return [];
+  }
+}
+
+export async function updateAccomplishmentItems(items: CarouselItem[]) {
+    const result = await updateMediaItems(items, ACCOMPLISHMENTS_COLLECTION, 'accomplishments');
+    if (result.success) {
+        revalidatePath("/accomplishment");
+        revalidatePath("/dashboard/accomplishments");
+    }
+    return result;
+}
+
 
 
 // --- Project Request Actions (LGU -> Admin) ---
@@ -1016,20 +1044,6 @@ export async function getEquipment(): Promise<Equipment[]> {
         const equipmentRef = collection(db, EQUIPMENT_COLLECTION);
         const snapshot = await getDocs(equipmentRef);
         
-        if (snapshot.empty) {
-            // If the collection is empty, seed it with initial data.
-            // This should only run once.
-            console.log("Equipment collection is empty, seeding initial data...");
-            await seedEquipmentData();
-            // Fetch again after seeding
-            const seededSnapshot = await getDocs(equipmentRef);
-            if (seededSnapshot.empty) {
-                console.log("Equipment collection is still empty after seeding.");
-                return [];
-            }
-            return seededSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Equipment));
-        }
-
         const equipmentList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Equipment));
         
         const projects = await getProjects();

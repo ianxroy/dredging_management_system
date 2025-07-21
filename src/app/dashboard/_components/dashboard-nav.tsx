@@ -12,6 +12,7 @@ import {
   Wrench,
   Mail,
   UserPlus,
+  Trophy,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -45,6 +46,7 @@ export function DashboardNav({ pendingRegistrationsCount, pendingRequestsCount }
     { href: '/dashboard/projects', icon: Package, label: 'Manage Projects' },
     { href: '/dashboard/users', icon: Users, label: 'Manage Users' },
     { href: '/dashboard/equipment', icon: Wrench, label: 'Equipment' },
+    { href: '/dashboard/accomplishments', icon: Trophy, label: 'Accomplishments' },
     { href: '/dashboard/templates', icon: BarChart, label: 'Reports & Templates' },
     { href: '/dashboard/settings', icon: Settings, label: 'Settings' },
   ];
