@@ -998,7 +998,7 @@ async function seedEquipmentData() {
             model: item.model,
             location: 'Equipment Depot', // Default location
             description: `This is a high-performance ${item.type}, identified by DPCN ${item.dpcn}, designed for various dredging operations. It offers reliability and efficiency for waterway maintenance.`,
-            imageUrl: `https://placehold.co/600x400.png?text=${encodeURIComponent(item.dpcn)}`,
+            imageUrl: `https://placehold.co/600x400.png`,
             currentProjectId: null,
             engineSerialNumber: '',
             unitSerialNumber: ''
@@ -1053,3 +1053,45 @@ export async function getEquipment(): Promise<Equipment[]> {
         return [];
     }
 }
+
+
+export async function addEquipment(data: Omit<Equipment, 'id' | 'location' | 'imageUrl' | 'currentProjectId'> & { imageUrl?: string }) {
+    try {
+        const docRef = doc(collection(db, EQUIPMENT_COLLECTION));
+        const newEquipment: Omit<Equipment, 'id'> = {
+            ...data,
+            location: 'Equipment Depot',
+            imageUrl: data.imageUrl || 'https://placehold.co/600x400.png',
+            currentProjectId: null
+        };
+        await setDoc(docRef, newEquipment);
+        revalidatePath('/dashboard/equipment');
+        return { success: true, message: "Equipment added successfully." };
+    } catch (error) {
+        console.error("Error adding equipment:", error);
+        return { success: false, message: "Failed to add equipment." };
+    }
+}
+
+export async function updateEquipment(data: { id: string, description: string, image?: File }) {
+    try {
+        const { id, description, image } = data;
+        const equipmentRef = doc(db, EQUIPMENT_COLLECTION, id);
+        const updateData: Partial<Equipment> = { description };
+
+        if (image) {
+            const imageRef = ref(storage, `equipment/${id}-${image.name}`);
+            await uploadBytes(imageRef, image);
+            updateData.imageUrl = await getDownloadURL(imageRef);
+        }
+
+        await updateDoc(equipmentRef, updateData);
+        revalidatePath('/dashboard/equipment');
+        return { success: true, message: "Equipment updated successfully." };
+    } catch (error) {
+        console.error("Error updating equipment:", error);
+        return { success: false, message: "Failed to update equipment." };
+    }
+}
+
+    
