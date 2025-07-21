@@ -4,15 +4,12 @@
 import React, { useState } from 'react';
 import type { CarouselItem } from '@/lib/types';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectCoverflow, Autoplay, A11y, Navigation, Pagination } from 'swiper/modules';
+import { Autoplay, A11y, Navigation, Pagination } from 'swiper/modules';
 import type { Swiper as SwiperCore } from 'swiper';
-import { useMediaDimensions } from '@/hooks/use-media-dimensions';
-import { Skeleton } from './ui/skeleton';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 
 import 'swiper/css';
-import 'swiper/css/effect-coverflow';
 import 'swiper/css/autoplay';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
@@ -52,19 +49,11 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   return (
     <div className="w-full max-w-7xl relative">
       <Swiper
-        modules={[EffectCoverflow, Autoplay, A11y, Navigation, Pagination]}
-        effect="coverflow"
-        grabCursor={true}
+        modules={[Autoplay, A11y, Navigation, Pagination]}
+        slidesPerView={1}
         centeredSlides={true}
-        slidesPerView={'auto'}
-        coverflowEffect={{
-          rotate: 50,
-          stretch: 0,
-          depth: 100,
-          modifier: 1,
-          slideShadows: true,
-        }}
-        loop={true}
+        spaceBetween={0}
+        loop={false}
         autoplay={{
           delay: 5000,
           disableOnInteraction: false,
