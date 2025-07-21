@@ -16,7 +16,7 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
 
   return (
     <main className="relative bg-primary">
-      <section className="w-full min-h-screen flex items-center justify-center pt-24 pb-12 relative z-10">
+      <section className="w-full min-h-screen flex items-center justify-center pt-24 pb-12 relative z-10 overflow-visible">
         <MediaCarousel items={carouselItems} />
       </section>
       
