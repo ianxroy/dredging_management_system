@@ -76,12 +76,20 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
 
   async function onSubmit(data: EditEquipmentFormValues) {
     setIsSubmitting(true);
-    const { image, ...otherData } = data;
-    const result = await updateEquipment({
-      id: equipment.id,
-      ...otherData,
-      image: image?.[0],
-    });
+    
+    const formData = new FormData();
+    formData.append('id', equipment.id);
+    formData.append('dpcn', data.dpcn);
+    formData.append('type', data.type);
+    formData.append('model', data.model);
+    formData.append('description', data.description);
+    formData.append('engineSerialNumber', data.engineSerialNumber || '');
+    formData.append('unitSerialNumber', data.unitSerialNumber || '');
+    if (data.image && data.image.length > 0) {
+      formData.append('image', data.image[0]);
+    }
+    
+    const result = await updateEquipment(formData);
 
     if (result.success) {
       toast({
