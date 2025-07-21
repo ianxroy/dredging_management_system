@@ -1094,18 +1094,20 @@ export async function addEquipment(formData: FormData) {
     }
 }
 
-export async function updateEquipment(data: { id: string, image?: File } & Partial<Omit<Equipment, 'id' | 'imageUrl'>>) {
+export async function updateEquipment(data: { id: string; image?: File } & Partial<Omit<Equipment, 'id'>>) {
     try {
         const { id, image, ...updateData } = data;
         const equipmentRef = doc(db, EQUIPMENT_COLLECTION, id);
 
+        const dataToUpdate: Partial<Equipment> = { ...updateData };
+
         if (image) {
             const imageRef = ref(storage, `equipment/${id}-${image.name}`);
             await uploadBytes(imageRef, image);
-            updateData.imageUrl = await getDownloadURL(imageRef);
+            dataToUpdate.imageUrl = await getDownloadURL(imageRef);
         }
 
-        await updateDoc(equipmentRef, updateData);
+        await updateDoc(equipmentRef, dataToUpdate);
         revalidatePath('/dashboard/equipment');
         return { success: true, message: "Equipment updated successfully." };
     } catch (error) {
