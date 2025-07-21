@@ -2,9 +2,14 @@
 'use client'
 
 import * as React from "react"
-import { Splide, SplideSlide } from '@splidejs/react-splide';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Autoplay, A11y } from 'swiper/modules';
 import type { Equipment } from "@/lib/types"
 import { EquipmentCard } from "./equipment-card"
+
+import 'swiper/css';
+import 'swiper/css/autoplay';
+
 
 interface EquipmentCarouselProps {
     equipmentList: Equipment[]
@@ -12,33 +17,36 @@ interface EquipmentCarouselProps {
 
 export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
     return (
-        <Splide
-            options={{
-                type: 'loop',
-                perPage: 3,
-                perMove: 1,
-                gap: '1rem',
-                autoplay: true,
-                interval: 7000,
-                pauseOnHover: true,
-                breakpoints: {
-                    1024: {
-                        perPage: 2,
-                    },
-                    640: {
-                        perPage: 1,
-                    },
-                }
+        <Swiper
+            modules={[Autoplay, A11y]}
+            spaceBetween={16}
+            slidesPerView={1}
+            loop={true}
+            autoplay={{
+                delay: 7000,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: true,
             }}
-            className="w-full max-w-5xl mx-auto"
+            breakpoints={{
+                640: {
+                    slidesPerView: 1,
+                },
+                768: {
+                    slidesPerView: 2,
+                },
+                1024: {
+                    slidesPerView: 3,
+                },
+            }}
+            className="w-full max-w-6xl mx-auto"
         >
             {equipmentList.map((equipment) => (
-                <SplideSlide key={equipment.id}>
+                <SwiperSlide key={equipment.id}>
                     <div className="p-1 h-full">
                         <EquipmentCard equipment={equipment} />
                     </div>
-                </SplideSlide>
+                </SwiperSlide>
             ))}
-        </Splide>
+        </Swiper>
     )
 }

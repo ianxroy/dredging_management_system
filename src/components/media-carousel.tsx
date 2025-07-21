@@ -3,10 +3,15 @@
 
 import React, { useState } from 'react';
 import type { CarouselItem } from '@/lib/types';
-import { Splide, SplideSlide, type Options } from '@splidejs/react-splide';
-import type { Splide as SplideCore } from '@splidejs/splide';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { EffectFade, Autoplay, A11y } from 'swiper/modules';
+import type { Swiper as SwiperCore } from 'swiper';
 import { useMediaDimensions } from '@/hooks/use-media-dimensions';
 import { Skeleton } from './ui/skeleton';
+
+import 'swiper/css';
+import 'swiper/css/effect-fade';
+import 'swiper/css/autoplay';
 
 const Slide = ({ item }: { item: CarouselItem }) => {
     const { width, height, loading } = useMediaDimensions(item.src);
@@ -41,8 +46,8 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [contentKey, setContentKey] = useState(0);
 
-  const handleSlideChange = (splide: SplideCore) => {
-    setActiveIndex(splide.realIndex);
+  const handleSlideChange = (swiper: SwiperCore) => {
+    setActiveIndex(swiper.realIndex);
     setContentKey(prev => prev + 1); 
   };
 
@@ -52,29 +57,26 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   
   const activeItem = items[activeIndex];
 
-  const splideOptions: Options = {
-    type: 'fade',
-    rewind: true,
-    autoplay: true,
-    interval: 5000,
-    speed: 1000,
-    pauseOnHover: true,
-  };
-
-
   return (
     <div className="w-full max-w-7xl relative">
-      <Splide
-        options={splideOptions}
-        onMoved={handleSlideChange}
+      <Swiper
+        modules={[EffectFade, Autoplay, A11y]}
+        effect="fade"
+        fadeEffect={{ crossFade: true }}
+        loop={true}
+        autoplay={{
+          delay: 5000,
+          disableOnInteraction: false,
+        }}
+        onSlideChange={handleSlideChange}
         className="media-carousel"
       >
         {items.map((item, index) => (
-          <SplideSlide key={item.id || index}>
+          <SwiperSlide key={item.id || index}>
             <Slide item={item} />
-          </SplideSlide>
+          </SwiperSlide>
         ))}
-      </Splide>
+      </Swiper>
 
       {activeItem && (
         <div
