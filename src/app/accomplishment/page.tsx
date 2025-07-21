@@ -19,10 +19,10 @@ interface Position {
 }
 
 const generateRandomPosition = (): Position => {
-  const size = Math.random() * (25 - 10) + 10; // % of viewport
+  const size = Math.random() * (20 - 15) + 15; // % of viewport, more consistent size
   return {
     top: `${Math.random() * (80 - 10) + 10}%`,
-    left: `${Math.random() * (85 - 5) + 5}%`,
+    left: `${Math.random() * (80 - 10) + 10}%`, // Keep away from edges
     width: `${size}vmin`,
     height: `${size}vmin`,
     zIndex: Math.floor(Math.random() * 10),
@@ -36,7 +36,6 @@ export default function AccomplishmentPage() {
   const [loading, setLoading] = useState(true);
   const [skeletonPositions, setSkeletonPositions] = useState<Position[]>([]);
 
-  // Generate skeleton positions only once on the client
   useEffect(() => {
     setSkeletonPositions(Array.from({ length: 8 }).map(() => generateRandomPosition()));
   }, []);
@@ -65,7 +64,7 @@ export default function AccomplishmentPage() {
     animate: {
       y: [0, -10, 0, 10, 0],
       transition: {
-        duration: Math.random() * 5 + 5,
+        duration: Math.random() * 5 + 8, // Slower, more varied
         repeat: Infinity,
         ease: 'easeInOut',
       },
@@ -84,6 +83,7 @@ export default function AccomplishmentPage() {
       <main className="flex-1 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-primary/40 to-gray-900 opacity-60" />
         <div className="absolute inset-0 bg-gradient-radial from-transparent to-black/70" />
+        
         <div className="container px-4 md:px-6 py-12 text-center relative z-20">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
@@ -119,7 +119,7 @@ export default function AccomplishmentPage() {
                   position: 'absolute',
                   cursor: 'pointer',
                 }}
-                className="rounded-lg shadow-2xl overflow-hidden"
+                className="rounded-lg shadow-2xl overflow-hidden group"
                 onClick={() => handleSelect(item)}
               >
                 {item.mediaType === 'video' ? (
@@ -127,6 +127,9 @@ export default function AccomplishmentPage() {
                 ) : (
                   <img src={item.src} alt={item.alt} className="w-full h-full object-cover" />
                 )}
+                <div className="absolute inset-x-0 bottom-0 p-2 bg-black/40 backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100">
+                    <h3 className="text-white text-xs font-bold truncate">{item.title}</h3>
+                </div>
               </motion.div>
             ))
         )}
