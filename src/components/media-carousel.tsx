@@ -30,9 +30,10 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   }
   
   const activeItem = items[activeIndex];
+  const paginationId = React.useId();
 
   return (
-    <div className="w-full max-w-7xl relative pb-10">
+    <div className="w-full max-w-7xl relative">
       <Swiper
         effect={'coverflow'}
         grabCursor={true}
@@ -45,7 +46,10 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         }}
         speed={1000}
         navigation={true}
-        pagination={{ clickable: true }}
+        pagination={{ 
+            el: `#${paginationId}`,
+            clickable: true 
+        }}
         coverflowEffect={{
           rotate: 0,
           stretch: 0,
@@ -68,16 +72,18 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           </SwiperSlide>
         ))}
       </Swiper>
+      
+      <div id={paginationId} className="media-carousel-pagination" />
 
       {activeItem && (
         <div
           key={contentKey}
           className="text-center mt-8 px-4 animate-fade-in"
         >
-          <h3 className="text-2xl md:text-3xl font-bold font-headline text-foreground">
+          <h3 className="text-2xl md:text-3xl font-bold font-headline">
             {activeItem.title}
           </h3>
-          <p className="text-md md:text-lg text-muted-foreground max-w-3xl mx-auto mt-2">
+          <p className="text-md md:text-lg text-primary-foreground/80 max-w-3xl mx-auto mt-2">
             {activeItem.description}
           </p>
         </div>

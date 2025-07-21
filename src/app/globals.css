@@ -90,24 +90,25 @@
         filter: none;
         transform: scale(1);
     }
-    .media-carousel .swiper-pagination {
-        @apply !bottom-0;
+    
+    .media-carousel-pagination {
+        @apply pt-4 text-center;
     }
-    .media-carousel .swiper-pagination-bullet {
-        @apply bg-foreground;
+    .media-carousel-pagination .swiper-pagination-bullet {
+        @apply bg-primary-foreground/50;
     }
-    .media-carousel .swiper-pagination-bullet-active {
-        @apply bg-primary;
+    .media-carousel-pagination .swiper-pagination-bullet-active {
+        @apply bg-primary-foreground;
     }
 
     .media-carousel .swiper-button-next,
     .media-carousel .swiper-button-prev {
-        @apply text-primary bg-background/30 rounded-full w-10 h-10;
+        @apply text-primary-foreground bg-white/10 rounded-full w-10 h-10;
         transition: background-color 0.3s ease;
     }
     .media-carousel .swiper-button-next:hover,
     .media-carousel .swiper-button-prev:hover {
-        @apply bg-background/60;
+        @apply bg-white/20;
     }
     .media-carousel .swiper-button-next::after,
     .media-carousel .swiper-button-prev::after {
