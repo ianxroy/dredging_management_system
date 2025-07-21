@@ -6,11 +6,8 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu, Home, Package, Info, Waypoints, ShieldCheck } from 'lucide-react';
 
 const navItems = [
-    { href: "/", icon: Home, label: "Home" },
     { href: "/projects", icon: Package, label: "Projects" },
-    { href: "/#equipment", icon: Waypoints, label: "Equipment" },
     { href: "/road-bridge-info", icon: Waypoints, label: "Road & Bridge Info" },
-    { href: "/#about", icon: Info, label: "About" },
 ];
 
 export function Header() {
