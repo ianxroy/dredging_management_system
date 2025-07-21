@@ -1,10 +1,10 @@
 
 import { Header } from '@/components/header';
 import { getCarouselItems, getEquipment } from '@/app/actions';
-import { MediaCarousel } from '@/components/media-carousel';
 import { Footer } from '@/components/footer';
 import { EquipmentCarousel } from '@/components/equipment-carousel';
 import { AnimatedSection } from '@/components/animated-section';
+import { InteractiveCarousel } from '@/components/interactive-carousel';
 
 
 export default async function Home() {
@@ -15,23 +15,20 @@ export default async function Home() {
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <Header />
       <main className="flex-grow">
-        <section className="w-full relative text-primary-foreground bg-gradient-to-b from-primary to-orange-custom">
-          <div className="absolute inset-0 bg-gradient-radial from-transparent via-transparent to-black/40" />
+        
+        {carouselItems.length > 0 ? (
+          <InteractiveCarousel items={carouselItems} />
+        ) : (
+          <section className="w-full relative text-primary-foreground bg-primary min-h-[calc(100vh-80px)] flex flex-col items-center justify-center p-4 md:p-8 overflow-hidden">
+            <div className="text-center">
+                <h2 className="text-2xl font-bold">Welcome to Dredging Management System</h2>
+                <p className="text-muted-foreground">Carousel content is not configured yet.</p>
+            </div>
+          </section>
+        )}
           
-          {/* Carousel Section */}
-          <div className="relative z-10 min-h-[calc(100vh-80px)] flex flex-col items-center justify-center p-4 md:p-8 overflow-hidden">
-              {carouselItems.length > 0 ? (
-                <MediaCarousel items={carouselItems} />
-              ) : (
-                <div className="text-center">
-                    <h2 className="text-2xl font-bold">Welcome to Dredging Management System</h2>
-                    <p className="text-muted-foreground">Carousel content is not configured yet.</p>
-                </div>
-              )}
-          </div>
-          
-          {/* Equipment Section */}
-          <div id="equipment" className="relative z-10 w-full py-12 md:py-24 lg:py-32">
+        {/* Equipment Section */}
+        <section id="equipment" className="relative z-10 w-full py-12 md:py-24 lg:py-32 bg-primary">
             <AnimatedSection>
               <div className="container px-4 md:px-6">
                   <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
@@ -46,7 +43,6 @@ export default async function Home() {
                    <EquipmentCarousel equipmentList={equipmentList} />
               </div>
             </AnimatedSection>
-          </div>
         </section>
 
 
