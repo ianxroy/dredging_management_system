@@ -1,7 +1,7 @@
 
 'use client'
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { getEquipment } from "@/app/actions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EquipmentMap } from "./_components/equipment-map";
@@ -12,19 +12,21 @@ import type { Equipment } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FolderSearch } from "lucide-react";
 
-function EquipmentGrid({ onEdit }: { onEdit: (equipment: Equipment) => void }) {
+function EquipmentGrid({ onEdit, onDataChange }: { onEdit: (equipment: Equipment) => void, onDataChange: (data: Equipment[]) => void }) {
     const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
     const [loading, setLoading] = useState(true);
 
+    const loadEquipment = useCallback(async () => {
+        setLoading(true);
+        const list = await getEquipment();
+        setEquipmentList(list);
+        onDataChange(list); // Pass data up to parent for the map
+        setLoading(false);
+    }, [onDataChange]);
+    
     useEffect(() => {
-        async function loadEquipment() {
-            setLoading(true);
-            const list = await getEquipment();
-            setEquipmentList(list);
-            setLoading(false);
-        }
         loadEquipment();
-    }, []);
+    }, [loadEquipment]);
 
     if (loading) {
         return (
@@ -63,19 +65,26 @@ function EquipmentGrid({ onEdit }: { onEdit: (equipment: Equipment) => void }) {
 export default function EquipmentPage() {
     const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+    const [key, setKey] = useState(0); // Key to force re-render of grid
     
     // Memoize equipment list for map to prevent re-renders
     const [mapEquipment, setMapEquipment] = useState<Equipment[]>([]);
 
-    useEffect(() => {
-        getEquipment().then(setMapEquipment);
-    }, [isEditDialogOpen]); // Refetch when a dialog closes
-
+    const handleDataChange = useCallback(() => {
+        // This function forces the grid to re-fetch its data.
+        setKey(prevKey => prevKey + 1);
+    }, []);
 
     const handleEdit = (equipment: Equipment) => {
         setSelectedEquipment(equipment);
         setIsEditDialogOpen(true);
     };
+    
+    useEffect(() => {
+        if(!isEditDialogOpen) {
+            handleDataChange();
+        }
+    }, [isEditDialogOpen, handleDataChange]);
 
     return (
         <div className="space-y-6">
@@ -84,7 +93,7 @@ export default function EquipmentPage() {
                     <h2 className="text-3xl font-bold tracking-tight font-headline">Equipment Fleet</h2>
                     <p className="text-muted-foreground">Overview of all available equipment and their current status and location.</p>
                 </div>
-                <AddEquipmentDialog onEquipmentAdded={() => getEquipment().then(setMapEquipment)} />
+                <AddEquipmentDialog onEquipmentAdded={handleDataChange} />
             </div>
 
              <Card>
@@ -99,7 +108,7 @@ export default function EquipmentPage() {
                 </CardContent>
             </Card>
             
-            <EquipmentGrid onEdit={handleEdit} />
+            <EquipmentGrid key={key} onEdit={handleEdit} onDataChange={setMapEquipment} />
 
             {selectedEquipment && (
                 <EditEquipmentDialog
