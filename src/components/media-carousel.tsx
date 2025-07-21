@@ -32,7 +32,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   }
 
   return (
-    <div className="w-full h-[500px] text-primary-foreground">
+    <div className="w-full h-[500px] text-primary-foreground max-w-7xl mx-auto">
         <Swiper
             modules={[EffectCoverflow, Pagination, Navigation, Mousewheel, Parallax, A11y]}
             direction={'horizontal'}
