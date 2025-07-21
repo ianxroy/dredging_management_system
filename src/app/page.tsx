@@ -28,11 +28,11 @@ export default async function Home() {
         </section>
           
         {/* Equipment Section */}
-        <section id="equipment" className="relative z-10 w-full py-12 md:py-24 lg:py-32 bg-primary">
+        <section id="equipment" className="relative z-10 w-full py-12 md:py-24 lg:py-32 bg-orange-custom">
             <AnimatedSection>
               <div className="container px-4 md:px-6">
                   <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-                      <div className="inline-block rounded-lg bg-orange-custom/20 px-3 py-1 text-sm text-white font-semibold">Our Fleet</div>
+                      <div className="inline-block rounded-lg bg-primary/20 px-3 py-1 text-sm text-white font-semibold">Our Fleet</div>
                       <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline text-white">
                           State-of-the-Art Equipment
                       </h2>

@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import type { CarouselItem } from '@/lib/types';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import type SwiperCore from 'swiper';
-import { EffectCoverflow, Navigation, Autoplay, Pagination } from 'swiper/modules';
+import { EffectCoverflow, Navigation, Autoplay, Pagination, Mousewheel } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
 import 'swiper/css/navigation';
@@ -51,6 +51,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
             el: `#${paginationId}`,
             clickable: true 
         }}
+        mousewheel={true}
         coverflowEffect={{
           rotate: 0,
           stretch: 0,
@@ -58,7 +59,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           modifier: 1,
           slideShadows: false,
         }}
-        modules={[EffectCoverflow, Navigation, Autoplay, Pagination]}
+        modules={[EffectCoverflow, Navigation, Autoplay, Pagination, Mousewheel]}
         className="media-carousel"
         onSlideChange={handleSlideChange}
         onSwiper={setSwiperInstance}
