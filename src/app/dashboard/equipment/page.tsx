@@ -30,7 +30,7 @@ function EquipmentGrid({ onEdit, onDataChange }: { onEdit: (equipment: Equipment
 
     if (loading) {
         return (
-             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {Array.from({ length: 8 }).map((_, i) => (
                     <div key={i} className="space-y-2">
                         <Skeleton className="h-48 w-full" />
@@ -45,7 +45,7 @@ function EquipmentGrid({ onEdit, onDataChange }: { onEdit: (equipment: Equipment
     return (
         <>
             {equipmentList.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     {equipmentList.map((equipment) => (
                         <EquipmentCard key={equipment.id} equipment={equipment} onEdit={() => onEdit(equipment)} />
                     ))}
