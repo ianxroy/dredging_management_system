@@ -286,7 +286,7 @@ export async function updateCarouselItems(items: CarouselItem[]) {
     const result = await updateMediaItems(items, CAROUSEL_COLLECTION, 'carousel');
     if (result.success) {
         revalidatePath("/");
-        revalidatePath("/dashboard/settings");
+        revalidatePath("/dashboard/customize-page");
     }
     return result;
 }

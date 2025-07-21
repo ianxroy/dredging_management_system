@@ -1,36 +1,79 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { FrontPageForm } from "./_components/front-page-form";
-import { getCarouselItems } from "@/app/actions";
+'use client';
 
-export default async function SettingsPage() {
-  const initialData = await getCarouselItems();
+import React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+  Home,
+  Package,
+  Settings,
+  BarChart,
+  Users,
+  Wrench,
+  Mail,
+  UserPlus,
+  Trophy,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
+import type { User } from '@/lib/types';
+import { useAuth } from '@/hooks/use-auth';
+
+interface DashboardNavProps {
+  pendingRegistrationsCount: number;
+  pendingRequestsCount: number;
+}
+
+
+export function DashboardNav({ pendingRegistrationsCount, pendingRequestsCount }: DashboardNavProps) {
+  const pathname = usePathname();
+
+  const navItems = [
+    { href: '/dashboard', icon: Home, label: 'Dashboard' },
+    {
+      href: '/dashboard/user-requests',
+      icon: UserPlus,
+      label: 'User Requests',
+      badge: pendingRegistrationsCount,
+    },
+    {
+      href: '/dashboard/requests',
+      icon: Mail,
+      label: 'Project Requests',
+      badge: pendingRequestsCount,
+    },
+    { href: '/dashboard/projects', icon: Package, label: 'Manage Projects' },
+    { href: '/dashboard/users', icon: Users, label: 'Manage Users' },
+    { href: '/dashboard/equipment', icon: Wrench, label: 'Equipment' },
+    { href: '/dashboard/accomplishments', icon: Trophy, label: 'Accomplishments' },
+    { href: '/dashboard/templates', icon: BarChart, label: 'Reports & Templates' },
+    { href: '/dashboard/customize-page', icon: Settings, label: 'Customize Page' },
+  ];
 
   return (
-    <div className="space-y-6">
-       <div>
-        <h2 className="text-2xl font-bold tracking-tight font-headline">Settings</h2>
-        <p className="text-muted-foreground">
-          Manage your application settings.
-        </p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Front Page Configuration</CardTitle>
-          <CardDescription>
-            Update the content displayed on the public-facing homepage carousel. Add, remove, or edit slides. Changes are saved to the database.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-            <FrontPageForm initialData={initialData} />
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      {navItems.map((item) => {
+        const isActive = pathname === item.href;
+        return (
+          <Button
+            key={item.href}
+            variant={isActive ? 'secondary' : 'ghost'}
+            className="justify-start gap-3"
+            asChild
+          >
+            <Link href={item.href}>
+              <div className="flex items-center justify-between w-full">
+                <span className="flex items-center gap-3">
+                  <item.icon />
+                  {item.label}
+                </span>
+                {item.badge !== undefined && item.badge > 0 && <Badge variant="destructive">{item.badge}</Badge>}
+              </div>
+            </Link>
+          </Button>
+        );
+      })}
+    </>
   );
 }

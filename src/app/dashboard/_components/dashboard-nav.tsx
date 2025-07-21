@@ -48,7 +48,7 @@ export function DashboardNav({ pendingRegistrationsCount, pendingRequestsCount }
     { href: '/dashboard/equipment', icon: Wrench, label: 'Equipment' },
     { href: '/dashboard/accomplishments', icon: Trophy, label: 'Accomplishments' },
     { href: '/dashboard/templates', icon: BarChart, label: 'Reports & Templates' },
-    { href: '/dashboard/settings', icon: Settings, label: 'Settings' },
+    { href: '/dashboard/customize-page', icon: Settings, label: 'Customize Page' },
   ];
 
   return (
