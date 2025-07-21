@@ -1013,14 +1013,21 @@ async function seedEquipmentData() {
 
 export async function getEquipment(): Promise<Equipment[]> {
     try {
-        await seedEquipmentData(); // Always run the seed/update function
-
         const equipmentRef = collection(db, EQUIPMENT_COLLECTION);
         const snapshot = await getDocs(equipmentRef);
         
         if (snapshot.empty) {
-            console.log("Equipment collection is empty even after seeding. Something might be wrong.");
-            return [];
+            // If the collection is empty, seed it with initial data.
+            // This should only run once.
+            console.log("Equipment collection is empty, seeding initial data...");
+            await seedEquipmentData();
+            // Fetch again after seeding
+            const seededSnapshot = await getDocs(equipmentRef);
+            if (seededSnapshot.empty) {
+                console.log("Equipment collection is still empty after seeding.");
+                return [];
+            }
+            return seededSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Equipment));
         }
 
         const equipmentList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Equipment));
@@ -1103,6 +1110,7 @@ export async function updateEquipment(data: {
     engineSerialNumber: string;
     unitSerialNumber: string;
     imageDataUrl?: string;
+    imageUrl?: string;
 }) {
     try {
         const { id, imageDataUrl, ...updateData } = data;
