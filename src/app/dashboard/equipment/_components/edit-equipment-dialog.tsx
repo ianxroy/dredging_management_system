@@ -24,14 +24,19 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Save, Upload } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import { updateEquipment } from '@/app/actions';
 import { Textarea } from '@/components/ui/textarea';
 import type { Equipment } from '@/lib/types';
 import Image from 'next/image';
 
 const editEquipmentSchema = z.object({
+  dpcn: z.string().min(1, 'DPCN / DPWH No. is required.'),
+  type: z.string().min(1, 'Equipment type is required.'),
+  model: z.string().min(1, 'Model is required.'),
   description: z.string().min(1, 'Description is required.'),
+  engineSerialNumber: z.string().optional(),
+  unitSerialNumber: z.string().optional(),
   image: z.custom<FileList>().optional(),
 });
 
@@ -50,8 +55,13 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
 
   const form = useForm<EditEquipmentFormValues>({
     resolver: zodResolver(editEquipmentSchema),
-    defaultValues: {
+    values: {
+      dpcn: equipment.dpcn,
+      type: equipment.type,
+      model: equipment.model,
       description: equipment.description,
+      engineSerialNumber: equipment.engineSerialNumber || '',
+      unitSerialNumber: equipment.unitSerialNumber || '',
     },
   });
 
@@ -66,10 +76,11 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
 
   async function onSubmit(data: EditEquipmentFormValues) {
     setIsSubmitting(true);
+    const { image, ...otherData } = data;
     const result = await updateEquipment({
       id: equipment.id,
-      description: data.description,
-      image: data.image?.[0],
+      ...otherData,
+      image: image?.[0],
     });
 
     if (result.success) {
@@ -91,7 +102,7 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">Edit Equipment</DialogTitle>
           <DialogDescription>
@@ -100,8 +111,29 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
+                  <FormField control={form.control} name="dpcn" render={({ field }) => (
+                      <FormItem><FormLabel>DPCN / DPWH No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="type" render={({ field }) => (
+                      <FormItem><FormLabel>Equipment Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="model" render={({ field }) => (
+                      <FormItem><FormLabel>Model / Manufacturer</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="engineSerialNumber" render={({ field }) => (
+                      <FormItem><FormLabel>Engine Serial No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="unitSerialNumber" render={({ field }) => (
+                      <FormItem><FormLabel>Unit Serial No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="description" render={({ field }) => (
+                      <FormItem className="md:col-span-2"><FormLabel>Description</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+              </div>
+
+              <div className="md:col-span-1 space-y-2">
                 <FormLabel>Equipment Photo</FormLabel>
                 <div className="relative aspect-video w-full rounded-md border overflow-hidden">
                   <Image src={preview || equipment.imageUrl} alt={equipment.description} fill className="object-cover" />
@@ -126,19 +158,6 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
                   )}
                 />
               </div>
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Description</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} className="h-48" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
@@ -159,5 +178,3 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
     </Dialog>
   );
 }
-
-    

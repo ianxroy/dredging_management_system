@@ -47,8 +47,7 @@ export function AddEquipmentDialog() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [preview, setPreview] = React.useState<string | null>(null);
-  const formRef = React.useRef<HTMLFormElement>(null);
-
+  
   const form = useForm<NewEquipmentFormValues>({
     resolver: zodResolver(newEquipmentSchema),
     defaultValues: {
@@ -71,10 +70,17 @@ export function AddEquipmentDialog() {
   };
 
   async function onSubmit(data: NewEquipmentFormValues) {
-    if (!formRef.current) return;
-    
     setIsSubmitting(true);
-    const formData = new FormData(formRef.current);
+    const formData = new FormData();
+    
+    Object.entries(data).forEach(([key, value]) => {
+      if (key === 'image' && value instanceof FileList) {
+        if(value.length > 0) formData.append('image', value[0]);
+      } else if (value !== undefined && value !== null) {
+        formData.append(key, String(value));
+      }
+    });
+
     const result = await addEquipment(formData);
 
     if (result.success) {
@@ -112,7 +118,7 @@ export function AddEquipmentDialog() {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
                   <FormField control={form.control} name="dpcn" render={({ field }) => (
@@ -179,5 +185,3 @@ export function AddEquipmentDialog() {
     </Dialog>
   );
 }
-
-    

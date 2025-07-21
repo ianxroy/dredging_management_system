@@ -1058,19 +1058,20 @@ export async function getEquipment(): Promise<Equipment[]> {
 export async function addEquipment(formData: FormData) {
     try {
         const imageFile = formData.get('image') as File | null;
-        const dpcn = formData.get('dpcn') as string;
         
-        const docRef = doc(collection(db, EQUIPMENT_COLLECTION));
+        const docId = (formData.get('dpcn') as string).replace(/[^a-zA-Z0-9]/g, '');
+        const docRef = doc(db, EQUIPMENT_COLLECTION, docId);
+        
         let imageUrl = 'https://placehold.co/600x400.png';
 
         if (imageFile && imageFile.size > 0) {
-            const imageRef = ref(storage, `equipment/${docRef.id}-${imageFile.name}`);
+            const imageRef = ref(storage, `equipment/${docId}-${imageFile.name}`);
             await uploadBytes(imageRef, imageFile);
             imageUrl = await getDownloadURL(imageRef);
         }
 
         const newEquipment: Omit<Equipment, 'id'> = {
-            dpcn: dpcn,
+            dpcn: formData.get('dpcn') as string,
             type: formData.get('type') as string,
             model: formData.get('model') as string,
             description: formData.get('description') as string,
@@ -1090,11 +1091,10 @@ export async function addEquipment(formData: FormData) {
     }
 }
 
-export async function updateEquipment(data: { id: string, description: string, image?: File }) {
+export async function updateEquipment(data: { id: string, image?: File } & Partial<Omit<Equipment, 'id' | 'imageUrl'>>) {
     try {
-        const { id, description, image } = data;
+        const { id, image, ...updateData } = data;
         const equipmentRef = doc(db, EQUIPMENT_COLLECTION, id);
-        const updateData: Partial<Equipment> = { description };
 
         if (image) {
             const imageRef = ref(storage, `equipment/${id}-${image.name}`);
@@ -1110,5 +1110,3 @@ export async function updateEquipment(data: { id: string, description: string, i
         return { success: false, message: "Failed to update equipment." };
     }
 }
-
-    
