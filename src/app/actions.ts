@@ -985,39 +985,42 @@ export async function updateProjectStatus(formData: FormData) {
 // --- Equipment Actions ---
 
 async function seedEquipmentData() {
+    console.log("Seeding/updating equipment data...");
     const batch = writeBatch(db);
     const equipmentRef = collection(db, EQUIPMENT_COLLECTION);
-    let count = 0;
 
     for (const item of equipmentData) {
-        count++;
-        const docRef = doc(equipmentRef, item.dpcn.replace(/[^a-zA-Z0-9]/g, ''));
+        const docId = item.dpcn.replace(/[^a-zA-Z0-9]/g, '');
+        const docRef = doc(equipmentRef, docId);
+        
         const equipment: Omit<Equipment, 'id'> = {
             dpcn: item.dpcn,
             type: item.type,
             model: item.model,
-            location: 'Equipment Depot', // Default location
+            location: 'Equipment Depot',
             description: `This is a high-performance ${item.type}, identified by DPCN ${item.dpcn}, designed for various dredging operations. It offers reliability and efficiency for waterway maintenance.`,
             imageUrl: `https://placehold.co/600x400.png`,
             currentProjectId: null,
             engineSerialNumber: '',
             unitSerialNumber: ''
         };
-        batch.set(docRef, equipment);
+        batch.set(docRef, equipment, { merge: true }); // Use merge: true to upsert data
     }
     await batch.commit();
-    console.log(`Seeded ${count} equipment items into Firestore.`);
+    console.log(`Seeded/updated ${equipmentData.length} equipment items into Firestore.`);
 }
+
 
 export async function getEquipment(): Promise<Equipment[]> {
     try {
-        const equipmentRef = collection(db, EQUIPMENT_COLLECTION);
-        let snapshot = await getDocs(equipmentRef);
+        await seedEquipmentData(); // Always run the seed/update function
 
+        const equipmentRef = collection(db, EQUIPMENT_COLLECTION);
+        const snapshot = await getDocs(equipmentRef);
+        
         if (snapshot.empty) {
-            console.log("Equipment collection is empty, seeding data...");
-            await seedEquipmentData();
-            snapshot = await getDocs(equipmentRef); // Re-fetch after seeding
+            console.log("Equipment collection is empty even after seeding. Something might be wrong.");
+            return [];
         }
 
         const equipmentList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Equipment));
