@@ -12,25 +12,25 @@ interface InteractiveCarouselProps {
 
 export const InteractiveCarousel = ({ items }: InteractiveCarouselProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [endX, setEndX] = useState('0%');
   const [startX, setStartX] = useState('0%');
+  const [endX, setEndX] = useState('0%');
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && items.length > 0) {
-      const cardWidthVW = 70; 
-      const cardMaxWidthLG = 512; // From max-w-lg
-      const cardWidth = Math.min(window.innerWidth * (cardWidthVW / 100), cardMaxWidthLG);
-      
-      const gapRem = 2; // from gap-8 -> 2rem
-      const gapPx = gapRem * 16;
-      
-      const totalScrollWidth = (items.length - 1) * (cardWidth + gapPx);
-      
-      const startOffset = (window.innerWidth / 2) - (cardWidth / 2);
-      const endOffset = startOffset - totalScrollWidth;
+    if (typeof window !== 'undefined' && items.length > 0 && containerRef.current) {
+        const cardWidthVW = 70; 
+        const cardMaxWidthLG = 512; // From max-w-lg in Card component
+        const cardWidthPx = Math.min(window.innerWidth * (cardWidthVW / 100), cardMaxWidthLG);
+        
+        const gapRem = 2; // from gap-8 -> 2rem
+        const gapPx = gapRem * parseFloat(getComputedStyle(document.documentElement).fontSize);
+        
+        const totalScrollWidth = (items.length - 1) * (cardWidthPx + gapPx);
+        
+        const startOffset = (window.innerWidth / 2) - (cardWidthPx / 2);
+        const endOffset = startOffset - totalScrollWidth;
 
-      setStartX(`${startOffset}px`);
-      setEndX(`${endOffset}px`);
+        setStartX(`${startOffset}px`);
+        setEndX(`${endOffset}px`);
     }
   }, [items.length]);
 
@@ -42,7 +42,7 @@ export const InteractiveCarousel = ({ items }: InteractiveCarouselProps) => {
   const x = useTransform(scrollYProgress, [0, 1], [startX, endX]);
 
   return (
-    <section ref={containerRef} className="relative h-[300vh]">
+    <section ref={containerRef} className="relative h-[300vh] bg-primary text-primary-foreground">
       <div className="sticky top-0 h-screen flex items-center overflow-hidden">
         <motion.div style={{ x }} className="flex gap-8">
           {items.map((item, index) => {
@@ -62,11 +62,11 @@ const Card = ({ item }: CardProps) => {
   return (
     <div
       className={cn(
-        'group relative h-[450px] w-[70vw] max-w-lg shrink-0 overflow-hidden rounded-2xl shadow-2xl bg-black/20 backdrop-blur-lg',
+        'group relative h-[450px] w-[70vw] max-w-lg shrink-0 overflow-hidden rounded-2xl shadow-2xl bg-black/20',
         'md:h-[500px] md:w-[40vw] md:max-w-xl'
       )}
     >
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-0 transition-transform duration-300 group-hover:scale-105">
         {item.mediaType === 'video' ? (
           <video
             src={item.src}
