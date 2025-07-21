@@ -3,9 +3,9 @@
 
 import React from 'react';
 import type { CarouselItem, Equipment } from '@/lib/types';
-import { InteractiveCarousel } from './interactive-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
 import { AnimatedSection } from './animated-section';
+import { MediaCarousel } from './media-carousel';
 
 interface HomepageContentProps {
   carouselItems: CarouselItem[];
@@ -16,9 +16,9 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
 
   return (
     <main>
-      <section className="relative z-0 w-full bg-primary text-primary-foreground">
+      <section className="relative z-0 w-full bg-primary text-primary-foreground py-12 md:py-24 flex items-center justify-center min-h-[70vh]">
         {carouselItems.length > 0 ? (
-            <InteractiveCarousel items={carouselItems} />
+            <MediaCarousel items={carouselItems} />
         ) : (
             <div className="text-center h-screen flex flex-col items-center justify-center">
                 <h2 className="text-2xl font-bold">Welcome to Dredging Management System</h2>

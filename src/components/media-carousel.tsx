@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import type { CarouselItem } from '@/lib/types';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import type SwiperCore from 'swiper';
@@ -10,6 +10,33 @@ import 'swiper/css';
 import 'swiper/css/effect-coverflow';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
+import { useMediaDimensions } from '@/hooks/use-media-dimensions';
+import { Skeleton } from './ui/skeleton';
+
+const Slide = ({ item }: { item: CarouselItem }) => {
+    const { width, height, loading } = useMediaDimensions(item.src);
+    const aspectRatio = width && height ? width / height : 16 / 9;
+    const slideHeight = 400; // max-height from css
+
+    if (loading) {
+        return (
+            <div style={{ width: `${slideHeight * (16 / 9)}px` }}>
+                <Skeleton className="w-full h-full bg-white/20" />
+            </div>
+        );
+    }
+
+    return (
+        <div style={{ width: `${slideHeight * aspectRatio}px` }}>
+             {item.mediaType === 'video' ? (
+                <video src={item.src} loop autoPlay muted playsInline />
+            ) : (
+                <img src={item.src} alt={item.alt} />
+            )}
+        </div>
+    )
+}
+
 
 interface MediaCarouselProps {
   items: CarouselItem[];
@@ -17,8 +44,6 @@ interface MediaCarouselProps {
 
 export function MediaCarousel({ items }: MediaCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [swiperInstance, setSwiperInstance] = useState<SwiperCore | null>(null);
-  
   const [contentKey, setContentKey] = useState(0);
 
   const handleSlideChange = (swiper: SwiperCore) => {
@@ -64,15 +89,10 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         modules={[EffectCoverflow, Navigation, Autoplay, Pagination, Mousewheel]}
         className="media-carousel"
         onSlideChange={handleSlideChange}
-        onSwiper={setSwiperInstance}
       >
         {items.map((item, index) => (
           <SwiperSlide key={item.id || index}>
-            {item.mediaType === 'video' ? (
-              <video src={item.src} loop autoPlay muted playsInline />
-            ) : (
-              <img src={item.src} alt={item.alt} />
-            )}
+            <Slide item={item} />
           </SwiperSlide>
         ))}
       </Swiper>
