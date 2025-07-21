@@ -28,6 +28,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, PlusCircle, Save } from 'lucide-react';
 import { addEquipment } from '@/app/actions';
 import { Textarea } from '@/components/ui/textarea';
+import Image from 'next/image';
 
 const newEquipmentSchema = z.object({
   dpcn: z.string().min(1, 'DPCN / DPWH No. is required.'),
@@ -36,6 +37,7 @@ const newEquipmentSchema = z.object({
   description: z.string().min(1, 'Description is required.'),
   engineSerialNumber: z.string().optional(),
   unitSerialNumber: z.string().optional(),
+  image: z.custom<FileList>().optional(),
 });
 
 type NewEquipmentFormValues = z.infer<typeof newEquipmentSchema>;
@@ -44,6 +46,8 @@ export function AddEquipmentDialog() {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [preview, setPreview] = React.useState<string | null>(null);
+  const formRef = React.useRef<HTMLFormElement>(null);
 
   const form = useForm<NewEquipmentFormValues>({
     resolver: zodResolver(newEquipmentSchema),
@@ -57,9 +61,21 @@ export function AddEquipmentDialog() {
     },
   });
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setPreview(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
   async function onSubmit(data: NewEquipmentFormValues) {
+    if (!formRef.current) return;
+    
     setIsSubmitting(true);
-    const result = await addEquipment(data);
+    const formData = new FormData(formRef.current);
+    const result = await addEquipment(formData);
 
     if (result.success) {
       toast({
@@ -68,6 +84,7 @@ export function AddEquipmentDialog() {
       });
       setIsOpen(false);
       form.reset();
+      setPreview(null);
     } else {
       toast({
         title: "Error",
@@ -87,7 +104,7 @@ export function AddEquipmentDialog() {
           Add New Equipment
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">Add New Equipment</DialogTitle>
           <DialogDescription>
@@ -95,26 +112,53 @@ export function AddEquipmentDialog() {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <FormField control={form.control} name="dpcn" render={({ field }) => (
-                  <FormItem><FormLabel>DPCN / DPWH No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="type" render={({ field }) => (
-                  <FormItem><FormLabel>Equipment Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="model" render={({ field }) => (
-                  <FormItem><FormLabel>Model / Manufacturer</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="description" render={({ field }) => (
-                  <FormItem><FormLabel>Description</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-               <FormField control={form.control} name="engineSerialNumber" render={({ field }) => (
-                  <FormItem><FormLabel>Engine Serial No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-               <FormField control={form.control} name="unitSerialNumber" render={({ field }) => (
-                  <FormItem><FormLabel>Unit Serial No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
+          <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 content-start">
+                  <FormField control={form.control} name="dpcn" render={({ field }) => (
+                      <FormItem><FormLabel>DPCN / DPWH No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="type" render={({ field }) => (
+                      <FormItem><FormLabel>Equipment Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="model" render={({ field }) => (
+                      <FormItem><FormLabel>Model / Manufacturer</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="engineSerialNumber" render={({ field }) => (
+                      <FormItem><FormLabel>Engine Serial No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="unitSerialNumber" render={({ field }) => (
+                      <FormItem><FormLabel>Unit Serial No.</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="description" render={({ field }) => (
+                      <FormItem className="md:col-span-2"><FormLabel>Description</FormLabel><FormControl><Textarea {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+              </div>
+               <div className="md:col-span-1 space-y-2">
+                <FormLabel>Equipment Photo (Optional)</FormLabel>
+                <div className="relative aspect-video w-full rounded-md border overflow-hidden">
+                  <Image src={preview || 'https://placehold.co/600x400.png'} alt="Equipment preview" fill className="object-cover" />
+                </div>
+                <FormField
+                  control={form.control}
+                  name="image"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            field.onChange(e.target.files);
+                            handleFileChange(e);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>

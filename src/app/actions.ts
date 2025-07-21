@@ -1055,15 +1055,32 @@ export async function getEquipment(): Promise<Equipment[]> {
 }
 
 
-export async function addEquipment(data: Omit<Equipment, 'id' | 'location' | 'imageUrl' | 'currentProjectId'> & { imageUrl?: string }) {
+export async function addEquipment(formData: FormData) {
     try {
+        const imageFile = formData.get('image') as File | null;
+        const dpcn = formData.get('dpcn') as string;
+        
         const docRef = doc(collection(db, EQUIPMENT_COLLECTION));
+        let imageUrl = 'https://placehold.co/600x400.png';
+
+        if (imageFile && imageFile.size > 0) {
+            const imageRef = ref(storage, `equipment/${docRef.id}-${imageFile.name}`);
+            await uploadBytes(imageRef, imageFile);
+            imageUrl = await getDownloadURL(imageRef);
+        }
+
         const newEquipment: Omit<Equipment, 'id'> = {
-            ...data,
+            dpcn: dpcn,
+            type: formData.get('type') as string,
+            model: formData.get('model') as string,
+            description: formData.get('description') as string,
+            engineSerialNumber: formData.get('engineSerialNumber') as string || '',
+            unitSerialNumber: formData.get('unitSerialNumber') as string || '',
             location: 'Equipment Depot',
-            imageUrl: data.imageUrl || 'https://placehold.co/600x400.png',
+            imageUrl: imageUrl,
             currentProjectId: null
         };
+
         await setDoc(docRef, newEquipment);
         revalidatePath('/dashboard/equipment');
         return { success: true, message: "Equipment added successfully." };
