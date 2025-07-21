@@ -26,7 +26,7 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
             }}
             plugins={[
                 Autoplay({
-                  delay: 3000,
+                  delay: 7000,
                 }),
               ]}
             className="w-full max-w-5xl mx-auto"
