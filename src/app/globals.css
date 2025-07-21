@@ -67,3 +67,12 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Custom Swiper Styles */
+.swiper-pagination-progressbar {
+  background: hsl(var(--muted-foreground) / 0.25);
+}
+
+.swiper-pagination-progressbar-fill {
+  background: hsl(var(--primary));
+}
