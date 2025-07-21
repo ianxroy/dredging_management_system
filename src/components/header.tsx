@@ -25,7 +25,7 @@ export function Header() {
                     <span className="sr-only">Open navigation menu</span>
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-56">
                 {navItems.map((item) => (
                     <DropdownMenuItem key={item.label} asChild>
                         <Link
