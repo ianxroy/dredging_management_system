@@ -21,6 +21,12 @@ export function Header() {
           Equipment
         </Link>
         <Link
+          href="/transparency"
+          className="text-sm font-medium hover:underline underline-offset-4"
+        >
+          Transparency
+        </Link>
+        <Link
           href="/#about"
           className="text-sm font-medium hover:underline underline-offset-4"
         >

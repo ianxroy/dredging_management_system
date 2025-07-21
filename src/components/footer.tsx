@@ -11,6 +11,9 @@ export function Footer() {
         © {new Date().getFullYear()} DPWH Region V. All rights reserved.
       </p>
       <nav className="sm:ml-4 flex gap-4 sm:gap-6">
+         <Link href="/transparency" className="text-xs hover:underline underline-offset-4">
+          Transparency
+        </Link>
         <Link href="#" className="text-xs hover:underline underline-offset-4">
           Terms of Service
         </Link>
