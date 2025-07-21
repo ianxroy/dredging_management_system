@@ -21,7 +21,7 @@ export function Header() {
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon">
-                    <Menu className="h-5 w-5" />
+                    <Menu className="h-6 w-6" />
                     <span className="sr-only">Open navigation menu</span>
                 </Button>
             </DropdownMenuTrigger>

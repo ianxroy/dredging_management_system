@@ -28,12 +28,10 @@ const nextConfig: NextConfig = {
     serverComponentsExternalPackages: ['firebase-admin'],
   },
   webpack: (config, { isServer }) => {
-    if (!isServer) {
-        config.watchOptions = {
-            poll: 1000,
-            aggregateTimeout: 300,
-        };
-    }
+    config.watchOptions = {
+        poll: 1000,
+        aggregateTimeout: 300,
+    };
     return config;
   },
 };
