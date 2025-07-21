@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu, Package, Waypoints } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const navItems = [
     { href: "/projects", icon: Package, label: "Projects" },
@@ -18,28 +18,27 @@ export function Header() {
         <Button asChild>
           <Link href="/login">Login</Link>
         </Button>
-        <Sheet>
-            <SheetTrigger asChild>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon">
                     <Menu className="h-5 w-5" />
                     <span className="sr-only">Open navigation menu</span>
                 </Button>
-            </SheetTrigger>
-            <SheetContent side="right">
-                <nav className="grid gap-4 text-lg font-medium p-6">
-                    {navItems.map((item) => (
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                {navItems.map((item) => (
+                    <DropdownMenuItem key={item.label} asChild>
                         <Link
-                            key={item.label}
                             href={item.href}
-                            className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+                            className="flex items-center gap-3"
                         >
                             <item.icon className="h-5 w-5" />
                             {item.label}
                         </Link>
-                    ))}
-                </nav>
-            </SheetContent>
-        </Sheet>
+                    </DropdownMenuItem>
+                ))}
+            </DropdownMenuContent>
+        </DropdownMenu>
       </nav>
     </header>
   );
