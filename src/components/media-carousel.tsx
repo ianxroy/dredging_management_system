@@ -36,6 +36,8 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         centeredSlides={true}
         loop={false}
         pagination={{
+          el: '.swiper-pagination',
+          type: 'progressbar',
           clickable: true,
         }}
         mousewheel={{
@@ -52,6 +54,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         }}
         className="w-full h-[70vh] max-w-7xl"
       >
+        <div className="swiper-pagination"></div>
         {items.map((item, index) => (
           <SwiperSlide 
             key={item.id || index} 
@@ -89,7 +92,6 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
             </div>
           </SwiperSlide>
         ))}
-        <div className="swiper-pagination"></div>
       </Swiper>
     </div>
   );

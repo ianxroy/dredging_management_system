@@ -71,25 +71,27 @@
 /* Pagination Styles */
 .swiper-pagination {
   position: absolute;
-  display: flex;
-  justify-content: center;
-  gap: 8px;
   z-index: 10;
-  bottom: 2rem !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 4px !important;
+  background: rgba(255, 255, 255, 0.2);
 }
 
-.swiper-pagination-bullet {
-  width: 10px;
-  height: 10px;
-  background: rgba(255, 255, 255, 0.5);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.3s ease;
+.swiper-pagination-progressbar .swiper-pagination-progressbar-fill {
+  background: hsl(var(--primary-foreground));
+  transform-origin: left;
 }
 
-.swiper-pagination-bullet-active {
-  background: white;
-  transform: scale(1.2);
+.swiper-container-vertical > .swiper-pagination-progressbar, .swiper-vertical > .swiper-pagination-progressbar {
+    width: 4px !important;
+    height: 100% !important;
+    top: 0 !important;
+    left: 0 !important;
+    background: rgba(255, 255, 255, 0.2);
 }
 
-
+.swiper-container-vertical > .swiper-pagination-progressbar .swiper-pagination-progressbar-fill, .swiper-vertical > .swiper-pagination-progressbar .swiper-pagination-progressbar-fill {
+    transform-origin: top;
+}
