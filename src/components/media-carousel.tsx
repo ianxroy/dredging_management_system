@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -39,6 +40,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         centeredSlides={true}
         loop={false}
         effect={'coverflow'}
+        autoHeight={true}
         coverflowEffect={{
           rotate: 0, // Reduced from 50 for better centering
           stretch: 0,
