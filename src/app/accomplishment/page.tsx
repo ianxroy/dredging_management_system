@@ -337,12 +337,25 @@ export default function AccomplishmentPage() {
                     display: flex;
                     flex-direction: column;
                     height: 100vh;
+                    position: relative;
+                }
+                 .gallery-page-container::after {
+                    content: '';
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    background: radial-gradient(circle, transparent 50%, rgba(0,0,0,0.5) 100%);
+                    pointer-events: none;
+                    z-index: 1;
                 }
                 main.gallery-main {
                     flex-grow: 1;
                     display: flex;
                     justify-content: center;
                     align-items: center;
+                    z-index: 2;
                 }
                 .gallery-container {
                     width: 80%;
