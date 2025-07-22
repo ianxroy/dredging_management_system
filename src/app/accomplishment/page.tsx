@@ -20,14 +20,19 @@ interface Position {
 
 const generateNonCollidingPositions = (count: number): Position[] => {
     const positions: Position[] = [];
-    const maxAttempts = 100; // Prevent infinite loops
-    const minSize = 15; // vmin
-    const maxSize = 25; // vmin
+    const maxAttempts = 150; // Increased max attempts
+    
+    // Adjust min and max size based on the number of items
+    const baseMinSize = 15; // vmin
+    const baseMaxSize = 25; // vmin
+    const sizeAdjustmentFactor = count < 10 ? (10 - count) * 2 : 0; // Increase size if count is less than 10
+    const minSize = baseMinSize + sizeAdjustmentFactor;
+    const maxSize = baseMaxSize + sizeAdjustmentFactor;
 
     const doesCollide = (newPos: Position, existingPositions: Position[]): boolean => {
         for (const existingPos of existingPositions) {
-            // Simple AABB collision detection with a small buffer
-            const buffer = 2; // in vmin, to ensure some spacing
+            // Simple AABB collision detection with an increased buffer
+            const buffer = 10; // Further increased buffer to ensure more spacing
             if (
                 newPos.left < existingPos.left + existingPos.width + buffer &&
                 newPos.left + newPos.width + buffer > existingPos.left &&
@@ -35,21 +40,37 @@ const generateNonCollidingPositions = (count: number): Position[] => {
                 newPos.top + newPos.height + buffer > existingPos.top
             ) {
                 return true;
-            }
-        }
+            };
+        };
         return false;
     };
+
+    // Calculate max possible top and left based on max size and padding
+    // This is a more conservative estimation to avoid footer collision
+    // Assuming max media height is maxSize vmin, and there's pb-8 (roughly 2rem or 32px) padding
+    // Converting vmin to percentage and considering footer height would be more precise
+    // For simplicity, let's assume a fixed safe margin from the bottom.
+    const safeBottomMargin = 10; // Percentage from bottom
+    const maxAllowedTop = 100 - maxSize - safeBottomMargin; // Subtract max size and a safe margin
+    const maxAllowedLeft = 100 - maxSize; // Subtract max size in vmin
+
+    // Ensure minimum ranges are respected
+    const centralArea = { top: [40, Math.min(60, maxAllowedTop)], left: [30, Math.min(70, maxAllowedLeft)] };
+    const wideArea = { top: [35, Math.min(85, maxAllowedTop)], left: [5, Math.min(95, maxAllowedLeft)] }; // Expanded area, limited by maxAllowed
 
     for (let i = 0; i < count; i++) {
         let newPos: Position;
         let attempt = 0;
         let collided: boolean;
 
+        const isCentral = i < Math.ceil(count / 3); // Prioritize center for the first third of items
+        const area = isCentral ? centralArea : wideArea;
+
         do {
             const size = Math.random() * (maxSize - minSize) + minSize;
             newPos = {
-                top: Math.random() * (85 - 35) + 35, // Percentage from top
-                left: Math.random() * 90 + 5, // Percentage from left
+                top: Math.random() * (area.top[1] - area.top[0]) + area.top[0], 
+                left: Math.random() * (area.left[1] - area.left[0]) + area.left[0], 
                 width: size, // vmin
                 height: size, // vmin
                 zIndex: Math.floor(Math.random() * 10),
@@ -58,8 +79,10 @@ const generateNonCollidingPositions = (count: number): Position[] => {
             attempt++;
         } while (collided && attempt < maxAttempts);
         
+        // If after maxAttempts a non-colliding position is not found, add the position anyway
+        // This might result in some overlap but prevents infinite loops
         positions.push(newPos);
-    }
+    };
     return positions;
 };
 
@@ -73,7 +96,8 @@ export default function AccomplishmentPage() {
 
   useEffect(() => {
     // Generate skeleton positions only once on the client
-    setSkeletonPositions(generateNonCollidingPositions(8));
+    // We can pass a placeholder count here as the actual count is fetched later
+    setSkeletonPositions(generateNonCollidingPositions(8)); 
   }, []);
 
   useEffect(() => {
@@ -82,6 +106,7 @@ export default function AccomplishmentPage() {
       const fetchedItems = await getAccomplishmentItems();
       setItems(fetchedItems);
       if (fetchedItems.length > 0) {
+        // Pass the actual count to generateNonCollidingPositions
         setPositions(generateNonCollidingPositions(fetchedItems.length));
       }
       setLoading(false);
@@ -101,6 +126,7 @@ export default function AccomplishmentPage() {
     initial: { y: 0, scale: 1, filter: 'blur(0px)' },
     animate: {
       y: [0, -10, 0, 10, 0],
+      x: [0, 5, 0, -5, 0], // Added horizontal motion
       transition: {
         duration: Math.random() * 5 + 8, // Slower, more varied
         repeat: Infinity,
@@ -134,7 +160,7 @@ export default function AccomplishmentPage() {
           </motion.div>
         </div>
         
-        <div className="flex-1 relative w-full h-full">
+        <div className="flex-1 relative w-full h-full px-4 pb-8">
             <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-primary/40 to-gray-900 opacity-60" />
             <div className="absolute inset-0 bg-gradient-radial from-transparent to-black/70" />
             

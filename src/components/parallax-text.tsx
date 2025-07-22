@@ -50,7 +50,7 @@ export function ParallaxText({ children, baseVelocity = 100, className }: Parall
   });
 
   return (
-    <div className="parallax">
+    <div className="parallax" style={{ position: 'fixed', top: 0, left: 0, width: '100%', pointerEvents: 'none' }}>
       <motion.div className={cn("scroller", className)} style={{ x }}>
         <span>{children} </span>
         <span>{children} </span>

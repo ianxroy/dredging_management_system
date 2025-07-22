@@ -36,7 +36,8 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
             style={{ y }}
         >
           <div className="py-4">
-            <ParallaxText baseVelocity={-1} className="text-primary-foreground/50">DPWH Region V Dredging Management</ParallaxText>
+            <ParallaxText baseVelocity={-1} className="text-primary-foreground/60">DEPARTMENT OF PUBLIC WORKS AND HIGHWAY</ParallaxText>
+            <ParallaxText baseVelocity={-2} className="text-primary-foreground/60">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</ParallaxText>
           </div>
         </motion.div>
         
@@ -49,7 +50,7 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
             style={{ y: useTransform(scrollYProgress, [0, 1], ['-100%', '0%']) }}
         >
             <div className="py-4">
-                <ParallaxText baseVelocity={1} className="text-primary-foreground/50">Innovation & Progress</ParallaxText>
+                <ParallaxText baseVelocity={1} className="text-primary-foreground/50">Ensuring river channels are maintained and cleared to mitigate flooding and protect lives.</ParallaxText>
             </div>
         </motion.div>
       </section>
@@ -71,18 +72,6 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
                 </div>
             </div>
           </AnimatedSection>
-      </section>
-
-      <section id="about" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-background">
-        <AnimatedSection>
-          <div className="container px-4 md:px-6">
-          <div className="flex flex-col items-center justify-center space-y-4 text-center">
-              <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed">
-                  Ensuring river channels are maintained and cleared to mitigate flooding and protect lives.
-              </p>
-          </div>
-          </div>
-        </AnimatedSection>
       </section>
     </main>
   );

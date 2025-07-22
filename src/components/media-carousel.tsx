@@ -1,13 +1,18 @@
-
 'use client';
 
 import React from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Pagination, Mousewheel, Parallax, A11y, EffectCards, EffectCoverflow } from 'swiper/modules';
+import {
+  Pagination,
+  Mousewheel,
+  Parallax,
+  A11y,
+  EffectCards,
+  EffectCoverflow,
+} from 'swiper/modules';
 import type { CarouselItem } from '@/lib/types';
 import Image from 'next/image';
 
-// Import Swiper styles
 import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/parallax';
@@ -19,19 +24,29 @@ interface MediaCarouselProps {
 export function MediaCarousel({ items }: MediaCarouselProps) {
   if (!items || items.length === 0) {
     return (
-        <div className="w-full max-w-4xl text-center p-8 bg-black/20 rounded-lg">
-          <h3 className="text-2xl font-bold font-headline text-white">Content Coming Soon</h3>
-          <p className="text-white/80 mt-2">Our projects and activities will be showcased here. Please check back later.</p>
-        </div>
+      <div className="w-full max-w-4xl text-center p-8 bg-black/20 rounded-lg">
+        <h3 className="text-2xl font-bold font-headline text-white">
+          Content Coming Soon
+        </h3>
+        <p className="text-white/80 mt-2">
+          Our projects and activities will be showcased here. Please check back later.
+        </p>
+      </div>
     );
   }
 
   return (
     <div className="w-full h-full flex items-center justify-center px-4">
       <Swiper
-        effect={'coverflow'}
-        modules={[Pagination, Mousewheel, Parallax, A11y, EffectCoverflow]}
-        direction={'vertical'}
+        effect="coverflow"
+        modules={[
+          Pagination,
+          Mousewheel,
+          Parallax,
+          A11y,
+          EffectCoverflow,
+        ]}
+        direction="vertical"
         speed={1000}
         slidesPerView={1}
         centeredSlides={true}
@@ -44,8 +59,9 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         mousewheel={{
           forceToAxis: true,
           releaseOnEdges: true,
-          sensitivity: 1,
         }}
+        touchReleaseOnEdges={true}
+        nested={true}
         parallax={true}
         watchSlidesProgress={true}
         a11y={{
@@ -57,11 +73,8 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
       >
         <div className="swiper-pagination"></div>
         {items.map((item, index) => (
-          <SwiperSlide 
-            key={item.id || index} 
-            className="w-full"
-          >
-            <div 
+          <SwiperSlide key={item.id || index} className="w-full">
+            <div
               className="relative w-full h-full shadow-2xl rounded-lg overflow-hidden bg-black/20"
               data-swiper-parallax="-300"
             >
@@ -82,13 +95,19 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                   className="object-cover w-full h-full"
                 />
               )}
-                <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent">
-                  <h3 className="text-2xl md:text-3xl font-bold font-headline text-white" data-swiper-parallax-x="-200">
-                      {item.title}
-                  </h3>
-                  <p className="text-md md:text-lg text-white/80 mt-2" data-swiper-parallax-x="-100">
-                      {item.description}
-                  </p>
+              <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent">
+                <h3
+                  className="text-2xl md:text-3xl font-bold font-headline text-white"
+                  data-swiper-parallax-x="-200"
+                >
+                  {item.title}
+                </h3>
+                <p
+                  className="text-md md:text-lg text-white/80 mt-2"
+                  data-swiper-parallax-x="-100"
+                >
+                  {item.description}
+                </p>
               </div>
             </div>
           </SwiperSlide>
