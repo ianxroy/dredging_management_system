@@ -1,6 +1,7 @@
 
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -64,16 +65,20 @@ export async function updateUserProfilePicture(userId: string, dataUrl: string) 
 
 export async function getRegistrationRequests(): Promise<RegistrationRequest[]> {
     try {
-        const q = query(collection(db, REGISTRATION_REQUESTS_COLLECTION), where("status", "==", "pending"));
-        const snapshot = await getDocs(q);
+        // Fetch all requests and filter in code to avoid needing a composite index on the live environment.
+        const snapshot = await getDocs(collection(db, REGISTRATION_REQUESTS_COLLECTION));
         if (snapshot.empty) {
             return [];
         }
-        return snapshot.docs.map(doc => ({
+        
+        const allRequests = snapshot.docs.map(doc => ({
             ...doc.data(),
             id: doc.id,
             timestamp: doc.data().timestamp.toDate().toISOString(),
         } as RegistrationRequest));
+
+        return allRequests.filter(request => request.status === 'pending');
+
     } catch (error) {
         console.error("Error fetching registration requests:", error);
         return [];
