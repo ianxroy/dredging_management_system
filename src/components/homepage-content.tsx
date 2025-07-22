@@ -17,13 +17,15 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
 
   return (
     <main className="relative bg-primary">
-      <section className="w-full min-h-screen flex items-center justify-center pt-24 pb-12 relative z-10 overflow-hidden">
-        <div className="absolute inset-0 z-0 opacity-10">
-            <ParallaxText baseVelocity={-1}>DPWH Region V Dredging Management</ParallaxText>
-            <ParallaxText baseVelocity={1}>Innovation & Progress</ParallaxText>
+      <section className="w-full min-h-screen flex flex-col justify-center pt-24 pb-12 relative z-10 overflow-hidden">
+        <div className="opacity-10 py-4">
+          <ParallaxText baseVelocity={-1}>DPWH Region V Dredging Management</ParallaxText>
         </div>
         <div className="relative z-10 w-full">
             <MediaCarousel items={carouselItems} />
+        </div>
+        <div className="opacity-10 py-4">
+          <ParallaxText baseVelocity={1}>Innovation & Progress</ParallaxText>
         </div>
       </section>
       
@@ -39,7 +41,9 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
                         We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.
                     </p>
                 </div>
-                 <EquipmentCarousel equipmentList={equipmentList} />
+                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <EquipmentCarousel equipmentList={equipmentList} />
+                </div>
             </div>
           </AnimatedSection>
       </section>
