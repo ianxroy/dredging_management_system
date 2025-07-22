@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Pagination, Mousewheel, Parallax, A11y, Autoplay } from 'swiper/modules';
+import { Pagination, Mousewheel, Parallax, A11y } from 'swiper/modules';
 import type { CarouselItem } from '@/lib/types';
 import Image from 'next/image';
 
@@ -29,16 +29,12 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   return (
     <div className="w-full h-full flex items-center justify-center px-4">
       <Swiper
-        modules={[Pagination, Mousewheel, Parallax, A11y, Autoplay]}
+        modules={[Pagination, Mousewheel, Parallax, A11y]}
         direction={'vertical'}
         speed={1000}
         slidesPerView={1}
         centeredSlides={true}
-        loop={true}
-        autoplay={{
-          delay: 5000,
-          disableOnInteraction: false,
-        }}
+        loop={false}
         pagination={{
           clickable: true,
         }}
