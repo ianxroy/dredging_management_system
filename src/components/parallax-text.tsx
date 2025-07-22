@@ -50,9 +50,6 @@ export function ParallaxText({ children, baseVelocity = 100 }: ParallaxProps) {
     <div className="parallax">
       <motion.div className="scroller" style={{ x }}>
         <span>{children} </span>
-        <span>{children} </span>
-        <span>{children} </span>
-        <span>{children} </span>
       </motion.div>
     </div>
   );

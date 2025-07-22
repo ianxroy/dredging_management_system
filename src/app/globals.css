@@ -111,6 +111,7 @@
   white-space: nowrap;
   flex-wrap: nowrap;
   color: hsl(var(--primary-foreground));
+  opacity: 0.9;
 }
 
 .parallax span {
