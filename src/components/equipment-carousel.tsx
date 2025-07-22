@@ -4,6 +4,11 @@
 import * as React from "react"
 import type { Equipment } from "@/lib/types"
 import { EquipmentCard } from "./equipment-card"
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Autoplay, Mousewheel } from 'swiper/modules';
+
+import 'swiper/css';
+import 'swiper/css/autoplay';
 
 interface EquipmentCarouselProps {
     equipmentList: Equipment[]
@@ -14,10 +19,37 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
         return <p className="text-center text-white/80">No equipment to display.</p>
     }
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {equipmentList.slice(0, 3).map((equipment) => (
-                 <EquipmentCard key={equipment.id} equipment={equipment} />
+        <Swiper
+            modules={[Autoplay, Mousewheel]}
+            loop={true}
+            autoplay={{
+                delay: 2500,
+                disableOnInteraction: false,
+            }}
+            mousewheel={true}
+            spaceBetween={30}
+            slidesPerView={1}
+            breakpoints={{
+                640: {
+                  slidesPerView: 1,
+                  spaceBetween: 20,
+                },
+                768: {
+                  slidesPerView: 2,
+                  spaceBetween: 40,
+                },
+                1024: {
+                  slidesPerView: 3,
+                  spaceBetween: 50,
+                },
+              }}
+            className="w-full"
+        >
+            {equipmentList.map((equipment) => (
+                <SwiperSlide key={equipment.id}>
+                    <EquipmentCard equipment={equipment} />
+                </SwiperSlide>
             ))}
-        </div>
+        </Swiper>
     )
 }
