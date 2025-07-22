@@ -12,15 +12,13 @@ import {
   useAnimationFrame
 } from "framer-motion";
 import { wrap } from "@motionone/utils";
-import { cn } from "@/lib/utils";
 
 interface ParallaxProps {
   children: string;
   baseVelocity: number;
-  className?: string;
 }
 
-export function ParallaxText({ children, baseVelocity = 100, className }: ParallaxProps) {
+export function ParallaxText({ children, baseVelocity = 100 }: ParallaxProps) {
   const baseX = useMotionValue(0);
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
@@ -45,13 +43,12 @@ export function ParallaxText({ children, baseVelocity = 100, className }: Parall
     }
 
     moveBy += directionFactor.current * moveBy * velocityFactor.get();
-
     baseX.set(baseX.get() + moveBy);
   });
 
   return (
-    <div className="parallax" style={{ position: 'fixed', top: 0, left: 0, width: '100%', pointerEvents: 'none' }}>
-      <motion.div className={cn("scroller", className)} style={{ x }}>
+    <div className="parallax">
+      <motion.div className="scroller" style={{ x }}>
         <span>{children} </span>
         <span>{children} </span>
         <span>{children} </span>

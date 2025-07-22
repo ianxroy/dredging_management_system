@@ -17,42 +17,18 @@ interface HomepageContentProps {
 
 export function HomepageContent({ carouselItems, equipmentList }: HomepageContentProps) {
   const mainRef = useRef<HTMLElement>(null);
-  const carouselSectionRef = useRef<HTMLDivElement>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: carouselSectionRef,
-    offset: ['start start', 'end end'],
-  });
-
-  const y = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
-
-
+  
   return (
     <main ref={mainRef} className="relative">
       
-      <section ref={carouselSectionRef} className="w-full min-h-screen flex flex-col justify-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary">
-        <motion.div 
-            className="absolute top-0 left-0 w-full opacity-10 z-0"
-            style={{ y }}
-        >
-          <div className="py-4">
-            <ParallaxText baseVelocity={-1} className="text-primary-foreground/60">DEPARTMENT OF PUBLIC WORKS AND HIGHWAY</ParallaxText>
-            <ParallaxText baseVelocity={-2} className="text-primary-foreground/60">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</ParallaxText>
-          </div>
-        </motion.div>
+      <section className="w-full min-h-screen flex flex-col justify-center items-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary">
+        <ParallaxText baseVelocity={-5}>DEPARTMENT OF PUBLIC WORKS AND HIGHWAY</ParallaxText>
         
-        <div className="relative z-10 w-full">
+        <div className="relative z-10 w-full my-8">
             <MediaCarousel items={carouselItems} />
         </div>
         
-         <motion.div 
-            className="absolute bottom-0 left-0 w-full opacity-10 z-0"
-            style={{ y: useTransform(scrollYProgress, [0, 1], ['-100%', '0%']) }}
-        >
-            <div className="py-4">
-                <ParallaxText baseVelocity={1} className="text-primary-foreground/50">Ensuring river channels are maintained and cleared to mitigate flooding and protect lives.</ParallaxText>
-            </div>
-        </motion.div>
+        <ParallaxText baseVelocity={5}>Mobilizing and Managing Equipment that safeguards communities and infrastructures.</ParallaxText>
       </section>
       
       <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-orange-custom">
@@ -61,13 +37,13 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
                     <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm text-primary-foreground font-semibold">Our Fleet</div>
                     <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline text-primary-foreground">
-                        State-of-the-Art Equipment
+                        Dredging Equipments
                     </h2>
                     <p className="max-w-[900px] text-white/80 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
                         We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.
                     </p>
                 </div>
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl">
                     <EquipmentCarousel equipmentList={equipmentList} />
                 </div>
             </div>
