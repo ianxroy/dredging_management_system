@@ -68,15 +68,30 @@
   }
 }
 
-/* Pagination Styles */
-.swiper-pagination-bullet {
-  background: hsl(var(--primary-foreground) / 0.5);
-  opacity: 1;
+/* Vertical Carousel Progress Bar */
+.swiper-pagination-progressbar {
+  position: absolute;
+  left: 8px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 4px !important;
+  height: 50% !important;
+  background-color: hsl(var(--primary-foreground) / 0.2) !important;
 }
 
-.swiper-pagination-bullet-active {
-  background: hsl(var(--primary-foreground));
+.swiper-pagination-progressbar .swiper-pagination-progressbar-fill {
+  background-color: hsl(var(--primary-foreground)) !important;
+  transform-origin: top !important;
 }
+
+/* Horizontal Carousel Progress Bar */
+.swiper-pagination-equipment .swiper-pagination-progressbar-fill {
+  background-color: hsl(var(--primary)) !important;
+}
+.swiper-pagination-equipment {
+   background-color: hsl(var(--primary) / 0.2) !important;
+}
+
 
 .parallax {
   overflow: hidden;

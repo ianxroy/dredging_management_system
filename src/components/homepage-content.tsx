@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useRef, useLayoutEffect } from 'react';
 import type { CarouselItem, Equipment } from '@/lib/types';
 import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
@@ -14,10 +14,12 @@ interface HomepageContentProps {
 }
 
 export function HomepageContent({ carouselItems, equipmentList }: HomepageContentProps) {
-
+  const mainRef = useRef<HTMLElement>(null);
+  
   return (
-    <main className="relative bg-primary">
-      <section className="w-full min-h-screen flex flex-col justify-center pt-24 pb-12 relative z-10 overflow-hidden">
+    <main ref={mainRef} className="relative">
+      
+      <section className="w-full min-h-screen flex flex-col justify-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary">
         <div className="opacity-10 py-4">
           <ParallaxText baseVelocity={-1}>DPWH Region V Dredging Management</ParallaxText>
         </div>
@@ -29,7 +31,7 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
         </div>
       </section>
       
-      <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-background">
+      <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-orange-custom">
           <AnimatedSection>
             <div className="container px-4 md:px-6">
                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
