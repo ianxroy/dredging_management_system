@@ -5,7 +5,7 @@ import * as React from "react"
 import type { Equipment } from "@/lib/types"
 import { EquipmentCard } from "./equipment-card"
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Mousewheel, EffectCoverflow, Pagination } from 'swiper/modules';
+import { Mousewheel, Pagination } from 'swiper/modules';
 
 import 'swiper/css';
 import 'swiper/css/pagination';
@@ -21,10 +21,9 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
     }
     return (
         <Swiper
-            effect="coverflow"
             speed={1000}
-            centeredSlides={true}
-            modules={[Mousewheel, EffectCoverflow, Pagination]}
+            centeredSlides={false}
+            modules={[Mousewheel, Pagination]}
             loop={false}
             pagination={{
                 el: '.swiper-pagination-equipment',
@@ -33,21 +32,7 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
             }}
             mousewheel={{
                 releaseOnEdges: true,
-                forceToAxis: false,
-                sensitivity: 1,
-                thresholdDelta: 10,
-                thresholdTime: 300,
             }}
-            coverflowEffect={
-                {
-                    rotate: 50,
-                    stretch: 10,
-                    depth: 100,
-                    modifier: 1,
-                    slideShadows: true,
-                    scale:0.6,
-                }
-            }
             spaceBetween={30}
             slidesPerView={1}
             slidesPerGroup={1}
