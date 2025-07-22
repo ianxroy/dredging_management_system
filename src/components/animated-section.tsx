@@ -24,7 +24,7 @@ export function AnimatedSection({ children, className }: AnimatedSectionProps) {
       initial="hidden"
       animate={isInView ? 'visible' : 'hidden'}
       variants={variants}
-      transition={{ duration: 0.8, ease: 'easeOut' }}
+      transition={{ duration: 1, ease: 'easeOut' }}
       className={className}
     >
       {children}
