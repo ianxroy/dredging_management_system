@@ -1,11 +1,12 @@
 
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import type { CarouselItem, Equipment } from '@/lib/types';
 import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
 import { AnimatedSection } from './animated-section';
+import { ParallaxText } from './parallax-text';
 
 interface HomepageContentProps {
   carouselItems: CarouselItem[];
@@ -16,8 +17,14 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
 
   return (
     <main className="relative bg-primary">
-      <section className="w-full min-h-screen flex items-center justify-center pt-24 pb-12 relative z-10 overflow-visible">
-        <MediaCarousel items={carouselItems} />
+      <section className="w-full min-h-screen flex items-center justify-center pt-24 pb-12 relative z-10 overflow-hidden">
+        <div className="absolute inset-0 z-0 opacity-10">
+            <ParallaxText baseVelocity={-1}>DPWH Region V Dredging Management</ParallaxText>
+            <ParallaxText baseVelocity={1}>Innovation & Progress</ParallaxText>
+        </div>
+        <div className="relative z-10 w-full">
+            <MediaCarousel items={carouselItems} />
+        </div>
       </section>
       
       <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-orange-custom">
