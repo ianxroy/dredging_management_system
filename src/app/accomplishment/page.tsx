@@ -26,6 +26,7 @@ class FloatingImage {
     height: number = 0;
     activeWidth: number = 0;
     activeHeight: number = 0;
+    aspectRatio: number = 16 / 9; // Default aspect ratio
     x: number = 0;
     y: number = 0;
     originalX: number = 0;
@@ -36,6 +37,7 @@ class FloatingImage {
     targetY: number = 0;
     isActive: boolean = false;
     isTransitioning: boolean = false;
+    isLoaded: boolean = false;
 
     constructor(containerWidth: number, containerHeight: number, item: CarouselItem, gallery: Gallery) {
         this.id = item.id || Math.random().toString();
@@ -46,6 +48,23 @@ class FloatingImage {
         this.description = item.description;
         this.mediaBy = item.mediaBy;
         this.gallery = gallery;
+        this.load();
+    }
+    
+    load() {
+        const img = new Image();
+        img.src = this.imageUrl;
+        img.onload = () => {
+            if(img.naturalWidth > 0 && img.naturalHeight > 0) {
+                this.aspectRatio = img.naturalWidth / img.naturalHeight;
+            }
+            this.isLoaded = true;
+            this.gallery.checkIfAllLoaded();
+        };
+        img.onerror = () => {
+            this.isLoaded = true;
+            this.gallery.checkIfAllLoaded();
+        }
     }
 
     createImageElement(): HTMLDivElement {
@@ -83,13 +102,21 @@ class FloatingImage {
     }
 
     calculateDimensions() {
+        let baseWidth, activeBaseWidth;
         if (this.containerWidth <= 480) {
-            return { width: 80, height: 60, activeWidth: 200, activeHeight: 150 };
+            baseWidth = 100; activeBaseWidth = 250;
         } else if (this.containerWidth <= 768) {
-            return { width: 100, height: 75, activeWidth: 250, activeHeight: 187.5 };
+            baseWidth = 140; activeBaseWidth = 350;
         } else {
-            return { width: 150, height: 100, activeWidth: 400, activeHeight: 300 };
+            baseWidth = 200; activeBaseWidth = 500;
         }
+        
+        const width = baseWidth;
+        const height = width / this.aspectRatio;
+        const activeWidth = Math.min(activeBaseWidth, this.containerWidth * 0.9);
+        const activeHeight = activeWidth / this.aspectRatio;
+
+        return { width, height, activeWidth, activeHeight };
     }
 
     update() {
@@ -214,21 +241,29 @@ class Gallery {
     constructor(container: HTMLElement, items: CarouselItem[], onActivate: (image: FloatingImage | null) => void) {
         this.container = container;
         this.onActivate = onActivate;
-        this.init(items);
+        this.images = items.map(item => new FloatingImage(container.offsetWidth, container.offsetHeight, item, this));
+    }
+    
+    checkIfAllLoaded() {
+        if (this.images.every(img => img.isLoaded)) {
+            this.init();
+        }
     }
 
-    init(items: CarouselItem[]) {
+    init() {
         const containerWidth = this.container.offsetWidth;
         const containerHeight = this.container.offsetHeight;
 
-        const positions = this.generateNonCollidingPositions(items, containerWidth, containerHeight);
+        this.images.forEach(image => {
+            image.setDimensions();
+        });
+
+        const positions = this.generateNonCollidingPositions(this.images, containerWidth, containerHeight);
 
         positions.forEach((pos, index) => {
-            const item = items[index];
-            const image = new FloatingImage(containerWidth, containerHeight, item, this);
+            const image = this.images[index];
             const element = image.createImageElement();
             this.container.appendChild(element);
-            image.setDimensions();
             
             image.x = pos.x;
             image.y = pos.y;
@@ -236,35 +271,32 @@ class Gallery {
             image.originalY = pos.y;
             image.speedX = (Math.random() - 0.5) * 0.5;
             image.speedY = (Math.random() - 0.5) * 0.5;
-            
-            this.images.push(image);
         });
 
         this.addEventListeners();
         this.animate();
     }
     
-    generateNonCollidingPositions(items: CarouselItem[], containerWidth: number, containerHeight: number) {
+    generateNonCollidingPositions(images: FloatingImage[], containerWidth: number, containerHeight: number) {
         const positions: { x: number, y: number, width: number, height: number }[] = [];
         const maxAttempts = 200;
 
         const doesCollide = (rect1: any, rect2: any) => {
+            const buffer = 10; // 10px buffer
             return !(
-                rect1.x + rect1.width < rect2.x ||
-                rect1.x > rect2.x + rect2.width ||
-                rect1.y + rect1.height < rect2.y ||
-                rect1.y > rect2.y + rect2.height
+                rect1.x + rect1.width + buffer < rect2.x ||
+                rect1.x > rect2.x + rect2.width + buffer ||
+                rect1.y + rect1.height + buffer < rect2.y ||
+                rect1.y > rect2.y + rect2.height + buffer
             );
         };
         
-        items.forEach(() => {
+        images.forEach((image) => {
             let placed = false;
             let attempts = 0;
             
-            const tempImage = new FloatingImage(containerWidth, containerHeight, items[0], this);
-            tempImage.setDimensions();
-            const width = tempImage.width;
-            const height = tempImage.height;
+            const width = image.width;
+            const height = image.height;
 
             while (!placed && attempts < maxAttempts) {
                 const newPos = {
@@ -289,8 +321,13 @@ class Gallery {
                 attempts++;
             }
              if (!placed) {
-                // If it can't be placed, don't add it to avoid overlap.
-                console.warn("Could not place an image without collision.");
+                console.warn("Could not place an image without collision. It will be placed at a random spot.");
+                positions.push({
+                    x: Math.random() * (containerWidth - width),
+                    y: Math.random() * (containerHeight - height),
+                    width: width,
+                    height: height
+                });
             }
         });
         
