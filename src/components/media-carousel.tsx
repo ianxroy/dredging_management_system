@@ -3,15 +3,13 @@
 
 import React from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectCoverflow, Pagination, Mousewheel, Parallax, A11y, Autoplay } from 'swiper/modules';
+import { Pagination, Mousewheel, Parallax, A11y, Autoplay } from 'swiper/modules';
 import type { CarouselItem } from '@/lib/types';
 import Image from 'next/image';
 
 // Import Swiper styles
 import 'swiper/css';
-import 'swiper/css/effect-coverflow';
 import 'swiper/css/pagination';
-import 'swiper/css/navigation';
 import 'swiper/css/parallax';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 
@@ -32,25 +30,15 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   return (
     <div className="w-full h-full flex items-center justify-center px-4">
       <Swiper
-        modules={[EffectCoverflow, Pagination, Mousewheel, Parallax, A11y, Autoplay]}
-        direction={'horizontal'}
+        modules={[Pagination, Mousewheel, Parallax, A11y, Autoplay]}
+        direction={'vertical'}
         speed={1000}
-        slidesPerView={'auto'}
+        slidesPerView={1}
         centeredSlides={true}
         loop={true}
-        effect={'coverflow'}
-        autoHeight={true}
         autoplay={{
           delay: 5000,
           disableOnInteraction: false,
-        }}
-        coverflowEffect={{
-          rotate: 30,
-          stretch: 0,
-          depth: 100,
-          modifier: 1,
-          slideShadows: true,
-          scale: 0.9,
         }}
         pagination={{
           clickable: true,
@@ -72,7 +60,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         {items.map((item, index) => (
           <SwiperSlide 
             key={item.id || index} 
-            className="w-full max-w-4xl !h-auto"
+            className="w-full !h-auto"
           >
             <div 
               className="relative w-full shadow-2xl rounded-lg overflow-hidden bg-black/20"
@@ -112,4 +100,3 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
     </div>
   );
 }
-
