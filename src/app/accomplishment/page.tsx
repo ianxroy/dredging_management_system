@@ -106,9 +106,24 @@ class FloatingImage {
             const dx = this.targetX - this.x;
             const dy = this.targetY - this.y;
             const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            const targetWidth = this.isActive ? this.activeWidth : this.width;
+            const targetHeight = this.isActive ? this.activeHeight : this.height;
+
+            if (this.element) {
+                const currentWidth = this.element.style.width ? parseFloat(this.element.style.width) : 0;
+                const currentHeight = this.element.style.height ? parseFloat(this.element.style.height) : 0;
+                this.element.style.width = `${currentWidth + (targetWidth - currentWidth) * TRANSITION_SPEED}px`;
+                this.element.style.height = `${currentHeight + (targetHeight - currentHeight) * TRANSITION_SPEED}px`;
+            }
+
             if (distance < 1) {
                 this.x = this.targetX;
                 this.y = this.targetY;
+                if (this.element) {
+                    this.element.style.width = `${targetWidth}px`;
+                    this.element.style.height = `${targetHeight}px`;
+                }
                 this.isTransitioning = false;
             } else {
                 this.x += dx * TRANSITION_SPEED;
@@ -138,7 +153,7 @@ class FloatingImage {
 
     updatePosition() {
         if (this.element) {
-            this.element.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.isActive ? 2 : 1})`;
+            this.element.style.transform = `translate(${this.x}px, ${this.y}px)`;
         }
     }
 
@@ -159,11 +174,11 @@ class FloatingImage {
     }
     
     calculateTargetX() {
-        return Math.max(0, Math.min(this.containerWidth / 2 - (this.width*2) / 2, this.containerWidth - (this.width*2)));
+        return Math.max(0, Math.min(this.containerWidth / 2 - this.activeWidth / 2, this.containerWidth - this.activeWidth));
     }
     
     calculateTargetY() {
-        return Math.max(0, Math.min(this.containerHeight / 2 - (this.height*2) / 2, this.containerHeight - (this.height*2)));
+        return Math.max(0, Math.min(this.containerHeight / 2 - this.activeHeight / 2, this.containerHeight - this.activeHeight));
     }
 
     resize(containerWidth: number, containerHeight: number) {
@@ -205,18 +220,83 @@ class Gallery {
     init(items: CarouselItem[]) {
         const containerWidth = this.container.offsetWidth;
         const containerHeight = this.container.offsetHeight;
-        this.images = items.map(item => {
+
+        const positions = this.generateNonCollidingPositions(items, containerWidth, containerHeight);
+
+        positions.forEach((pos, index) => {
+            const item = items[index];
             const image = new FloatingImage(containerWidth, containerHeight, item, this);
             const element = image.createImageElement();
             this.container.appendChild(element);
             image.setDimensions();
-            image.setInitialPosition();
-            return image;
+            
+            image.x = pos.x;
+            image.y = pos.y;
+            image.originalX = pos.x;
+            image.originalY = pos.y;
+            image.speedX = (Math.random() - 0.5) * 0.5;
+            image.speedY = (Math.random() - 0.5) * 0.5;
+            
+            this.images.push(image);
         });
 
         this.addEventListeners();
         this.animate();
     }
+    
+    generateNonCollidingPositions(items: CarouselItem[], containerWidth: number, containerHeight: number) {
+        const positions: { x: number, y: number, width: number, height: number }[] = [];
+        const maxAttempts = 200;
+
+        const doesCollide = (rect1: any, rect2: any) => {
+            return !(
+                rect1.x + rect1.width < rect2.x ||
+                rect1.x > rect2.x + rect2.width ||
+                rect1.y + rect1.height < rect2.y ||
+                rect1.y > rect2.y + rect2.height
+            );
+        };
+        
+        items.forEach(() => {
+            let placed = false;
+            let attempts = 0;
+            
+            const tempImage = new FloatingImage(containerWidth, containerHeight, items[0], this);
+            tempImage.setDimensions();
+            const width = tempImage.width;
+            const height = tempImage.height;
+
+            while (!placed && attempts < maxAttempts) {
+                const newPos = {
+                    x: Math.random() * (containerWidth - width),
+                    y: Math.random() * (containerHeight - height),
+                    width: width,
+                    height: height
+                };
+                
+                let collision = false;
+                for (const pos of positions) {
+                    if (doesCollide(newPos, pos)) {
+                        collision = true;
+                        break;
+                    }
+                }
+
+                if (!collision) {
+                    positions.push(newPos);
+                    placed = true;
+                }
+                attempts++;
+            }
+             if (!placed) {
+                // If it can't be placed, don't add it to avoid overlap.
+                console.warn("Could not place an image without collision.");
+            }
+        });
+        
+        return positions;
+    }
+
 
     activateImage(image: FloatingImage) {
         if (this.activeImage && this.activeImage !== image) {
@@ -271,7 +351,6 @@ const FloatingGallery: React.FC<{ items: CarouselItem[], onActivate: (item: Floa
 
     useEffect(() => {
         if (galleryRef.current && items.length > 0) {
-            // Clear previous gallery if it exists
             if (galleryInstance.current) {
                 galleryInstance.current.removeEventListeners();
             }
@@ -311,7 +390,7 @@ export default function AccomplishmentPage() {
     const handleDeselect = () => {
         if(selectedItem) {
             const gallery = selectedItem.gallery;
-            gallery.activateImage(selectedItem); // This toggles it off
+            gallery.activateImage(selectedItem);
         }
     };
 
@@ -353,6 +432,7 @@ export default function AccomplishmentPage() {
                 main.gallery-main {
                     flex-grow: 1;
                     display: flex;
+                    flex-direction: column;
                     justify-content: center;
                     align-items: center;
                     z-index: 2;
@@ -360,10 +440,6 @@ export default function AccomplishmentPage() {
                 .gallery-container {
                     width: 80%;
                     height: 80%;
-                    background: rgba(0, 0, 0, 0.2);
-                    border-radius: 20px;
-                    overflow: hidden;
-                    box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
                     position: relative;
                 }
                 .gallery {
@@ -376,13 +452,11 @@ export default function AccomplishmentPage() {
                     background-size: cover;
                     background-position: center;
                     border-radius: 10px;
-                    box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
                     cursor: pointer;
                     transition: all 0.5s ease;
                 }
                 .image.active {
                     z-index: 1000;
-                    box-shadow: 0 0 50px rgba(255, 255, 255, 0.8);
                 }
                 @media (max-width: 768px) {
                     .gallery-container { width: 90%; height: 70%; }
@@ -394,6 +468,9 @@ export default function AccomplishmentPage() {
             <div className="gallery-page-container">
                 <Header />
                 <main className="gallery-main">
+                    <h1 className="text-4xl md:text-6xl font-headline font-bold text-white mb-8 text-center drop-shadow-lg">
+                        Accomplishments Gallery
+                    </h1>
                     <div className="gallery-container">
                         {loading ? (
                             <div className="w-full h-full flex justify-center items-center">
