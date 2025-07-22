@@ -30,25 +30,30 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
                 type: 'progressbar',
                 el: '.swiper-pagination-equipment',
             }}
-            spaceBetween={50}
+            spaceBetween={30}
             slidesPerView={1}
             slidesPerGroup={1}
             breakpoints={{
                 640: {
-                  slidesPerView: 1,
-                  slidesPerGroup: 1,
+                  slidesPerView: 2,
+                  slidesPerGroup: 2,
                   spaceBetween: 20,
                 },
                 768: {
                   slidesPerView: 2,
                   slidesPerGroup: 2,
-                  spaceBetween: 40,
+                  spaceBetween: 30,
                 },
                 1024: {
                   slidesPerView: 3,
                   slidesPerGroup: 3,
-                  spaceBetween: 50,
+                  spaceBetween: 30,
                 },
+                1280: {
+                  slidesPerView: 4,
+                  slidesPerGroup: 4,
+                  spaceBetween: 30,
+                }
               }}
             className="w-full"
         >

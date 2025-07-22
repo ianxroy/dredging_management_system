@@ -21,21 +21,22 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
 
   const { scrollYProgress } = useScroll({
     target: carouselSectionRef,
-    offset: ['start start', 'end start'],
+    offset: ['start start', 'end end'],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], ['0%', '80%']);
+  const y = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
+
 
   return (
     <main ref={mainRef} className="relative">
       
       <section ref={carouselSectionRef} className="w-full min-h-screen flex flex-col justify-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary">
         <motion.div 
-            className="absolute top-0 left-0 w-full h-auto opacity-10 z-0"
+            className="absolute top-0 left-0 w-full opacity-10 z-0"
             style={{ y }}
         >
           <div className="py-4">
-            <ParallaxText baseVelocity={-1}>DPWH Region V Dredging Management</ParallaxText>
+            <ParallaxText baseVelocity={-1} className="text-primary-foreground/50">DPWH Region V Dredging Management</ParallaxText>
           </div>
         </motion.div>
         
@@ -44,11 +45,11 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
         </div>
         
          <motion.div 
-            className="absolute bottom-0 left-0 w-full h-auto opacity-10 z-20"
-            style={{ y }}
+            className="absolute bottom-0 left-0 w-full opacity-10 z-0"
+            style={{ y: useTransform(scrollYProgress, [0, 1], ['-100%', '0%']) }}
         >
             <div className="py-4">
-                <ParallaxText baseVelocity={1}>Innovation & Progress</ParallaxText>
+                <ParallaxText baseVelocity={1} className="text-primary-foreground/50">Innovation & Progress</ParallaxText>
             </div>
         </motion.div>
       </section>
@@ -65,7 +66,7 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
                         We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.
                     </p>
                 </div>
-                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <EquipmentCarousel equipmentList={equipmentList} />
                 </div>
             </div>
