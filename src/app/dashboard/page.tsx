@@ -1,7 +1,7 @@
 
 
 import { StatCard } from '@/components/stat-card';
-import { CheckCircle, Package, Users, FileText, Wrench, PlusCircle, UserCheck, Mail } from 'lucide-react';
+import { CheckCircle, Package, Users, FileText, Wrench, PlusCircle, UserCheck, Mail, Activity } from 'lucide-react';
 import { ProjectsTable } from '@/components/projects-table';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,7 +23,7 @@ export default async function DashboardPage() {
   const registrationRequests = await getRegistrationRequests();
   const projectRequests = await getProjectRequests();
 
-  const activeProjects = projects.filter(p => p.progressUpdates.some(pu => pu.remarkSubCategory === 'Ongoing Operation') && !p.completionData).length;
+  const ongoingProjects = projects.filter(p => !p.completionData).length;
   const completedProjects = projects.filter(p => p.completionData).length;
   const pendingRegistrations = registrationRequests.length;
   const pendingProjectRequests = projectRequests.length;
@@ -39,9 +39,9 @@ export default async function DashboardPage() {
     <div className='space-y-8'>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard 
-          title="Active Projects"
-          value={activeProjects.toString()}
-          Icon={GreenDotIcon}
+          title="Ongoing Projects"
+          value={ongoingProjects.toString()}
+          Icon={Activity}
           href="/dashboard/projects"
         />
         <StatCard 
@@ -94,4 +94,3 @@ export default async function DashboardPage() {
     </div>
   );
 }
-
