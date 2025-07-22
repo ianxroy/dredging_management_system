@@ -12,7 +12,7 @@ interface DashboardMapProps {
 
 const Bicol_Center = { lat: 13.4, lng: 123.5 };
 
-const parseCoordinates = (coords: string): { lat: number; lng: number } | null => {
+const parseCoordinates = (coords?: string): { lat: number; lng: number } | null => {
     if (!coords || typeof coords !== 'string' || !coords.includes(',')) {
         return null;
     }
@@ -21,6 +21,10 @@ const parseCoordinates = (coords: string): { lat: number; lng: number } | null =
         return { lat: parts[0], lng: parts[1] };
     }
     return null;
+};
+
+const isProjectCompleted = (project: Project): boolean => {
+    return !!project.completionData || project.progressUpdates?.some(p => p.remarkSubCategory === 'Completed');
 };
 
 
@@ -34,7 +38,8 @@ export function DashboardMap({ projects }: DashboardMapProps) {
     
     const projectsWithCoords = projects.map(p => ({
         ...p,
-        position: parseCoordinates(p.coordinates)
+        position: parseCoordinates(p.coordinates),
+        isCompleted: isProjectCompleted(p)
     })).filter(p => p.position !== null);
 
 
@@ -56,7 +61,7 @@ export function DashboardMap({ projects }: DashboardMapProps) {
                             onClick={() => setSelectedProjectId(project.id)}
                         >
                             <Pin 
-                                background={'#020165'} 
+                                background={project.isCompleted ? '#020165' : '#FB923C'} // Blue for completed, Orange for active
                                 borderColor={'#ffffff'} 
                                 glyphColor={'#ffffff'}
                             />
@@ -82,4 +87,3 @@ export function DashboardMap({ projects }: DashboardMapProps) {
         </APIProvider>
     );
 }
-
