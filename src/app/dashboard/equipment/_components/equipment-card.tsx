@@ -32,7 +32,7 @@ export function EquipmentCard({ equipment, onEdit }: EquipmentCardProps) {
       <CardContent className="p-4 flex-grow">
         <div className="flex justify-between items-start mb-2">
             <Badge variant="secondary">{equipment.type}</Badge>
-            <Badge variant={isAssigned ? 'outline' : 'default'}>
+            <Badge variant={isAssigned ? 'destructive' : 'default'}>
                 {isAssigned ? 'In Use' : 'Available'}
             </Badge>
         </div>

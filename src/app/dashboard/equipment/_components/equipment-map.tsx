@@ -55,9 +55,9 @@ export function EquipmentMap({ equipment }: EquipmentMapProps) {
                             onClick={() => setSelectedEquipmentId(item.id)}
                         >
                             <Pin 
-                                background={'#FB923C'} 
+                                background={'#f97316'} // Orange color
                                 borderColor={'#ffffff'} 
-                                glyphColor={'#000000'}
+                                glyphColor={'#ffffff'}
                             />
                         </AdvancedMarker>
                     ))}
