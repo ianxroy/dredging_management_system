@@ -20,7 +20,7 @@ interface Position {
 
 const generateNonCollidingPositions = (count: number): Position[] => {
     const positions: Position[] = [];
-    const maxAttempts = 150; // Increased max attempts
+    const maxAttempts = 200; // Increased max attempts for stricter collision
     
     // Adjust min and max size based on the number of items
     const baseMinSize = 15; // vmin
@@ -31,13 +31,12 @@ const generateNonCollidingPositions = (count: number): Position[] => {
 
     const doesCollide = (newPos: Position, existingPositions: Position[]): boolean => {
         for (const existingPos of existingPositions) {
-            // Simple AABB collision detection with an increased buffer
-            const buffer = 10; // Further increased buffer to ensure more spacing
+            // Strict AABB collision detection without a buffer
             if (
-                newPos.left < existingPos.left + existingPos.width + buffer &&
-                newPos.left + newPos.width + buffer > existingPos.left &&
-                newPos.top < existingPos.top + existingPos.height + buffer &&
-                newPos.top + newPos.height + buffer > existingPos.top
+                newPos.left < existingPos.left + existingPos.width &&
+                newPos.left + newPos.width > existingPos.left &&
+                newPos.top < existingPos.top + existingPos.height &&
+                newPos.top + newPos.height > existingPos.top
             ) {
                 return true;
             };
