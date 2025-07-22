@@ -20,68 +20,76 @@ interface Position {
 
 const generateNonCollidingPositions = (count: number): Position[] => {
     const positions: Position[] = [];
-    const maxAttempts = 200; // Increased max attempts for stricter collision
+    const maxAttempts = 500; // Increased attempts for a more robust search
     
-    // Adjust min and max size based on the number of items
     const baseMinSize = 15; // vmin
     const baseMaxSize = 25; // vmin
-    const sizeAdjustmentFactor = count < 10 ? (10 - count) * 2 : 0; // Increase size if count is less than 10
-    const minSize = baseMinSize + sizeAdjustmentFactor;
-    const maxSize = baseMaxSize + sizeAdjustmentFactor;
+    const sizeAdjustmentFactor = count < 10 ? (10 - count) * 2 : 0;
+    let minSize = baseMinSize + sizeAdjustmentFactor;
+    let maxSize = baseMaxSize + sizeAdjustmentFactor;
 
     const doesCollide = (newPos: Position, existingPositions: Position[]): boolean => {
         for (const existingPos of existingPositions) {
-            // Strict AABB collision detection without a buffer
+            // AABB collision detection with a small buffer to prevent touching edges
+            const buffer = 1; // 1% buffer
             if (
-                newPos.left < existingPos.left + existingPos.width &&
-                newPos.left + newPos.width > existingPos.left &&
-                newPos.top < existingPos.top + existingPos.height &&
-                newPos.top + newPos.height > existingPos.top
+                newPos.left < existingPos.left + existingPos.width + buffer &&
+                newPos.left + newPos.width + buffer > existingPos.left &&
+                newPos.top < existingPos.top + existingPos.height + buffer &&
+                newPos.top + newPos.height + buffer > existingPos.top
             ) {
                 return true;
-            };
-        };
+            }
+        }
         return false;
     };
 
-    // Calculate max possible top and left based on max size and padding
-    // This is a more conservative estimation to avoid footer collision
-    // Assuming max media height is maxSize vmin, and there's pb-8 (roughly 2rem or 32px) padding
-    // Converting vmin to percentage and considering footer height would be more precise
-    // For simplicity, let's assume a fixed safe margin from the bottom.
-    const safeBottomMargin = 10; // Percentage from bottom
-    const maxAllowedTop = 100 - maxSize - safeBottomMargin; // Subtract max size and a safe margin
-    const maxAllowedLeft = 100 - maxSize; // Subtract max size in vmin
+    const safeBottomMargin = 10;
+    const maxAllowedTop = 100 - maxSize - safeBottomMargin;
+    const maxAllowedLeft = 100 - maxSize;
 
-    // Ensure minimum ranges are respected
     const centralArea = { top: [40, Math.min(60, maxAllowedTop)], left: [30, Math.min(70, maxAllowedLeft)] };
-    const wideArea = { top: [35, Math.min(85, maxAllowedTop)], left: [5, Math.min(95, maxAllowedLeft)] }; // Expanded area, limited by maxAllowed
+    const wideArea = { top: [35, Math.min(85, maxAllowedTop)], left: [5, Math.min(95, maxAllowedLeft)] };
 
     for (let i = 0; i < count; i++) {
-        let newPos: Position;
+        let newPos: Position | null = null;
         let attempt = 0;
-        let collided: boolean;
+        let currentSize = Math.random() * (maxSize - minSize) + minSize;
 
-        const isCentral = i < Math.ceil(count / 3); // Prioritize center for the first third of items
+        const isCentral = i < Math.ceil(count / 3);
         const area = isCentral ? centralArea : wideArea;
 
-        do {
-            const size = Math.random() * (maxSize - minSize) + minSize;
-            newPos = {
+        while (attempt < maxAttempts) {
+            const potentialPos: Position = {
                 top: Math.random() * (area.top[1] - area.top[0]) + area.top[0], 
                 left: Math.random() * (area.left[1] - area.left[0]) + area.left[0], 
-                width: size, // vmin
-                height: size, // vmin
+                width: currentSize,
+                height: currentSize,
                 zIndex: Math.floor(Math.random() * 10),
             };
-            collided = doesCollide(newPos, positions);
+
+            if (!doesCollide(potentialPos, positions)) {
+                newPos = potentialPos;
+                break; // Found a valid position
+            }
+
+            // After a certain number of failed attempts, try reducing the size
+            if (attempt > 100 && currentSize > minSize) {
+                currentSize *= 0.98; // Reduce size by 2%
+            }
+            
             attempt++;
-        } while (collided && attempt < maxAttempts);
+        }
         
-        // If after maxAttempts a non-colliding position is not found, add the position anyway
-        // This might result in some overlap but prevents infinite loops
-        positions.push(newPos);
-    };
+        // Only push the position if a non-colliding one was found
+        if (newPos) {
+            positions.push(newPos);
+        } else {
+             console.warn(`Could not place item ${i}. It will be hidden.`);
+             // To keep array lengths consistent for mapping, push a "hidden" position
+             positions.push({ top: -100, left: -100, width: 0, height: 0, zIndex: -1 });
+        }
+    }
     return positions;
 };
 
@@ -174,35 +182,41 @@ export default function AccomplishmentPage() {
                     ))}
                 </>
             ) : (
-                items.map((item, index) => (
-                  <motion.div
-                    key={item.id || index}
-                    layoutId={item.id || `item-${index}`}
-                    initial="initial"
-                    animate="animate"
-                    whileHover="hover"
-                    variants={floatingVariants}
-                    style={{
-                      top: `${positions[index]?.top}%`,
-                      left: `${positions[index]?.left}%`,
-                      width: `${positions[index]?.width}vmin`,
-                      height: `${positions[index]?.height}vmin`,
-                      position: 'absolute',
-                      cursor: 'pointer',
-                    }}
-                    className="rounded-lg shadow-2xl overflow-hidden group"
-                    onClick={() => handleSelect(item)}
-                  >
-                    {item.mediaType === 'video' ? (
-                      <video src={item.src} className="w-full h-full object-cover" muted autoPlay loop playsInline />
-                    ) : (
-                      <img src={item.src} alt={item.alt} className="w-full h-full object-cover" />
-                    )}
-                    <div className="absolute inset-x-0 bottom-0 p-2 bg-black/40 backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100">
-                        <h3 className="text-white text-xs font-bold truncate">{item.title}</h3>
-                    </div>
-                  </motion.div>
-                ))
+                items.map((item, index) => {
+                  const position = positions[index];
+                  // If an item couldn't be placed, it will have a negative position and shouldn't be rendered.
+                  if (!position || position.top < 0) return null;
+
+                  return (
+                    <motion.div
+                      key={item.id || index}
+                      layoutId={item.id || `item-${index}`}
+                      initial="initial"
+                      animate="animate"
+                      whileHover="hover"
+                      variants={floatingVariants}
+                      style={{
+                        top: `${position.top}%`,
+                        left: `${position.left}%`,
+                        width: `${position.width}vmin`,
+                        height: `${position.height}vmin`,
+                        position: 'absolute',
+                        cursor: 'pointer',
+                      }}
+                      className="rounded-lg shadow-2xl overflow-hidden group"
+                      onClick={() => handleSelect(item)}
+                    >
+                      {item.mediaType === 'video' ? (
+                        <video src={item.src} className="w-full h-full object-cover" muted autoPlay loop playsInline />
+                      ) : (
+                        <img src={item.src} alt={item.alt} className="w-full h-full object-cover" />
+                      )}
+                      <div className="absolute inset-x-0 bottom-0 p-2 bg-black/40 backdrop-blur-sm transition-opacity opacity-0 group-hover:opacity-100">
+                          <h3 className="text-white text-xs font-bold truncate">{item.title}</h3>
+                      </div>
+                    </motion.div>
+                  )
+                })
             )}
         </div>
 
