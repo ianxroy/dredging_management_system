@@ -387,15 +387,12 @@ const FloatingGallery: React.FC<{ items: CarouselItem[], onActivate: (item: Floa
     const galleryInstance = useRef<Gallery | null>(null);
 
     useEffect(() => {
-        if (galleryRef.current && items.length > 0) {
-            if (galleryInstance.current) {
-                galleryInstance.current.removeEventListeners();
-            }
-            galleryRef.current.innerHTML = '';
-
+        // Initialize only if the gallery hasn't been created yet and there are items.
+        if (galleryRef.current && items.length > 0 && !galleryInstance.current) {
             galleryInstance.current = new Gallery(galleryRef.current, items, onActivate);
         }
 
+        // Cleanup function to remove event listeners when the component unmounts.
         return () => {
             galleryInstance.current?.removeEventListeners();
         };
@@ -440,14 +437,7 @@ export default function AccomplishmentPage() {
                     height: 100vh;
                     overflow: hidden;
                     font-family: 'Inter', sans-serif;
-                    background: linear-gradient(-45deg, #020165, #22679A, #3399CC, #339999);
-                    background-size: 400% 400%;
-                    animation: gradientBG 15s ease infinite;
-                }
-                @keyframes gradientBG {
-                    0% { background-position: 0% 50%; }
-                    50% { background-position: 100% 50%; }
-                    100% { background-position: 0% 50%; }
+                    background-color: #020165;
                 }
                 .gallery-page-container {
                     display: flex;
