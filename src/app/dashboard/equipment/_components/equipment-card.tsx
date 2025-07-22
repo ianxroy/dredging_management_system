@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Edit } from 'lucide-react';
+import { Edit, MapPin } from 'lucide-react';
 import type { Equipment } from '@/lib/types';
 
 interface EquipmentCardProps {
@@ -39,6 +39,10 @@ export function EquipmentCard({ equipment, onEdit }: EquipmentCardProps) {
         <CardTitle className="font-headline text-xl mb-1">{equipment.dpcn}</CardTitle>
         <p className="text-sm text-muted-foreground font-medium">{equipment.model}</p>
         <CardDescription className="mt-2 text-sm">{equipment.description}</CardDescription>
+        <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+            <MapPin className="h-4 w-4 flex-shrink-0" />
+            <span className="truncate" title={equipment.location}>{equipment.location}</span>
+        </div>
       </CardContent>
       <CardFooter className="p-4 pt-0">
         <Button variant="outline" size="sm" className="w-full" onClick={onEdit}>
