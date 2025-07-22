@@ -23,6 +23,7 @@ import type { CarouselItem } from "@/lib/types";
 import React from "react";
 import { generateDescription } from "@/ai/flows/generate-description";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 const mediaItemSchema = z.object({
   id: z.string().optional(),
@@ -142,13 +143,20 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
   }
   
   const watchedItems = form.watch('mediaItems');
+  const { dirtyFields } = form.formState;
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <div className="space-y-6">
           {fields.map((field, index) => (
-            <Card key={field.id} className="overflow-hidden">
+            <Card 
+                key={field.id} 
+                className={cn(
+                    "overflow-hidden transition-all duration-300",
+                    dirtyFields.mediaItems?.[index] && "border-orange-400 shadow-lg shadow-orange-500/10"
+                )}
+            >
                 <CardHeader className="flex flex-row items-center justify-between bg-muted/50 py-3 px-4">
                      <h4 className="font-medium">Item {index + 1}</h4>
                      <Button
