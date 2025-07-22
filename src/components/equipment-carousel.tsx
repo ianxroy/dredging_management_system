@@ -5,10 +5,9 @@ import * as React from "react"
 import type { Equipment } from "@/lib/types"
 import { EquipmentCard } from "./equipment-card"
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Autoplay, Mousewheel, Pagination } from 'swiper/modules';
+import { Mousewheel, Pagination } from 'swiper/modules';
 
 import 'swiper/css';
-import 'swiper/css/autoplay';
 import 'swiper/css/pagination';
 
 
@@ -22,12 +21,8 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
     }
     return (
         <Swiper
-            modules={[Autoplay, Mousewheel, Pagination]}
-            loop={true}
-            autoplay={{
-                delay: 2500,
-                disableOnInteraction: false,
-            }}
+            modules={[Mousewheel, Pagination]}
+            loop={false}
             mousewheel={{
                 releaseOnEdges: true,
             }}
@@ -41,14 +36,17 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
             breakpoints={{
                 640: {
                   slidesPerView: 1,
+                  slidesPerGroup: 1,
                   spaceBetween: 20,
                 },
                 768: {
                   slidesPerView: 2,
+                  slidesPerGroup: 2,
                   spaceBetween: 40,
                 },
                 1024: {
                   slidesPerView: 3,
+                  slidesPerGroup: 3,
                   spaceBetween: 50,
                 },
               }}
@@ -59,7 +57,7 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
                     <EquipmentCard equipment={equipment} />
                 </SwiperSlide>
             ))}
-             <div className="swiper-pagination-equipment !top-0 !bottom-auto !h-1.5" />
+             <div className="swiper-pagination-equipment !top-auto !bottom-0 !h-1.5" />
         </Swiper>
     )
 }
