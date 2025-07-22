@@ -1,9 +1,8 @@
-
 'use client';
 
 import React from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectCoverflow, Pagination, Navigation, Mousewheel, Parallax, A11y } from 'swiper/modules';
+import { EffectCoverflow, Pagination, Mousewheel, Parallax, A11y } from 'swiper/modules';
 import type { CarouselItem } from '@/lib/types';
 import Image from 'next/image';
 
@@ -29,9 +28,9 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   }
 
   return (
-    <div className="w-full h-[600px] flex items-center justify-center px-4">
+    <div className="w-full h-full flex items-center justify-center px-4">
       <Swiper
-        modules={[EffectCoverflow, Pagination, Navigation, Mousewheel, Parallax, A11y]}
+        modules={[EffectCoverflow, Pagination, Mousewheel, Parallax, A11y]}
         direction={'vertical'}
         speed={1000}
         slidesPerView={1}
@@ -50,10 +49,6 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         pagination={{
           clickable: true,
           type: 'progressbar',
-        }}
-        navigation={{
-          nextEl: '.swiper-button-next',
-          prevEl: '.swiper-button-prev',
         }}
         mousewheel={{
           forceToAxis: true,
@@ -109,8 +104,6 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           </SwiperSlide>
         ))}
         <div className="swiper-pagination"></div>
-        <div className="swiper-button-prev"></div>
-        <div className="swiper-button-next"></div>
       </Swiper>
     </div>
   );
