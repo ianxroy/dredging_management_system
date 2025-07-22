@@ -26,19 +26,15 @@ export default function RegisterPage() {
             <CardDescription>Select your role to begin registration.</CardDescription>
           </CardHeader>
           <CardContent>
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="lgu">LGU Representative</TabsTrigger>
                 <TabsTrigger value="facilitator">Facilitator</TabsTrigger>
-                <TabsTrigger value="admin">Admin</TabsTrigger>
               </TabsList>
               <TabsContent value="lgu" className="pt-6">
                 <LguRegisterForm />
               </TabsContent>
               <TabsContent value="facilitator" className="pt-6">
                 <FacilitatorRegisterForm />
-              </TabsContent>
-              <TabsContent value="admin" className="pt-6">
-                <AdminRegisterForm />
               </TabsContent>
           </CardContent>
         </Card>
