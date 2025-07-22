@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -37,7 +38,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         centeredSlides={true}
         loop={false}
         effect={'coverflow'}
-        autoHeight={true}
+        autoHeight={false}
         coverflowEffect={{
           rotate: 50,
           stretch: 0,
@@ -67,11 +68,11 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         {items.map((item, index) => (
           <SwiperSlide 
             key={item.id || index} 
-            className="!h-auto bg-transparent"
+            className="!h-[90%] bg-transparent"
           >
-            <div className="w-full max-w-4xl mx-auto flex flex-col items-center p-4">
+            <div className="w-full h-full max-w-4xl mx-auto flex flex-col items-center p-4">
               <div 
-                className="relative w-full aspect-video shadow-2xl rounded-lg overflow-hidden bg-black/20"
+                className="relative w-full h-full shadow-2xl rounded-lg overflow-hidden bg-black/20"
                 data-swiper-parallax="-300"
               >
                 {item.mediaType === 'video' ? (
