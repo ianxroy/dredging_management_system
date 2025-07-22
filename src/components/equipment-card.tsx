@@ -11,15 +11,16 @@ import type { Equipment } from "@/lib/types"
 import Image from "next/image"
 
 interface EquipmentCardProps {
-  equipment: Equipment
+  equipment: Equipment;
+  className?: string;
 }
 
-export function EquipmentCard({ equipment }: EquipmentCardProps) {
+export function EquipmentCard({ equipment, className }: EquipmentCardProps) {
     const isAssigned = !!equipment.currentProjectId;
     const dataAiHint = equipment.type.toLowerCase().includes('excavator') ? 'excavator construction' : 'bulldozer construction';
 
   return (
-    <Card className="flex flex-col">
+    <Card className={`flex flex-col ${className}`}>
       <CardHeader className="p-0">
          <div className="relative aspect-video">
             <Image 

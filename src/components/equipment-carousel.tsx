@@ -50,16 +50,16 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
                   spaceBetween: 30,
                 },
                 1280: {
-                  slidesPerView: 4,
-                  slidesPerGroup: 4,
+                  slidesPerView: 3,
+                  slidesPerGroup: 3,
                   spaceBetween: 30,
                 }
               }}
             className="w-full"
         >
             {equipmentList.map((equipment) => (
-                <SwiperSlide key={equipment.id}>
-                    <EquipmentCard equipment={equipment} />
+                <SwiperSlide key={equipment.id} style={{ height: 'auto' }}>
+                    <EquipmentCard equipment={equipment} className="h-full"/>
                 </SwiperSlide>
             ))}
              <div className="swiper-pagination-equipment !top-auto !bottom-0 !h-1.5" />
