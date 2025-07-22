@@ -32,8 +32,8 @@ export function EquipmentCard({ equipment, className }: EquipmentCardProps) {
             />
         </div>
       </CardHeader>
-      <CardContent className="p-4 flex-grow">
-        <Badge variant="secondary" className="mb-2">{equipment.type}</Badge>
+      <CardContent className="p-8 flex-grow">
+        <Badge variant="secondary" className="mb-1">{equipment.type}</Badge>
         <CardTitle className="font-headline text-xl mb-1">{equipment.dpcn}</CardTitle>
         <CardDescription>{equipment.description}</CardDescription>
       </CardContent>

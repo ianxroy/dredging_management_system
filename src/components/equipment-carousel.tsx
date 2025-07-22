@@ -5,7 +5,7 @@ import * as React from "react"
 import type { Equipment } from "@/lib/types"
 import { EquipmentCard } from "./equipment-card"
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Mousewheel, Pagination } from 'swiper/modules';
+import { Mousewheel, EffectCoverflow, Pagination } from 'swiper/modules';
 
 import 'swiper/css';
 import 'swiper/css/pagination';
@@ -21,37 +21,55 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
     }
     return (
         <Swiper
-            modules={[Mousewheel, Pagination]}
+            effect="coverflow"
+            speed={1000}
+            centeredSlides={true}
+            modules={[Mousewheel, EffectCoverflow, Pagination]}
             loop={false}
+            pagination={{
+                el: '.swiper-pagination-equipment',
+                type: 'progressbar',
+                clickable: true,
+            }}
             mousewheel={{
                 releaseOnEdges: true,
+                forceToAxis: false,
+                sensitivity: 1,
+                thresholdDelta: 10,
+                thresholdTime: 300,
             }}
-            pagination={{
-                type: 'progressbar',
-                el: '.swiper-pagination-equipment',
-            }}
+            coverflowEffect={
+                {
+                    rotate: 50,
+                    stretch: 10,
+                    depth: 100,
+                    modifier: 1,
+                    slideShadows: true,
+                    scale:0.6,
+                }
+            }
             spaceBetween={30}
             slidesPerView={1}
             slidesPerGroup={1}
             breakpoints={{
                 640: {
-                  slidesPerView: 2,
-                  slidesPerGroup: 2,
+                  slidesPerView: 1,
+                  slidesPerGroup: 1,
                   spaceBetween: 20,
                 },
                 768: {
                   slidesPerView: 2,
-                  slidesPerGroup: 2,
+                  slidesPerGroup: 1,
                   spaceBetween: 30,
                 },
                 1024: {
                   slidesPerView: 3,
-                  slidesPerGroup: 3,
+                  slidesPerGroup: 1,
                   spaceBetween: 30,
                 },
                 1280: {
                   slidesPerView: 3,
-                  slidesPerGroup: 3,
+                  slidesPerGroup: 1,
                   spaceBetween: 30,
                 }
               }}

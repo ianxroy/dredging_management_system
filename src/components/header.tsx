@@ -13,7 +13,7 @@ const navItems = [
 
 export function Header() {
   return (
-    <header className="px-4 lg:px-6 h-20 flex items-center sticky top-0 z-50 bg-background/95 backdrop-blur-sm">
+    <header className="px-4 lg:px-6 h-16 flex items-center sticky top-0 z-50 bg-background/95 backdrop-blur-sm">
       <Logo />
       <nav className="ml-auto flex gap-2 sm:gap-4 items-center">
         <Button asChild>

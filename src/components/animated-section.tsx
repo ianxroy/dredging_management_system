@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useRef } from 'react';
@@ -14,8 +13,8 @@ export function AnimatedSection({ children, className }: AnimatedSectionProps) {
   const isInView = useInView(ref, { once: false, margin: "-100px 0px" });
 
   const variants = {
-    hidden: { opacity: 0, y: 50 },
-    visible: { opacity: 1, y: 0 },
+    hidden: { opacity: 0, y: 50, scale: 0.95 },
+    visible: { opacity: 1, y: 0, scale: 1 },
   };
 
   return (
