@@ -11,7 +11,6 @@ import Image from 'next/image';
 import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/parallax';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 
 interface MediaCarouselProps {
   items: CarouselItem[];
@@ -55,15 +54,15 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           prevSlideMessage: 'Previous slide',
           nextSlideMessage: 'Next slide',
         }}
-        className="w-full h-full max-w-7xl"
+        className="w-full h-[70vh] max-w-7xl"
       >
         {items.map((item, index) => (
           <SwiperSlide 
             key={item.id || index} 
-            className="w-full !h-auto"
+            className="w-full"
           >
             <div 
-              className="relative w-full shadow-2xl rounded-lg overflow-hidden bg-black/20"
+              className="relative w-full h-full shadow-2xl rounded-lg overflow-hidden bg-black/20"
               data-swiper-parallax="-300"
             >
               {item.mediaType === 'video' ? (
@@ -73,15 +72,14 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                   autoPlay
                   muted
                   playsInline
-                  className="w-full h-full object-contain aspect-video"
+                  className="w-full h-full object-cover"
                 />
               ) : (
                 <Image
                   src={item.src}
                   alt={item.alt}
-                  width={1200}
-                  height={800}
-                  className="object-contain w-full h-auto aspect-video"
+                  fill
+                  className="object-cover w-full h-full"
                 />
               )}
                 <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent">
