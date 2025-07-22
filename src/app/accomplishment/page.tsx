@@ -7,7 +7,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { getAccomplishmentItems } from '@/app/actions';
 import type { CarouselItem } from '@/lib/types';
-import { X } from 'lucide-react';
+import { X, Camera } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface Position {
@@ -246,6 +246,11 @@ export default function AccomplishmentPage() {
                >
                  <h2 className="text-3xl font-bold font-headline">{selectedItem.title}</h2>
                  <p className="max-w-2xl">{selectedItem.description}</p>
+                 {selectedItem.mediaBy && (
+                    <p className="text-sm text-white/70 mt-2 flex items-center justify-center gap-2">
+                        <Camera className="h-4 w-4" /> Media by {selectedItem.mediaBy}
+                    </p>
+                 )}
               </motion.div>
               <motion.button
                 onClick={handleDeselect}

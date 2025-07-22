@@ -30,6 +30,7 @@ const mediaItemSchema = z.object({
   alt: z.string(),
   title: z.string().min(1, "Title is required."),
   description: z.string().min(1, "Description is required."),
+  mediaBy: z.string().optional(),
   mediaType: z.enum(['image', 'video']).optional().default('image'),
 });
 
@@ -205,6 +206,19 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
                             </FormItem>
                             )}
                         />
+                         <FormField
+                            control={form.control}
+                            name={`mediaItems.${index}.mediaBy`}
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Media By (Optional)</FormLabel>
+                                <FormControl>
+                                <Input placeholder="e.g., John Doe" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
                         <FormField
                             control={form.control}
                             name={`mediaItems.${index}.description`}
@@ -249,6 +263,7 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
                     alt: 'New item placeholder',
                     title: 'New Item Title',
                     description: 'New item description.',
+                    mediaBy: '',
                     mediaType: 'image',
                 })}
             >

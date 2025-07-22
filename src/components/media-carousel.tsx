@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -12,6 +13,7 @@ import {
 } from 'swiper/modules';
 import type { CarouselItem } from '@/lib/types';
 import Image from 'next/image';
+import { Camera } from 'lucide-react';
 
 import 'swiper/css';
 import 'swiper/css/pagination';
@@ -108,6 +110,14 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                 >
                   {item.description}
                 </p>
+                {item.mediaBy && (
+                    <p
+                        className="text-xs text-white/70 mt-2 flex items-center gap-1.5"
+                        data-swiper-parallax-x="-50"
+                    >
+                        <Camera className="h-3 w-3" /> Media by {item.mediaBy}
+                    </p>
+                )}
               </div>
             </div>
           </SwiperSlide>

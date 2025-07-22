@@ -1,5 +1,6 @@
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -208,6 +209,7 @@ function isCarouselItem(item: any): item is CarouselItem {
     typeof item.alt === "string" &&
     typeof item.title === "string" &&
     typeof item.description === "string" &&
+    (item.mediaBy === undefined || typeof item.mediaBy === "string") &&
     (item.mediaType === undefined || item.mediaType === 'image' || item.mediaType === 'video')
   );
 }
