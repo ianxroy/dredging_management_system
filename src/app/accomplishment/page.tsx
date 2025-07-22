@@ -360,7 +360,7 @@ export default function AccomplishmentPage() {
                 .gallery-container {
                     width: 80%;
                     height: 80%;
-                    background: #000;
+                    background: rgba(0, 0, 0, 0.2);
                     border-radius: 20px;
                     overflow: hidden;
                     box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
