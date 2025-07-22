@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectCoverflow, Pagination, Mousewheel, Parallax, A11y } from 'swiper/modules';
+import { EffectCoverflow, Pagination, Mousewheel, Parallax, A11y, Autoplay } from 'swiper/modules';
 import type { CarouselItem } from '@/lib/types';
 import Image from 'next/image';
 
@@ -13,6 +13,7 @@ import 'swiper/css/effect-coverflow';
 import 'swiper/css/pagination';
 import 'swiper/css/navigation';
 import 'swiper/css/parallax';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 
 interface MediaCarouselProps {
   items: CarouselItem[];
@@ -31,25 +32,28 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   return (
     <div className="w-full h-full flex items-center justify-center px-4">
       <Swiper
-        modules={[EffectCoverflow, Pagination, Mousewheel, Parallax, A11y]}
-        direction={'vertical'}
+        modules={[EffectCoverflow, Pagination, Mousewheel, Parallax, A11y, Autoplay]}
+        direction={'horizontal'}
         speed={1000}
-        slidesPerView={1}
+        slidesPerView={'auto'}
         centeredSlides={true}
-        loop={false}
+        loop={true}
         effect={'coverflow'}
-        autoHeight={false}
+        autoHeight={true}
+        autoplay={{
+          delay: 5000,
+          disableOnInteraction: false,
+        }}
         coverflowEffect={{
-          rotate: 50,
+          rotate: 30,
           stretch: 0,
           depth: 100,
           modifier: 1,
           slideShadows: true,
-          scale: 1,
+          scale: 0.9,
         }}
         pagination={{
           clickable: true,
-          type: 'progressbar',
         }}
         mousewheel={{
           forceToAxis: true,
@@ -68,38 +72,37 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         {items.map((item, index) => (
           <SwiperSlide 
             key={item.id || index} 
-            className="!h-[90%] bg-transparent"
+            className="w-full max-w-4xl !h-auto"
           >
-            <div className="w-full h-full max-w-4xl mx-auto flex flex-col items-center p-4">
-              <div 
-                className="relative w-full h-full shadow-2xl rounded-lg overflow-hidden bg-black/20"
-                data-swiper-parallax="-300"
-              >
-                {item.mediaType === 'video' ? (
-                  <video
-                    src={item.src}
-                    loop
-                    autoPlay
-                    muted
-                    playsInline
-                    className="w-full h-full object-contain"
-                  />
-                ) : (
-                  <Image
-                    src={item.src}
-                    alt={item.alt}
-                    fill
-                    className="object-contain"
-                  />
-                )}
-                 <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent">
-                    <h3 className="text-2xl md:text-3xl font-bold font-headline text-white" data-swiper-parallax-x="-200">
-                        {item.title}
-                    </h3>
-                    <p className="text-md md:text-lg text-white/80 mt-2" data-swiper-parallax-x="-100">
-                        {item.description}
-                    </p>
-                </div>
+            <div 
+              className="relative w-full shadow-2xl rounded-lg overflow-hidden bg-black/20"
+              data-swiper-parallax="-300"
+            >
+              {item.mediaType === 'video' ? (
+                <video
+                  src={item.src}
+                  loop
+                  autoPlay
+                  muted
+                  playsInline
+                  className="w-full h-full object-contain aspect-video"
+                />
+              ) : (
+                <Image
+                  src={item.src}
+                  alt={item.alt}
+                  width={1200}
+                  height={800}
+                  className="object-contain w-full h-auto aspect-video"
+                />
+              )}
+                <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent">
+                  <h3 className="text-2xl md:text-3xl font-bold font-headline text-white" data-swiper-parallax-x="-200">
+                      {item.title}
+                  </h3>
+                  <p className="text-md md:text-lg text-white/80 mt-2" data-swiper-parallax-x="-100">
+                      {item.description}
+                  </p>
               </div>
             </div>
           </SwiperSlide>
@@ -109,3 +112,4 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
     </div>
   );
 }
+
