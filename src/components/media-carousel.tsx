@@ -87,14 +87,14 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                   autoPlay
                   muted
                   playsInline
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                 />
               ) : (
                 <Image
                   src={item.src}
                   alt={item.alt}
                   fill
-                  className="object-cover w-full h-full"
+                  className="object-contain w-full h-full"
                 />
               )}
               <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent">
