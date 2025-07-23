@@ -5,6 +5,7 @@
 
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -229,27 +230,42 @@ function isCarouselItem(item: any): item is CarouselItem {
 
 // --- Content Management Actions (Admin) ---
 
-export async function updateMediaItem(data: {collectionName: string, item: CarouselItem}) {
-    try {
-        const { collectionName, item } = data;
-        if (!item.id) throw new Error("Item ID is required for update.");
-        
-        const docRef = doc(db, collectionName, item.id);
-        const { id, ...itemToSave } = item;
-        
-        await setDoc(docRef, itemToSave, { merge: true });
+export async function updateMediaItem(data: {
+  collectionName: string;
+  item: Omit<CarouselItem, 'src'> & { id: string };
+  mediaDataUrl?: string;
+  originalSrc?: string;
+}) {
+  try {
+    const { collectionName, item, mediaDataUrl, originalSrc } = data;
+    const { id, ...itemToSave } = item;
+    
+    const docRef = doc(db, collectionName, id);
 
-        revalidatePath("/");
-        revalidatePath("/accomplishment");
-        revalidatePath("/dashboard/customize-page");
-        revalidatePath("/dashboard/accomplishments");
-        
-        return { success: true, message: "Item updated successfully." };
-    } catch (error) {
-        console.error(`Error updating item in ${data.collectionName}:`, error);
-        return { success: false, message: "Failed to update item metadata." };
+    if (mediaDataUrl) {
+      const storageRef = ref(storage, `${collectionName}/${id}-${Date.now()}`);
+      const response = await fetch(mediaDataUrl);
+      const blob = await response.blob();
+      await uploadBytes(storageRef, blob);
+      (itemToSave as CarouselItem).src = await getDownloadURL(storageRef);
+    } else {
+        (itemToSave as CarouselItem).src = originalSrc || '';
     }
+
+    await setDoc(docRef, itemToSave, { merge: true });
+
+    revalidatePath("/");
+    revalidatePath("/accomplishment");
+    revalidatePath("/dashboard/customize-page");
+    revalidatePath("/dashboard/accomplishments");
+
+    return { success: true, message: "Item updated successfully.", updatedItem: {id, ...itemToSave} as CarouselItem };
+  } catch (error) {
+    console.error(`Error updating item in ${collectionName}:`, error);
+    return { success: false, message: "Failed to update item." };
+  }
 }
+
 
 export async function deleteMediaItem(data: {collectionName: string, itemId: string}) {
     try {
@@ -281,6 +297,8 @@ export async function deleteMediaItem(data: {collectionName: string, itemId: str
         if (error instanceof Error && error.message.includes('storage/object-not-found')) {
           // If file not found in storage, still proceed to delete from Firestore
           await deleteDoc(doc(db, collectionName, itemId));
+          revalidatePath("/");
+          revalidatePath("/accomplishment");
           return { success: true, message: "Item deleted successfully (media not found)." };
         }
         return { success: false, message: "Failed to delete item." };

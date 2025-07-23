@@ -16,16 +16,13 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Upload, Trash2, PlusCircle, Loader2, Sparkles, CheckCircle, AlertCircle } from "lucide-react";
+import { Save, Upload, Trash2, PlusCircle, Loader2, Sparkles, AlertCircle } from "lucide-react";
 import Image from "next/image";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { CarouselItem } from "@/lib/types";
 import { generateDescription } from "@/ai/flows/generate-description";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { Progress } from "@/components/ui/progress";
-import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
-import { storage } from "@/lib/firebase";
 import { updateMediaItem, deleteMediaItem } from "@/app/actions";
 
 const mediaItemSchema = z.object({
@@ -46,33 +43,23 @@ type FormValues = z.infer<typeof formSchema>;
 
 interface MediaManagerFormProps {
   initialData: CarouselItem[];
-  collectionName: 'carousel' | 'accomplishments';
+  collectionName: "carousel" | "accomplishments";
   onItemsChange: () => void;
-}
-
-type UploadState = {
-    progress: number;
-    status: 'uploading' | 'saving' | 'success' | 'error' | 'idle';
-    error?: string;
 }
 
 export function MediaManagerForm({ initialData, collectionName, onItemsChange }: MediaManagerFormProps) {
   const { toast } = useToast();
-  const [generatingIndex, setGeneratingIndex] = React.useState<number | null>(null);
-  const [uploadStates, setUploadStates] = React.useState<Map<number, UploadState>>(new Map());
+  const [generatingIndex, setGeneratingIndex] = useState<number | null>(null);
+  const [savingIndex, setSavingIndex] = useState<number | null>(null);
+  const [previews, setPreviews] = useState<Record<number, string | null>>({});
   const fileInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      mediaItems: initialData.map(item => ({...item, id: item.id || '', mediaType: item.mediaType || 'image'})),
+      mediaItems: [],
     },
     mode: "onChange",
-  });
-
-  const { fields, append, remove, update } = useFieldArray({
-    control: form.control,
-    name: "mediaItems",
   });
   
   useEffect(() => {
@@ -81,87 +68,79 @@ export function MediaManagerForm({ initialData, collectionName, onItemsChange }:
     });
   }, [initialData, form]);
 
-  const setUploadState = (index: number, state: Partial<UploadState>) => {
-      setUploadStates(prev => new Map(prev).set(index, { ...prev.get(index)!, ...state }));
-  };
-  
+
+  const { fields, append, remove, update } = useFieldArray({
+    control: form.control,
+    name: "mediaItems",
+  });
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 50 * 1024 * 1024) { // 50MB limit
-        toast({ title: "File too large", description: "Please select a file smaller than 50MB.", variant: "destructive" });
+      if (file.size > 10 * 1024 * 1024) { // 10MB limit
+        toast({ title: "File too large", description: "Please select a file smaller than 10MB.", variant: "destructive" });
         return;
       }
 
-      const objectUrl = URL.createObjectURL(file);
-      update(index, { ...form.getValues().mediaItems[index], src: objectUrl });
-      
       const mediaType = file.type.startsWith('video/') ? 'video' : 'image';
-      form.setValue(`mediaItems.${index}.mediaType`, mediaType);
-
-      handleUpload(file, index);
+      form.setValue(`mediaItems.${index}.mediaType`, mediaType, { shouldDirty: true });
+      
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviews(prev => ({ ...prev, [index]: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
     }
   };
 
-  const handleUpload = (file: File, index: number) => {
-    const currentItem = form.getValues().mediaItems[index];
-    const docId = currentItem.id || `item-${Date.now()}`;
-    const storageRef = ref(storage, `${collectionName}/${docId}-${file.name}`);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+  const handleSaveItem = async (index: number) => {
+    const itemData = form.getValues().mediaItems[index];
+    
+    // Manually trigger validation for the single item being saved.
+    const validationResult = mediaItemSchema.safeParse(itemData);
+    if (!validationResult.success) {
+      toast({
+        title: "Validation Error",
+        description: validationResult.error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', '),
+        variant: 'destructive',
+      });
+      return;
+    }
 
-    setUploadState(index, { progress: 0, status: 'uploading' });
+    setSavingIndex(index);
+    try {
+      const { src, ...itemToSave } = itemData;
 
-    uploadTask.on('state_changed',
-      (snapshot) => {
-        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        setUploadState(index, { progress });
-      },
-      (error) => {
-        console.error("Upload failed:", error);
-        setUploadState(index, { status: 'error', error: "Upload failed. Please try again." });
-      },
-      async () => {
-        setUploadState(index, { status: 'saving' });
-        try {
-            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-            
-            const updatedItem = {
-              ...form.getValues().mediaItems[index],
-              id: docId,
-              src: downloadURL,
-              alt: file.name
-            };
+      const result = await updateMediaItem({
+        collectionName,
+        item: {
+          ...itemToSave,
+          id: itemToSave.id || `item-${Date.now()}`
+        },
+        mediaDataUrl: previews[index] || undefined,
+        originalSrc: src
+      });
 
-            await updateMediaItem({
-                collectionName,
-                item: updatedItem,
-            });
-
-            update(index, updatedItem);
-            setUploadState(index, { status: 'success' });
-            onItemsChange(); // Notify parent to re-fetch data
-        } catch (error) {
-            console.error("Failed to save metadata:", error);
-            setUploadState(index, { status: 'error', error: "Failed to save data after upload." });
-        }
+      if (result.success && result.updatedItem) {
+        update(index, result.updatedItem);
+        toast({ title: "Saved!", description: `Item "${itemData.title}" has been saved.` });
+        setPreviews(prev => ({ ...prev, [index]: null })); // Clear preview after successful save
+        onItemsChange(); // Refresh parent component
+      } else {
+        throw new Error(result.message || "Failed to save item.");
       }
-    );
+    } catch (error) {
+      console.error("Save failed:", error);
+      toast({
+        title: "Error Saving",
+        description: error instanceof Error ? error.message : "An unknown error occurred.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingIndex(null);
+    }
   };
-
-  const handleUpdateMetadata = async (index: number) => {
-      const item = form.getValues().mediaItems[index];
-      setUploadState(index, { status: 'saving' });
-      try {
-          await updateMediaItem({ collectionName, item });
-          toast({ title: "Saved!", description: "Item details have been updated." });
-          setUploadState(index, { status: 'success' });
-          onItemsChange();
-      } catch (error) {
-          toast({ title: "Error", description: "Failed to save details.", variant: "destructive" });
-          setUploadState(index, { status: 'error', error: 'Save failed.' });
-      }
-  };
-
+  
   const handleAddItem = () => {
       append({ 
         id: `new-${Date.now()}`,
@@ -205,23 +184,23 @@ export function MediaManagerForm({ initialData, collectionName, onItemsChange }:
         setGeneratingIndex(null);
     }
   };
-
-  const watchedItems = form.watch('mediaItems');
   
   return (
     <Form {...form}>
       <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
         <div className="space-y-6">
           {fields.map((field, index) => {
-            const uploadStatus = uploadStates.get(index);
-            const isDirty = form.formState.dirtyFields.mediaItems?.[index];
+             const watchedItem = form.watch(`mediaItems.${index}`);
+             const displaySrc = previews[index] || watchedItem.src;
+             const isNewUnsaved = field.id.startsWith('new-');
+             const isSavingThis = savingIndex === index;
 
             return (
               <Card 
                   key={field.id} 
                   className={cn(
                       "overflow-hidden transition-all duration-300",
-                      isDirty && "border-primary shadow-lg shadow-primary/10"
+                      form.formState.dirtyFields.mediaItems?.[index] && "border-primary shadow-lg shadow-primary/10"
                   )}
               >
                   <CardHeader className="flex flex-row items-center justify-between bg-muted/50 py-3 px-4">
@@ -242,22 +221,18 @@ export function MediaManagerForm({ initialData, collectionName, onItemsChange }:
                           <div className="md:col-span-1 space-y-2">
                               <FormLabel>Media</FormLabel>
                               <div className="relative aspect-video rounded-md overflow-hidden border">
-                                  {watchedItems[index]?.mediaType === 'video' ? (
-                                      <video src={watchedItems[index]?.src} controls className="w-full h-full object-contain bg-black" />
+                                  {watchedItem?.mediaType === 'video' ? (
+                                      <video src={displaySrc} controls className="w-full h-full object-contain bg-black" />
                                   ) : (
                                       <Image
-                                          src={watchedItems[index]?.src || 'https://placehold.co/600x400.png'}
-                                          alt={watchedItems[index]?.alt || 'Media item'}
+                                          src={displaySrc || 'https://placehold.co/600x400.png'}
+                                          alt={watchedItem?.alt || 'Media item'}
                                           fill
                                           className="object-contain"
                                       />
                                   )}
                               </div>
-                              <Button type="button" size="sm" className="w-full" onClick={() => fileInputRefs.current[index]?.click()}>
-                                  <Upload className="mr-2 h-4 w-4"/>
-                                  Change Media
-                              </Button>
-                              <FormControl>
+                               <FormControl>
                                   <Input 
                                       type="file" 
                                       className="hidden"
@@ -266,15 +241,14 @@ export function MediaManagerForm({ initialData, collectionName, onItemsChange }:
                                       onChange={(e) => handleFileChange(e, index)}
                                   />
                               </FormControl>
-                              {uploadStatus && uploadStatus.status !== 'idle' && (
-                                <div className="space-y-1 pt-2">
-                                    {uploadStatus.status === 'uploading' && <Progress value={uploadStatus.progress} />}
-                                    <div className="flex items-center text-xs text-muted-foreground gap-1.5">
-                                        {uploadStatus.status === 'uploading' && <><Loader2 className="h-3 w-3 animate-spin"/>Uploading: {Math.round(uploadStatus.progress)}%</>}
-                                        {uploadStatus.status === 'saving' && <><Loader2 className="h-3 w-3 animate-spin"/>Saving...</>}
-                                        {uploadStatus.status === 'success' && <><CheckCircle className="h-3 w-3 text-green-500"/>Upload complete</>}
-                                        {uploadStatus.status === 'error' && <><AlertCircle className="h-3 w-3 text-destructive"/>{uploadStatus.error}</>}
-                                    </div>
+                              <Button type="button" size="sm" variant="outline" className="w-full" onClick={() => fileInputRefs.current[index]?.click()}>
+                                  <Upload className="mr-2 h-4 w-4"/>
+                                  {isNewUnsaved ? 'Upload Media' : 'Change Media'}
+                              </Button>
+                               {previews[index] && (
+                                <div className="flex items-center text-xs text-amber-600 gap-1.5 p-2 bg-amber-50 border border-amber-200 rounded-md">
+                                    <AlertCircle className="h-4 w-4"/>
+                                    <span>Unsaved changes. Click "Save Item" to apply.</span>
                                 </div>
                               )}
                           </div>
@@ -337,10 +311,15 @@ export function MediaManagerForm({ initialData, collectionName, onItemsChange }:
                           <Button 
                             type="button" 
                             size="sm"
-                            disabled={uploadStatus?.status === 'uploading' || uploadStatus?.status === 'saving'}
-                            onClick={() => handleUpdateMetadata(index)}
+                            disabled={isSavingThis}
+                            onClick={() => handleSaveItem(index)}
                           >
-                            <Save className="mr-2 h-4 w-4" /> Save Text Changes
+                             {isSavingThis ? (
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                             ) : (
+                                <Save className="mr-2 h-4 w-4" />
+                             )}
+                             Save Item
                           </Button>
                           </div>
                       </div>
