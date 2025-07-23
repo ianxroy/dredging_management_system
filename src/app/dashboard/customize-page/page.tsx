@@ -12,10 +12,6 @@ import { MediaManagerForm } from "../_components/media-manager-form";
 export default async function CustomizePage() {
   const initialData = await getCarouselItems();
 
-  const handleUpdate = async (formData: FormData) => {
-    return await updateCarouselItems(formData);
-  }
-
   return (
     <div className="space-y-6">
        <div>
@@ -35,7 +31,7 @@ export default async function CustomizePage() {
         <CardContent>
             <MediaManagerForm 
                 initialData={initialData} 
-                updateAction={handleUpdate}
+                updateAction={updateCarouselItems}
                 fetchAction={getCarouselItems}
             />
         </CardContent>
