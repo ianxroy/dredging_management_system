@@ -12,6 +12,10 @@ import { MediaManagerForm } from "../_components/media-manager-form";
 export default async function AccomplishmentsSettingsPage() {
   const initialData = await getAccomplishmentItems();
 
+  const handleUpdate = async (formData: FormData) => {
+    return await updateAccomplishmentItems(formData);
+  }
+
   return (
     <div className="space-y-6">
        <div>
@@ -31,7 +35,7 @@ export default async function AccomplishmentsSettingsPage() {
         <CardContent>
             <MediaManagerForm 
                 initialData={initialData} 
-                updateAction={updateAccomplishmentItems}
+                updateAction={handleUpdate}
                 fetchAction={getAccomplishmentItems}
             />
         </CardContent>

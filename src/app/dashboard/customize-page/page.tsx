@@ -6,11 +6,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FrontPageForm } from "./_components/front-page-form";
-import { getCarouselItems } from "@/app/actions";
+import { getCarouselItems, updateCarouselItems } from "@/app/actions";
+import { MediaManagerForm } from "../_components/media-manager-form";
 
 export default async function CustomizePage() {
   const initialData = await getCarouselItems();
+
+  const handleUpdate = async (formData: FormData) => {
+    return await updateCarouselItems(formData);
+  }
 
   return (
     <div className="space-y-6">
@@ -29,7 +33,11 @@ export default async function CustomizePage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-            <FrontPageForm initialData={initialData} />
+            <MediaManagerForm 
+                initialData={initialData} 
+                updateAction={handleUpdate}
+                fetchAction={getCarouselItems}
+            />
         </CardContent>
       </Card>
     </div>

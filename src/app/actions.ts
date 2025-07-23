@@ -2,11 +2,12 @@
 
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc } from "firebase/firestore";
-import { ref, uploadString, getDownloadURL, deleteObject, uploadBytes } from "firebase/storage";
+import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus, UserRole } from "@/lib/types";
 import { z } from "zod";
@@ -48,7 +49,12 @@ export async function getUserById(userId: string): Promise<User | null> {
 export async function updateUserProfilePicture(userId: string, dataUrl: string) {
     try {
         const avatarRef = ref(storage, `avatars/${userId}/profile.png`);
-        await uploadString(avatarRef, dataUrl, 'data_url');
+        
+        // Convert data URL to blob for upload
+        const response = await fetch(dataUrl);
+        const blob = await response.blob();
+
+        await uploadBytes(avatarRef, blob);
         const downloadURL = await getDownloadURL(avatarRef);
 
         const userRef = doc(db, USERS_COLLECTION, userId);
@@ -221,34 +227,42 @@ function isCarouselItem(item: any): item is CarouselItem {
 
 // --- Content Management Actions (Admin) ---
 
-async function uploadMedia(fileDataUrl: string, storagePath: string): Promise<string> {
+async function uploadMedia(file: File, storagePath: string): Promise<string> {
     const storageRef = ref(storage, storagePath);
-    const uploadResult = await uploadString(storageRef, fileDataUrl, 'data_url');
-    const downloadURL = await getDownloadURL(uploadResult.ref);
+    await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(storageRef);
     return downloadURL;
 }
 
-
-async function updateMediaItems(items: CarouselItem[], collectionName: string, storageFolder: string) {
+export async function updateMediaItems(collectionName: string, storageFolder: string, formData: FormData) {
   try {
+    const itemsPayload = formData.get('items') as string;
+    if (!itemsPayload) {
+        throw new Error("No items payload found in form data.");
+    }
+    const items: CarouselItem[] = JSON.parse(itemsPayload);
+
     const batch = writeBatch(db);
     const collectionRef = collection(db, collectionName);
     
     const existingDocsSnapshot = await getDocs(collectionRef);
     const existingIds = new Set(existingDocsSnapshot.docs.map(doc => doc.id));
-    const newIds = new Set(items.map((item, index) => `item-${index}`));
+    const newIds = new Set(items.map((_, index) => `item-${index}`));
 
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
         const docId = `item-${i}`;
         const docRef = doc(db, collectionName, docId);
         
-        const { id, ...itemData } = item; 
+        const { id, ...itemData } = item;
 
-        if (item.src.startsWith('data:')) {
-            const newSrc = await uploadMedia(item.src, `${storageFolder}/${docId}`);
+        // Check if a new file was uploaded for this item
+        const file = formData.get(`file-${i}`) as File | null;
+        if (file) {
+            const newSrc = await uploadMedia(file, `${storageFolder}/${docId}-${file.name}`);
             itemData.src = newSrc;
         }
+
         batch.set(docRef, itemData);
     }
     
@@ -289,8 +303,8 @@ export async function getCarouselItems(): Promise<CarouselItem[]> {
   }
 }
 
-export async function updateCarouselItems(items: CarouselItem[]) {
-    const result = await updateMediaItems(items, CAROUSEL_COLLECTION, 'carousel');
+export async function updateCarouselItems(formData: FormData) {
+    const result = await updateMediaItems(CAROUSEL_COLLECTION, 'carousel', formData);
     if (result.success) {
         revalidatePath("/");
         revalidatePath("/dashboard/customize-page");
@@ -310,8 +324,8 @@ export async function getAccomplishmentItems(): Promise<CarouselItem[]> {
   }
 }
 
-export async function updateAccomplishmentItems(items: CarouselItem[]) {
-    const result = await updateMediaItems(items, ACCOMPLISHMENTS_COLLECTION, 'accomplishments');
+export async function updateAccomplishmentItems(formData: FormData) {
+    const result = await updateMediaItems(ACCOMPLISHMENTS_COLLECTION, 'accomplishments', formData);
     if (result.success) {
         revalidatePath("/accomplishment");
         revalidatePath("/dashboard/accomplishments");
@@ -1139,7 +1153,9 @@ export async function updateEquipment(data: {
 
         if (imageDataUrl) {
             const imageRef = ref(storage, `equipment/${id}-profile.png`);
-            await uploadString(imageRef, imageDataUrl, 'data_url');
+            const response = await fetch(imageDataUrl);
+            const blob = await response.blob();
+            await uploadBytes(imageRef, blob);
             updateData.imageUrl = await getDownloadURL(imageRef);
         }
 

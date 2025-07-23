@@ -24,6 +24,7 @@ import React from "react";
 import { generateDescription } from "@/ai/flows/generate-description";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
 
 const mediaItemSchema = z.object({
   id: z.string().optional(),
@@ -43,7 +44,7 @@ type FormValues = z.infer<typeof formSchema>;
 
 interface MediaManagerFormProps {
   initialData: CarouselItem[];
-  updateAction: (items: CarouselItem[]) => Promise<{success: boolean; message: string;}>;
+  updateAction: (formData: FormData) => Promise<{success: boolean; message: string;}>;
   fetchAction: () => Promise<CarouselItem[]>;
 }
 
@@ -51,6 +52,7 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [generatingIndex, setGeneratingIndex] = React.useState<number | null>(null);
+  const [newFiles, setNewFiles] = React.useState<Map<number, File>>(new Map());
   const fileInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
 
   
@@ -77,6 +79,9 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
         form.setValue(`mediaItems.${index}.alt`, file.name, { shouldValidate: true, shouldDirty: true });
         const mediaType = file.type.startsWith('video/') ? 'video' : 'image';
         form.setValue(`mediaItems.${index}.mediaType`, mediaType, { shouldValidate: true, shouldDirty: true });
+        
+        // Track the raw file for upload
+        setNewFiles(prev => new Map(prev).set(index, file));
       };
       reader.readAsDataURL(file);
     }
@@ -119,7 +124,14 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
   async function onSubmit(data: FormValues) {
     setIsSubmitting(true);
     
-    const result = await updateAction(data.mediaItems);
+    const formData = new FormData();
+    formData.append('items', JSON.stringify(data.mediaItems));
+
+    newFiles.forEach((file, index) => {
+        formData.append(`file-${index}`, file);
+    });
+
+    const result = await updateAction(formData);
 
     if (result.success) {
       toast({
@@ -131,6 +143,7 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
        form.reset({
          mediaItems: updatedItems.map(item => ({...item, mediaType: item.mediaType || 'image'}))
        });
+       setNewFiles(new Map());
 
     } else {
       toast({
@@ -262,6 +275,14 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
             </Card>
           ))}
         </div>
+        
+        {isSubmitting && (
+            <div className="space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">Uploading files, please wait...</p>
+                <Progress value={isSubmitting ? undefined : 100} className="w-full" />
+            </div>
+        )}
+
         <div className="flex justify-between items-center">
             <Button 
                 type="button" 
