@@ -1,4 +1,7 @@
 
+'use client';
+
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -6,11 +9,25 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getCarouselItems, updateCarouselItems } from "@/app/actions";
+import { getCarouselItems } from "@/app/actions";
 import { MediaManagerForm } from "../_components/media-manager-form";
+import type { CarouselItem } from "@/lib/types";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default async function CustomizePage() {
-  const initialData = await getCarouselItems();
+export default function CustomizePage() {
+  const [initialData, setInitialData] = useState<CarouselItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchItems = useCallback(async () => {
+      setLoading(true);
+      const items = await getCarouselItems();
+      setInitialData(items);
+      setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchItems();
+  }, [fetchItems]);
 
   return (
     <div className="space-y-6">
@@ -29,11 +46,18 @@ export default async function CustomizePage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-            <MediaManagerForm 
-                initialData={initialData} 
-                updateAction={updateCarouselItems}
-                fetchAction={getCarouselItems}
-            />
+            {loading ? (
+                 <div className="space-y-4">
+                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-10 w-32" />
+                </div>
+            ) : (
+                <MediaManagerForm 
+                    initialData={initialData} 
+                    collectionName="carousel"
+                    onItemsChange={fetchItems}
+                />
+            )}
         </CardContent>
       </Card>
     </div>

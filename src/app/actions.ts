@@ -4,10 +4,11 @@
 
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc } from "firebase/firestore";
+import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc, orderBy, limit } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus, UserRole } from "@/lib/types";
@@ -72,8 +73,8 @@ export async function updateUserProfilePicture(userId: string, dataUrl: string) 
 
 export async function getRegistrationRequests(): Promise<RegistrationRequest[]> {
     try {
-        // Fetch all requests and filter in code to avoid needing a composite index on the live environment.
-        const snapshot = await getDocs(collection(db, REGISTRATION_REQUESTS_COLLECTION));
+        const q = query(collection(db, REGISTRATION_REQUESTS_COLLECTION), where("status", "==", "pending"));
+        const snapshot = await getDocs(q);
         if (snapshot.empty) {
             return [];
         }
@@ -84,7 +85,7 @@ export async function getRegistrationRequests(): Promise<RegistrationRequest[]> 
             timestamp: doc.data().timestamp.toDate().toISOString(),
         } as RegistrationRequest));
 
-        return allRequests.filter(request => request.status === 'pending');
+        return allRequests;
 
     } catch (error) {
         console.error("Error fetching registration requests:", error);
@@ -228,87 +229,72 @@ function isCarouselItem(item: any): item is CarouselItem {
 
 // --- Content Management Actions (Admin) ---
 
-async function uploadMedia(file: File, storagePath: string): Promise<string> {
-    const storageRef = ref(storage, storagePath);
-    await uploadBytes(storageRef, file);
-    const downloadURL = await getDownloadURL(storageRef);
-    return downloadURL;
+export async function updateMediaItem(data: {collectionName: string, item: CarouselItem}) {
+    try {
+        const { collectionName, item } = data;
+        if (!item.id) throw new Error("Item ID is required for update.");
+        
+        const docRef = doc(db, collectionName, item.id);
+        const { id, ...itemToSave } = item;
+        
+        await setDoc(docRef, itemToSave, { merge: true });
+
+        revalidatePath("/");
+        revalidatePath("/accomplishment");
+        revalidatePath("/dashboard/customize-page");
+        revalidatePath("/dashboard/accomplishments");
+        
+        return { success: true, message: "Item updated successfully." };
+    } catch (error) {
+        console.error(`Error updating item in ${data.collectionName}:`, error);
+        return { success: false, message: "Failed to update item metadata." };
+    }
 }
 
-export async function updateMediaItems(collectionName: string, storageFolder: string, formData: FormData) {
-  try {
-    const itemsPayload = formData.get('items') as string;
-    if (!itemsPayload) {
-        throw new Error("No items payload found in form data.");
-    }
-    const items: CarouselItem[] = JSON.parse(itemsPayload);
-
-    const batch = writeBatch(db);
-    const collectionRef = collection(db, collectionName);
-    
-    // Process items and upload new files
-    const processedItems = await Promise.all(items.map(async (item, index) => {
-        const { id, ...itemData } = item;
-        const file = formData.get(`file-${index}`) as File | null;
-        if (file) {
-            const docId = id || `item-${index}`; // Use existing id or generate a new-like one
-            const newSrc = await uploadMedia(file, `${storageFolder}/${docId}-${file.name}`);
-            return { ...itemData, src: newSrc, id: docId };
-        }
-        return item; // Return original item if no new file
-    }));
-
-
-    const existingDocsSnapshot = await getDocs(collectionRef);
-    const existingIds = new Set(existingDocsSnapshot.docs.map(doc => doc.id));
-    
-    // Set of IDs that should exist after the update
-    const newIds = new Set(processedItems.map((item, index) => item.id || `item-${index}`));
-
-    // Update or set documents in Firestore
-    for (let i = 0; i < processedItems.length; i++) {
-        const item = processedItems[i];
-        const docId = `item-${i}`;
-        const docRef = doc(db, collectionName, docId);
+export async function deleteMediaItem(data: {collectionName: string, itemId: string}) {
+    try {
+        const { collectionName, itemId } = data;
         
-        const { id, ...itemToSave } = item;
-        batch.set(docRef, itemToSave);
-    }
-    
-    // Delete documents that are no longer in the list
-    for (const oldId of existingIds) {
-        const newIdPattern = `item-${[...newIds].findIndex(id => id.includes(oldId.replace('item-','')))}`;
-        if (!newIds.has(oldId) && !processedItems.some((item, i) => `item-${i}` === oldId)) {
-            batch.delete(doc(db, collectionName, oldId));
-            const storageRef = ref(storage, `${storageFolder}/${oldId}`);
-            try {
-              // This part is tricky without knowing the full file name, might need refinement
-              // For now, we assume we can't delete from storage safely this way
-              console.log(`Skipping storage deletion for ${oldId} due to unknown file extension.`);
-            } catch (error: any) {
-              if (error.code !== 'storage/object-not-found') {
-                console.error(`Failed to delete storage object for ${oldId}:`, error);
-              }
+        const docRef = doc(db, collectionName, itemId);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+            const item = docSnap.data() as CarouselItem;
+            // Delete from Storage if it's a firebase storage URL
+            if (item.src.includes('firebasestorage.googleapis.com')) {
+                const storageRef = ref(storage, item.src);
+                await deleteObject(storageRef);
             }
         }
+        
+        // Delete from Firestore
+        await deleteDoc(docRef);
+        
+        revalidatePath("/");
+        revalidatePath("/accomplishment");
+        revalidatePath("/dashboard/customize-page");
+        revalidatePath("/dashboard/accomplishments");
+        
+        return { success: true, message: "Item deleted successfully." };
+    } catch (error) {
+        console.error(`Error deleting item from ${data.collectionName}:`, error);
+        if (error instanceof Error && error.message.includes('storage/object-not-found')) {
+          // If file not found in storage, still proceed to delete from Firestore
+          await deleteDoc(doc(db, collectionName, itemId));
+          return { success: true, message: "Item deleted successfully (media not found)." };
+        }
+        return { success: false, message: "Failed to delete item." };
     }
-
-    await batch.commit();
-    return { success: true, message: `${collectionName} updated successfully.` };
-  } catch (error) {
-    console.error(`Error updating ${collectionName} items:`, error);
-    if (error instanceof Error) {
-        return { success: false, message: `Failed to update ${collectionName}: ${error.message}` };
-    }
-    return { success: false, message: `An unknown error occurred while updating ${collectionName}.` };
-  }
 }
+
+
 
 export async function getCarouselItems(): Promise<CarouselItem[]> {
   try {
-    const snapshot = await getDocs(collection(db, CAROUSEL_COLLECTION));
+    const q = query(collection(db, CAROUSEL_COLLECTION), orderBy(documentId()));
+    const snapshot = await getDocs(q);
     if (snapshot.empty) return [];
-    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a,b) => a.id.localeCompare(b.id));
+    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     return items.filter(isCarouselItem);
   } catch (error) {
     console.error("Error fetching carousel items:", error);
@@ -316,20 +302,12 @@ export async function getCarouselItems(): Promise<CarouselItem[]> {
   }
 }
 
-export async function updateCarouselItems(formData: FormData) {
-    const result = await updateMediaItems(CAROUSEL_COLLECTION, 'carousel', formData);
-    if (result.success) {
-        revalidatePath("/");
-        revalidatePath("/dashboard/customize-page");
-    }
-    return result;
-}
-
 export async function getAccomplishmentItems(): Promise<CarouselItem[]> {
   try {
-    const snapshot = await getDocs(collection(db, ACCOMPLISHMENTS_COLLECTION));
+    const q = query(collection(db, ACCOMPLISHMENTS_COLLECTION), orderBy(documentId()));
+    const snapshot = await getDocs(q);
     if (snapshot.empty) return [];
-    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).sort((a,b) => a.id.localeCompare(b.id));
+    const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     return items.filter(isCarouselItem);
   } catch (error) {
     console.error("Error fetching accomplishment items:", error);
@@ -337,14 +315,6 @@ export async function getAccomplishmentItems(): Promise<CarouselItem[]> {
   }
 }
 
-export async function updateAccomplishmentItems(formData: FormData) {
-    const result = await updateMediaItems(ACCOMPLISHMENTS_COLLECTION, 'accomplishments', formData);
-    if (result.success) {
-        revalidatePath("/accomplishment");
-        revalidatePath("/dashboard/accomplishments");
-    }
-    return result;
-}
 
 
 

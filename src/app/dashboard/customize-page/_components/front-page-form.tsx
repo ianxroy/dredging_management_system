@@ -1,38 +1,41 @@
 
 "use client"
 
-import { useFieldArray, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { Save, Upload, Trash2, PlusCircle, Loader2, Sparkles } from "lucide-react";
-import Image from "next/image";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import type { CarouselItem } from "@/lib/types";
-import { updateCarouselItems, getCarouselItems } from "@/app/actions";
-import React from "react";
-import { generateDescription } from "@/ai/flows/generate-description";
-import { Textarea } from "@/components/ui/textarea";
 import { MediaManagerForm } from "../../_components/media-manager-form";
+import type { CarouselItem } from "@/lib/types";
+import { getCarouselItems } from "@/app/actions";
+import React, { useState, useEffect, useCallback } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function FrontPageForm({ initialData }: { initialData: CarouselItem[] }) {
+  const [items, setItems] = useState(initialData);
+  const [loading, setLoading] = useState(false);
+
+  const fetchItems = useCallback(async () => {
+    setLoading(true);
+    const newItems = await getCarouselItems();
+    setItems(newItems);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    setItems(initialData);
+  }, [initialData]);
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-10 w-32" />
+      </div>
+    )
+  }
   
   return (
     <MediaManagerForm 
-        initialData={initialData} 
-        updateAction={updateCarouselItems}
-        fetchAction={getCarouselItems}
+        initialData={items} 
+        collectionName="carousel"
+        onItemsChange={fetchItems}
     />
   );
 }

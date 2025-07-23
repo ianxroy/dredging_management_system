@@ -1,4 +1,7 @@
 
+'use client';
+
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -6,11 +9,27 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getAccomplishmentItems, updateAccomplishmentItems } from "@/app/actions";
+import { getAccomplishmentItems } from "@/app/actions";
 import { MediaManagerForm } from "../_components/media-manager-form";
+import type { CarouselItem } from "@/lib/types";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default async function AccomplishmentsSettingsPage() {
-  const initialData = await getAccomplishmentItems();
+
+export default function AccomplishmentsSettingsPage() {
+  const [initialData, setInitialData] = useState<CarouselItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchItems = useCallback(async () => {
+      setLoading(true);
+      const items = await getAccomplishmentItems();
+      setInitialData(items);
+      setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchItems();
+  }, [fetchItems]);
+
 
   return (
     <div className="space-y-6">
@@ -29,11 +48,18 @@ export default async function AccomplishmentsSettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-            <MediaManagerForm 
-                initialData={initialData} 
-                updateAction={updateAccomplishmentItems}
-                fetchAction={getAccomplishmentItems}
-            />
+           {loading ? (
+                 <div className="space-y-4">
+                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-10 w-32" />
+                </div>
+            ) : (
+              <MediaManagerForm 
+                  initialData={initialData} 
+                  collectionName="accomplishments"
+                  onItemsChange={fetchItems}
+              />
+            )}
         </CardContent>
       </Card>
     </div>
