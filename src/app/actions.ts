@@ -3,6 +3,7 @@
 
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -245,33 +246,45 @@ export async function updateMediaItems(collectionName: string, storageFolder: st
     const batch = writeBatch(db);
     const collectionRef = collection(db, collectionName);
     
+    // Process items and upload new files
+    const processedItems = await Promise.all(items.map(async (item, index) => {
+        const { id, ...itemData } = item;
+        const file = formData.get(`file-${index}`) as File | null;
+        if (file) {
+            const docId = id || `item-${index}`; // Use existing id or generate a new-like one
+            const newSrc = await uploadMedia(file, `${storageFolder}/${docId}-${file.name}`);
+            return { ...itemData, src: newSrc, id: docId };
+        }
+        return item; // Return original item if no new file
+    }));
+
+
     const existingDocsSnapshot = await getDocs(collectionRef);
     const existingIds = new Set(existingDocsSnapshot.docs.map(doc => doc.id));
-    const newIds = new Set(items.map((_, index) => `item-${index}`));
+    
+    // Set of IDs that should exist after the update
+    const newIds = new Set(processedItems.map((item, index) => item.id || `item-${index}`));
 
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
+    // Update or set documents in Firestore
+    for (let i = 0; i < processedItems.length; i++) {
+        const item = processedItems[i];
         const docId = `item-${i}`;
         const docRef = doc(db, collectionName, docId);
         
-        const { id, ...itemData } = item;
-
-        // Check if a new file was uploaded for this item
-        const file = formData.get(`file-${i}`) as File | null;
-        if (file) {
-            const newSrc = await uploadMedia(file, `${storageFolder}/${docId}-${file.name}`);
-            itemData.src = newSrc;
-        }
-
-        batch.set(docRef, itemData);
+        const { id, ...itemToSave } = item;
+        batch.set(docRef, itemToSave);
     }
     
+    // Delete documents that are no longer in the list
     for (const oldId of existingIds) {
-        if (!newIds.has(oldId)) {
+        const newIdPattern = `item-${[...newIds].findIndex(id => id.includes(oldId.replace('item-','')))}`;
+        if (!newIds.has(oldId) && !processedItems.some((item, i) => `item-${i}` === oldId)) {
             batch.delete(doc(db, collectionName, oldId));
             const storageRef = ref(storage, `${storageFolder}/${oldId}`);
             try {
-              await deleteObject(storageRef);
+              // This part is tricky without knowing the full file name, might need refinement
+              // For now, we assume we can't delete from storage safely this way
+              console.log(`Skipping storage deletion for ${oldId} due to unknown file extension.`);
             } catch (error: any) {
               if (error.code !== 'storage/object-not-found') {
                 console.error(`Failed to delete storage object for ${oldId}:`, error);
@@ -455,21 +468,28 @@ export async function getProjectRequests(lguId?: string): Promise<ProjectRequest
         if (lguId) {
             q = query(collection(db, REQUESTS_COLLECTION), where("requesterId", "==", lguId));
         } else {
-            q = query(collection(db, REQUESTS_COLLECTION), where("status", "==", "Pending"));
+            q = query(collection(db, REQUESTS_COLLECTION));
         }
         
         const snapshot = await getDocs(q);
         if (snapshot.empty) {
             return [];
         }
-        return snapshot.docs.map(doc => {
+        const allRequests = snapshot.docs.map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
                 ...data,
                 requestDate: data.requestDate.toDate().toISOString(),
             } as ProjectRequest;
-        }).sort((a,b) => new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime());
+        })
+        
+        if(!lguId) {
+            return allRequests.filter(req => req.status === 'Pending')
+                .sort((a,b) => new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime());
+        }
+
+        return allRequests.sort((a,b) => new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime());
     } catch (error) {
         console.error("Error fetching project requests:", error);
         return [];

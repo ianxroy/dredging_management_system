@@ -54,6 +54,7 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
   const [generatingIndex, setGeneratingIndex] = React.useState<number | null>(null);
   const [newFiles, setNewFiles] = React.useState<Map<number, File>>(new Map());
   const fileInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
+  const [objectUrls, setObjectUrls] = React.useState<Map<number, string>>(new Map());
 
   
   const form = useForm<FormValues>({
@@ -64,6 +65,13 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
     mode: "onChange",
   });
 
+  React.useEffect(() => {
+    // Cleanup object URLs on unmount
+    return () => {
+      objectUrls.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, [objectUrls]);
+
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "mediaItems",
@@ -72,18 +80,21 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = (readEvent) => {
-        const dataUrl = readEvent.target?.result as string;
-        form.setValue(`mediaItems.${index}.src`, dataUrl, { shouldValidate: true, shouldDirty: true });
-        form.setValue(`mediaItems.${index}.alt`, file.name, { shouldValidate: true, shouldDirty: true });
-        const mediaType = file.type.startsWith('video/') ? 'video' : 'image';
-        form.setValue(`mediaItems.${index}.mediaType`, mediaType, { shouldValidate: true, shouldDirty: true });
-        
-        // Track the raw file for upload
-        setNewFiles(prev => new Map(prev).set(index, file));
-      };
-      reader.readAsDataURL(file);
+      // Revoke previous object URL for this index if it exists
+      if (objectUrls.has(index)) {
+        URL.revokeObjectURL(objectUrls.get(index)!);
+      }
+
+      const objectUrl = URL.createObjectURL(file);
+      
+      setObjectUrls(prev => new Map(prev).set(index, objectUrl));
+
+      form.setValue(`mediaItems.${index}.src`, objectUrl, { shouldValidate: true, shouldDirty: true });
+      form.setValue(`mediaItems.${index}.alt`, file.name, { shouldValidate: true, shouldDirty: true });
+      const mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+      form.setValue(`mediaItems.${index}.mediaType`, mediaType, { shouldValidate: true, shouldDirty: true });
+      
+      setNewFiles(prev => new Map(prev).set(index, file));
     }
   };
 
@@ -124,8 +135,20 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
   async function onSubmit(data: FormValues) {
     setIsSubmitting(true);
     
+    // Create a version of mediaItems that reverts object URLs to their original storage URLs
+    // for items that haven't been changed.
+    const itemsForPayload = data.mediaItems.map((item, index) => {
+        if (newFiles.has(index)) {
+            // This 'src' will be replaced by the server, so its value doesn't matter much.
+            // We use the file name as a placeholder.
+            return { ...item, src: newFiles.get(index)!.name };
+        }
+        return initialData.find(initialItem => initialItem.id === item.id) || item;
+    });
+
+
     const formData = new FormData();
-    formData.append('items', JSON.stringify(data.mediaItems));
+    formData.append('items', JSON.stringify(itemsForPayload));
 
     newFiles.forEach((file, index) => {
         formData.append(`file-${index}`, file);
@@ -143,6 +166,10 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
        form.reset({
          mediaItems: updatedItems.map(item => ({...item, mediaType: item.mediaType || 'image'}))
        });
+       
+       // Clean up all temporary URLs and reset state
+       objectUrls.forEach(url => URL.revokeObjectURL(url));
+       setObjectUrls(new Map());
        setNewFiles(new Map());
 
     } else {
@@ -189,13 +216,13 @@ export function MediaManagerForm({ initialData, updateAction, fetchAction }: Med
                             <FormLabel>Media</FormLabel>
                             <div className="relative aspect-video rounded-md overflow-hidden border">
                                 {watchedItems[index]?.mediaType === 'video' ? (
-                                    <video src={watchedItems[index]?.src} controls className="w-full h-full object-cover bg-black" />
+                                    <video src={watchedItems[index]?.src} controls className="w-full h-full object-contain bg-black" />
                                 ) : (
                                     <Image
                                         src={watchedItems[index]?.src || 'https://placehold.co/600x400.png'}
                                         alt={watchedItems[index]?.alt || 'Media item'}
                                         fill
-                                        className="object-cover"
+                                        className="object-contain"
                                     />
                                 )}
                             </div>
