@@ -21,14 +21,20 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
   return (
     <main ref={mainRef} className="relative">
       
-      <section className="w-full min-h-screen flex flex-col justify-center items-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary">
-        <ParallaxText baseVelocity={-5}>DEPARTMENT OF PUBLIC WORKS AND HIGHWAY</ParallaxText>
+      <section className="w-full min-h-screen flex flex-col justify-center items-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary text-primary-foreground">
+        <div className="text-center px-4">
+            <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">
+                Department of Public Works and Highways
+            </h1>
+            <p className="max-w-3xl mx-auto mt-4 text-lg md:text-xl text-primary-foreground/80">
+                Mobilizing and Managing Equipment that safeguards communities and infrastructures.
+            </p>
+        </div>
         
         <div className="relative z-10 w-full my-8">
             <MediaCarousel items={carouselItems} />
         </div>
         
-        <ParallaxText baseVelocity={5}>Mobilizing and Managing Equipment that safeguards communities and infrastructures.</ParallaxText>
       </section>
       
       <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-orange-custom">
