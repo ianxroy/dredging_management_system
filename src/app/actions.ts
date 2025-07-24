@@ -6,6 +6,7 @@
 
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -278,8 +279,15 @@ export async function deleteMediaItem(data: {collectionName: string, itemId: str
             const item = docSnap.data() as CarouselItem;
             // Delete from Storage if it's a firebase storage URL
             if (item.src.includes('firebasestorage.googleapis.com')) {
-                const storageRef = ref(storage, item.src);
-                await deleteObject(storageRef);
+                try {
+                    const storageRef = ref(storage, item.src);
+                    await deleteObject(storageRef);
+                } catch (storageError: any) {
+                    if (storageError.code !== 'storage/object-not-found') {
+                        throw storageError; // Re-throw other storage errors
+                    }
+                    console.warn(`Storage object not found for ${item.src}, proceeding to delete Firestore doc.`);
+                }
             }
         }
         
@@ -294,13 +302,6 @@ export async function deleteMediaItem(data: {collectionName: string, itemId: str
         return { success: true, message: "Item deleted successfully." };
     } catch (error) {
         console.error(`Error deleting item from ${data.collectionName}:`, error);
-        if (error instanceof Error && error.message.includes('storage/object-not-found')) {
-          // If file not found in storage, still proceed to delete from Firestore
-          await deleteDoc(doc(db, collectionName, itemId));
-          revalidatePath("/");
-          revalidatePath("/accomplishment");
-          return { success: true, message: "Item deleted successfully (media not found)." };
-        }
         return { success: false, message: "Failed to delete item." };
     }
 }

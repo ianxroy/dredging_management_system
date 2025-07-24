@@ -43,7 +43,7 @@ type FormValues = z.infer<typeof formSchema>;
 
 interface MediaManagerFormProps {
   initialData: CarouselItem[];
-  collectionName: "carousel" | "accomplishments";
+  collectionName: "carousel-items" | "accomplishments";
   onItemsChange: () => void;
 }
 
@@ -122,10 +122,11 @@ export function MediaManagerForm({ initialData, collectionName, onItemsChange }:
       });
 
       if (result.success && result.updatedItem) {
-        update(index, result.updatedItem);
+        // Instead of calling update(), we call onItemsChange to refetch all data
+        // This ensures the entire form state is synchronized with the database
+        onItemsChange(); 
         toast({ title: "Saved!", description: `Item "${itemData.title}" has been saved.` });
         setPreviews(prev => ({ ...prev, [index]: null })); // Clear preview after successful save
-        onItemsChange(); // Refresh parent component
       } else {
         throw new Error(result.message || "Failed to save item.");
       }
@@ -159,7 +160,6 @@ export function MediaManagerForm({ initialData, collectionName, onItemsChange }:
          await deleteMediaItem({ collectionName, itemId: item.id! });
       }
       remove(index);
-      onItemsChange();
       toast({ title: "Item Removed", description: "The media item has been deleted." });
   };
 

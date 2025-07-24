@@ -54,7 +54,7 @@ export default function CustomizePage() {
             ) : (
                 <MediaManagerForm 
                     initialData={initialData} 
-                    collectionName="carousel"
+                    collectionName="carousel-items"
                     onItemsChange={fetchItems}
                 />
             )}
