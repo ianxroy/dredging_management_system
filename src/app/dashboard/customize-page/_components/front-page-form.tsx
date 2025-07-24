@@ -11,13 +11,6 @@ export function FrontPageForm({ initialData }: { initialData: CarouselItem[] }) 
   const [items, setItems] = useState(initialData);
   const [loading, setLoading] = useState(false);
 
-  const fetchItems = useCallback(async () => {
-    setLoading(true);
-    const newItems = await getCarouselItems();
-    setItems(newItems);
-    setLoading(false);
-  }, []);
-
   useEffect(() => {
     setItems(initialData);
   }, [initialData]);
@@ -34,8 +27,7 @@ export function FrontPageForm({ initialData }: { initialData: CarouselItem[] }) 
   return (
     <MediaManagerForm 
         initialData={items} 
-        collectionName="carousel"
-        onItemsChange={fetchItems}
+        collectionName="carousel-items"
     />
   );
 }

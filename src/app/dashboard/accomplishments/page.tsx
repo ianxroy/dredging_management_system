@@ -57,7 +57,6 @@ export default function AccomplishmentsSettingsPage() {
               <MediaManagerForm 
                   initialData={initialData} 
                   collectionName="accomplishments"
-                  onItemsChange={fetchItems}
               />
             )}
         </CardContent>

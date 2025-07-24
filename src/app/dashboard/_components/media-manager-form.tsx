@@ -44,10 +44,9 @@ type FormValues = z.infer<typeof formSchema>;
 interface MediaManagerFormProps {
   initialData: CarouselItem[];
   collectionName: "carousel-items" | "accomplishments";
-  onItemsChange: () => void;
 }
 
-export function MediaManagerForm({ initialData, collectionName, onItemsChange }: MediaManagerFormProps) {
+export function MediaManagerForm({ initialData, collectionName }: MediaManagerFormProps) {
   const { toast } = useToast();
   const [generatingIndex, setGeneratingIndex] = useState<number | null>(null);
   const [savingIndex, setSavingIndex] = useState<number | null>(null);
@@ -69,7 +68,7 @@ export function MediaManagerForm({ initialData, collectionName, onItemsChange }:
   }, [initialData, form]);
 
 
-  const { fields, append, remove, update } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "mediaItems",
   });
@@ -122,9 +121,11 @@ export function MediaManagerForm({ initialData, collectionName, onItemsChange }:
       });
 
       if (result.success && result.updatedItem) {
-        // Instead of calling update(), we call onItemsChange to refetch all data
-        // This ensures the entire form state is synchronized with the database
-        onItemsChange(); 
+        // Update the form state for the specific item that was saved
+        form.setValue(`mediaItems.${index}`, result.updatedItem, {
+            shouldValidate: true,
+            shouldDirty: false, // Mark as not dirty since it's now saved
+        });
         toast({ title: "Saved!", description: `Item "${itemData.title}" has been saved.` });
         setPreviews(prev => ({ ...prev, [index]: null })); // Clear preview after successful save
       } else {
