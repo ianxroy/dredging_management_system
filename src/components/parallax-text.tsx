@@ -46,7 +46,8 @@ export function ParallaxText({ children, baseVelocity = 100 }: ParallaxProps) {
           directionRef.current = -1;
         }
         
-        const speedFactor = 1 + Math.abs(velocity / 500);
+        // Cap the speed factor to a maximum of 5 to prevent it from getting too fast
+        const speedFactor = Math.min(5, 1 + Math.abs(velocity / 500));
         
         gsap.to(animation, { timeScale: directionRef.current * speedFactor, duration: 0.25, ease: "power1.inOut" });
       }
