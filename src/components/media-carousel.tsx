@@ -9,6 +9,7 @@ import {
   Parallax,
   A11y,
   EffectCoverflow,
+  Autoplay,
 } from 'swiper/modules';
 import type { CarouselItem } from '@/lib/types';
 import Image from 'next/image';
@@ -49,12 +50,18 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           Parallax,
           A11y,
           EffectCoverflow,
+          Autoplay,
         ]}
         direction="vertical"
         speed={1000}
         slidesPerView={1}
         centeredSlides={true}
-        loop={false}
+        loop={true}
+        autoHeight={true}
+        autoplay={{
+          delay: 5000,
+          disableOnInteraction: false,
+        }}
         pagination={{
           el: '.swiper-pagination',
           type: 'progressbar',
@@ -77,9 +84,9 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
       >
         <div className="swiper-pagination"></div>
         {items.map((item, index) => (
-          <SwiperSlide key={item.id || index} className="w-full">
+          <SwiperSlide key={item.id || index} className="w-full self-center">
             <div
-              className="relative w-full h-full shadow-2xl rounded-lg overflow-hidden bg-black/20 group"
+              className="relative w-full h-full shadow-2xl rounded-lg overflow-hidden bg-black/10 group"
               data-swiper-parallax="-300"
             >
               {item.mediaType === 'video' ? (
@@ -90,7 +97,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                     autoPlay
                     muted={isMuted}
                     playsInline
-                    className="w-full h-full object-contain"
+                    className="w-full h-auto object-cover"
                   />
                   <Button
                     variant="ghost"
@@ -109,8 +116,9 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                 <Image
                   src={item.src}
                   alt={item.alt}
-                  fill
-                  className="object-contain w-full h-full"
+                  width={1920}
+                  height={1080}
+                  className="w-full h-auto object-contain"
                 />
               )}
               <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
