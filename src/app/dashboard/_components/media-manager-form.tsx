@@ -16,14 +16,14 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Upload, Trash2, PlusCircle, Loader2, Sparkles, AlertCircle } from "lucide-react";
+import { Save, Upload, Trash2, PlusCircle, Loader2, Sparkles, AlertCircle, ArrowUp, ArrowDown } from "lucide-react";
 import Image from "next/image";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { CarouselItem } from "@/lib/types";
 import { generateDescription } from "@/ai/flows/generate-description";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { updateMediaItem, deleteMediaItem } from "@/app/actions";
+import { updateMediaItem, deleteMediaItem, updateMediaOrder } from "@/app/actions";
 
 const mediaItemSchema = z.object({
   id: z.string().optional(),
@@ -33,6 +33,7 @@ const mediaItemSchema = z.object({
   description: z.string().min(1, "Description is required."),
   mediaBy: z.string().optional(),
   mediaType: z.enum(['image', 'video']).optional().default('image'),
+  order: z.number().optional(),
 });
 
 const formSchema = z.object({
@@ -52,6 +53,7 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
   const [savingIndex, setSavingIndex] = useState<number | null>(null);
   const [previews, setPreviews] = useState<Record<number, string | null>>({});
   const fileInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
+  const [isOrderSaving, setIsOrderSaving] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -63,15 +65,22 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
   
   useEffect(() => {
     form.reset({
-      mediaItems: initialData.map(item => ({...item, id: item.id || '', mediaType: item.mediaType || 'image'})),
+      mediaItems: initialData.map((item, index) => ({
+        ...item, 
+        id: item.id || '', 
+        mediaType: item.mediaType || 'image',
+        order: item.order ?? index
+      })),
     });
   }, [initialData, form]);
 
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, move } = useFieldArray({
     control: form.control,
     name: "mediaItems",
   });
+  
+  const isOrderDirty = fields.some((field, index) => field.order !== index);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const file = e.target.files?.[0];
@@ -121,10 +130,9 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
       });
 
       if (result.success && result.updatedItem) {
-        // Update the form state for the specific item that was saved
         form.setValue(`mediaItems.${index}`, result.updatedItem, {
             shouldValidate: true,
-            shouldDirty: false, // Mark as not dirty since it's now saved
+            shouldDirty: false,
         });
         toast({ title: "Saved!", description: `Item "${itemData.title}" has been saved.` });
         setPreviews(prev => ({ ...prev, [index]: null })); // Clear preview after successful save
@@ -152,20 +160,18 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
         description: 'New item description.',
         mediaBy: '',
         mediaType: 'image',
+        order: fields.length
     }, { shouldFocus: true });
   }
 
   const handleRemoveItem = async (index: number) => {
     const item = fields[index];
-    // If the item is new and not saved, just remove it from the UI
     if (item.id?.startsWith('new-')) {
       remove(index);
       return;
     }
 
-    // If the item exists in the DB, call the delete action
     const result = await deleteMediaItem({ collectionName, itemId: item.id! });
-    
     if (result.success) {
       remove(index);
       toast({ title: "Item Removed", description: "The media item has been deleted." });
@@ -177,6 +183,30 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
       });
     }
   };
+
+  const handleSaveOrder = async () => {
+    setIsOrderSaving(true);
+    const orderedIds = form.getValues().mediaItems.map(item => item.id!);
+    const result = await updateMediaOrder({ collectionName, orderedIds });
+
+    if (result.success) {
+      // Update the "order" property in the form state to clear dirty state
+      const updatedItems = form.getValues().mediaItems.map((item, index) => ({
+        ...item,
+        order: index
+      }));
+      form.reset({ mediaItems: updatedItems });
+      toast({ title: "Order Saved", description: "The new sequence has been saved." });
+    } else {
+      toast({
+        title: "Failed to Save Order",
+        description: result.message,
+        variant: "destructive",
+      });
+    }
+    setIsOrderSaving(false);
+  };
+
 
   const handleGenerateDescription = async (index: number) => {
     const title = form.getValues(`mediaItems.${index}.title`);
@@ -218,8 +248,30 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
                       form.formState.dirtyFields.mediaItems?.[index] && "border-primary shadow-lg shadow-primary/10"
                   )}
               >
-                  <CardHeader className="flex flex-row items-center justify-between bg-muted/50 py-3 px-4">
-                       <h4 className="font-medium">Item {index + 1}</h4>
+                  <CardHeader className="flex flex-row items-center justify-between bg-muted/50 py-2 px-4">
+                       <div className="flex items-center gap-2">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => move(index, index - 1)}
+                            disabled={index === 0}
+                          >
+                            <ArrowUp className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={() => move(index, index + 1)}
+                            disabled={index === fields.length - 1}
+                          >
+                            <ArrowDown className="h-4 w-4" />
+                          </Button>
+                         <h4 className="font-medium">Item {index + 1}</h4>
+                       </div>
                        <Button
                           type="button"
                           variant="ghost"
@@ -344,7 +396,7 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
           })}
         </div>
         
-        <div className="flex justify-start">
+        <div className="flex justify-between items-center">
             <Button 
                 type="button" 
                 variant="outline"
@@ -353,6 +405,21 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Item
             </Button>
+
+            {isOrderDirty && (
+              <Button
+                type="button"
+                onClick={handleSaveOrder}
+                disabled={isOrderSaving}
+              >
+                {isOrderSaving ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="mr-2 h-4 w-4" />
+                )}
+                Save Order
+              </Button>
+            )}
         </div>
       </form>
     </Form>

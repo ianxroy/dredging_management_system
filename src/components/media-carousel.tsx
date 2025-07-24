@@ -70,15 +70,12 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           Autoplay,
         ]}
         grabCursor={true}
-        direction="horizontal"
+        direction="vertical"
         speed={1000}
         slidesPerView={1}
         centeredSlides={true}
-        loop={items.length > 1}
-        autoplay={{
-          delay: 5000,
-          disableOnInteraction: false,
-        }}
+        loop={false}
+        autoplay={false}
         pagination={{
           el: '.swiper-pagination-equipment',
           type: 'bullets',

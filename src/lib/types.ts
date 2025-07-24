@@ -1,6 +1,7 @@
 
 
 
+
 export type UserRole = 'Admin' | 'Facilitator' | 'LGU';
 export type UserStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 export type Suffix = 'Jr.' | 'Sr.' | 'I' | 'II' | 'III' | 'IV' | 'V';
@@ -191,6 +192,7 @@ export type CarouselItem = {
   alt: string;
   title: string;
   description: string;
+  order?: number;
   mediaBy?: string;
   mediaType?: 'image' | 'video';
 };

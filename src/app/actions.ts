@@ -7,6 +7,7 @@
 
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -224,12 +225,36 @@ function isCarouselItem(item: any): item is CarouselItem {
     typeof item.alt === "string" &&
     typeof item.title === "string" &&
     typeof item.description === "string" &&
+    (item.order === undefined || typeof item.order === 'number') &&
     (item.mediaBy === undefined || typeof item.mediaBy === "string") &&
     (item.mediaType === undefined || item.mediaType === 'image' || item.mediaType === 'video')
   );
 }
 
 // --- Content Management Actions (Admin) ---
+
+export async function updateMediaOrder(data: { collectionName: string; orderedIds: string[] }) {
+    try {
+        const { collectionName, orderedIds } = data;
+        const batch = writeBatch(db);
+        
+        orderedIds.forEach((id, index) => {
+            const docRef = doc(db, collectionName, id);
+            batch.update(docRef, { order: index });
+        });
+        
+        await batch.commit();
+
+        revalidatePath("/");
+        revalidatePath("/accomplishment");
+        
+        return { success: true, message: "Item order updated successfully." };
+
+    } catch (error) {
+        console.error(`Error updating item order in ${collectionName}:`, error);
+        return { success: false, message: "Failed to update item order." };
+    }
+}
 
 export async function updateMediaItem(data: {
   collectionName: string;
@@ -310,7 +335,7 @@ export async function deleteMediaItem(data: {collectionName: string, itemId: str
 
 export async function getCarouselItems(): Promise<CarouselItem[]> {
   try {
-    const q = query(collection(db, CAROUSEL_COLLECTION), orderBy(documentId()));
+    const q = query(collection(db, CAROUSEL_COLLECTION), orderBy("order", "asc"));
     const snapshot = await getDocs(q);
     if (snapshot.empty) return [];
     const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -323,7 +348,7 @@ export async function getCarouselItems(): Promise<CarouselItem[]> {
 
 export async function getAccomplishmentItems(): Promise<CarouselItem[]> {
   try {
-    const q = query(collection(db, ACCOMPLISHMENTS_COLLECTION), orderBy(documentId()));
+    const q = query(collection(db, ACCOMPLISHMENTS_COLLECTION), orderBy("order", "asc"));
     const snapshot = await getDocs(q);
     if (snapshot.empty) return [];
     const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
