@@ -19,6 +19,7 @@ import { Button } from './ui/button';
 import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/parallax';
+import 'swiper/css/effect-coverflow';
 
 interface MediaCarouselProps {
   items: CarouselItem[];
@@ -52,26 +53,31 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           EffectCoverflow,
           Autoplay,
         ]}
-        direction="vertical"
+        grabCursor={true}
+        direction="horizontal" 
         speed={1000}
         slidesPerView={1}
         centeredSlides={true}
         loop={true}
-        autoHeight={true}
         autoplay={{
           delay: 5000,
           disableOnInteraction: false,
         }}
         pagination={{
-          el: '.swiper-pagination',
+          el: '.swiper-pagination-equipment',
           type: 'progressbar',
           clickable: true,
         }}
         mousewheel={{
           releaseOnEdges: true,
         }}
-        touchReleaseOnEdges={true}
-        nested={true}
+        coverflowEffect={{
+          rotate: 50,
+          stretch: 0,
+          depth: 100,
+          modifier: 1,
+          slideShadows: true,
+        }}
         parallax={true}
         watchSlidesProgress={true}
         a11y={{
@@ -81,7 +87,6 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         }}
         className="w-full h-[70vh] max-w-7xl"
       >
-        <div className="swiper-pagination"></div>
         {items.map((item, index) => (
           <SwiperSlide key={item.id || index} className="w-full self-center">
             <div
@@ -96,12 +101,12 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                     autoPlay
                     muted={isMuted}
                     playsInline
-                    className="w-full h-auto object-cover"
+                    className="w-full h-full object-cover"
                   />
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute top-4 right-4 z-10 text-white/70 hover:text-white hover:bg-white/20 transition-opacity"
+                    className="absolute top-4 right-4 z-10 text-white/70 hover:text-white hover:bg-white/20"
                     onClick={(e) => {
                         e.stopPropagation();
                         setIsMuted(!isMuted);
@@ -117,10 +122,10 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                   alt={item.alt}
                   width={1920}
                   height={1080}
-                  className="w-full h-auto object-cover"
+                  className="w-full h-full object-cover"
                 />
               )}
-              <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent transition-opacity">
+              <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent">
                 <h3
                   className="text-2xl md:text-3xl font-bold font-headline text-white"
                   data-swiper-parallax-x="-200"
@@ -145,6 +150,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
             </div>
           </SwiperSlide>
         ))}
+         <div className="swiper-pagination-equipment !top-auto !bottom-0 !h-1.5" />
       </Swiper>
     </div>
   );
