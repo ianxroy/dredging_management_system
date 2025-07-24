@@ -156,12 +156,26 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
   }
 
   const handleRemoveItem = async (index: number) => {
-      const item = fields[index];
-      if (!item.id?.startsWith('new-')) { // Only delete if it exists in DB
-         await deleteMediaItem({ collectionName, itemId: item.id! });
-      }
+    const item = fields[index];
+    // If the item is new and not saved, just remove it from the UI
+    if (item.id?.startsWith('new-')) {
+      remove(index);
+      return;
+    }
+
+    // If the item exists in the DB, call the delete action
+    const result = await deleteMediaItem({ collectionName, itemId: item.id! });
+    
+    if (result.success) {
       remove(index);
       toast({ title: "Item Removed", description: "The media item has been deleted." });
+    } else {
+      toast({
+        title: "Deletion Failed",
+        description: result.message || "Could not delete the item from the server.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleGenerateDescription = async (index: number) => {
