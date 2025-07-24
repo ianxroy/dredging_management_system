@@ -68,7 +68,6 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           clickable: true,
         }}
         mousewheel={{
-          forceToAxis: true,
           releaseOnEdges: true,
         }}
         touchReleaseOnEdges={true}
@@ -86,7 +85,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         {items.map((item, index) => (
           <SwiperSlide key={item.id || index} className="w-full self-center">
             <div
-              className="relative w-full h-full shadow-2xl rounded-lg overflow-hidden bg-black/10 group"
+              className="relative w-full h-full shadow-2xl rounded-lg overflow-hidden bg-black/10"
               data-swiper-parallax="-300"
             >
               {item.mediaType === 'video' ? (
@@ -102,7 +101,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute top-4 right-4 z-10 text-white/70 hover:text-white hover:bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute top-4 right-4 z-10 text-white/70 hover:text-white hover:bg-white/20 transition-opacity"
                     onClick={(e) => {
                         e.stopPropagation();
                         setIsMuted(!isMuted);
@@ -118,10 +117,10 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                   alt={item.alt}
                   width={1920}
                   height={1080}
-                  className="w-full h-auto object-contain"
+                  className="w-full h-auto object-cover"
                 />
               )}
-              <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent transition-opacity">
                 <h3
                   className="text-2xl md:text-3xl font-bold font-headline text-white"
                   data-swiper-parallax-x="-200"
