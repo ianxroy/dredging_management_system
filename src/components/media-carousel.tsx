@@ -1,12 +1,12 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
+import SwiperCore from 'swiper';
 import {
   Pagination,
   Mousewheel,
-  Parallax,
   A11y,
   EffectCoverflow,
   Autoplay,
@@ -18,7 +18,6 @@ import { Button } from './ui/button';
 
 import 'swiper/css';
 import 'swiper/css/pagination';
-import 'swiper/css/parallax';
 import 'swiper/css/effect-coverflow';
 
 interface MediaCarouselProps {
@@ -27,6 +26,24 @@ interface MediaCarouselProps {
 
 export function MediaCarousel({ items }: MediaCarouselProps) {
   const [isMuted, setIsMuted] = useState(true);
+  const videoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
+
+  const handleSlideChange = (swiper: SwiperCore) => {
+    // Pause all videos
+    Object.values(videoRefs.current).forEach(video => {
+        if (video) {
+            video.pause();
+        }
+    });
+
+    // Play the video in the active slide if it exists
+    const activeVideo = videoRefs.current[swiper.realIndex];
+    if (activeVideo) {
+        // Muted autoplay is generally allowed by browsers
+        activeVideo.play().catch(error => console.error("Video play failed:", error));
+    }
+  };
+
 
   if (!items || items.length === 0) {
     return (
@@ -48,37 +65,37 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
         modules={[
           Pagination,
           Mousewheel,
-          Parallax,
           A11y,
           EffectCoverflow,
           Autoplay,
         ]}
         grabCursor={true}
-        direction="horizontal" 
+        direction="horizontal"
         speed={1000}
         slidesPerView={1}
         centeredSlides={true}
-        loop={true}
+        loop={items.length > 1}
         autoplay={{
           delay: 5000,
           disableOnInteraction: false,
         }}
         pagination={{
           el: '.swiper-pagination-equipment',
-          type: 'progressbar',
+          type: 'bullets',
           clickable: true,
         }}
         mousewheel={{
           releaseOnEdges: true,
         }}
         coverflowEffect={{
-          rotate: 50,
-          stretch: 0,
-          depth: 100,
+          rotate: 0,
+          stretch: 50,
+          depth: 150,
           modifier: 1,
-          slideShadows: true,
+          slideShadows: false,
         }}
-        parallax={true}
+        onSlideChange={handleSlideChange}
+        onSwiper={(swiper) => handleSlideChange(swiper)} // Handle initial load
         watchSlidesProgress={true}
         a11y={{
           enabled: true,
@@ -91,22 +108,22 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           <SwiperSlide key={item.id || index} className="w-full self-center">
             <div
               className="relative w-full h-full shadow-2xl rounded-lg overflow-hidden bg-black/10"
-              data-swiper-parallax="-300"
             >
               {item.mediaType === 'video' ? (
                 <>
                   <video
+                    ref={el => videoRefs.current[index] = el}
                     src={item.src}
                     loop
                     autoPlay
                     muted={isMuted}
                     playsInline
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute top-4 right-4 z-10 text-white/70 hover:text-white hover:bg-white/20"
+                    className="absolute top-4 right-4 z-10 text-white/70 bg-white/20 hover:text-white hover:bg-white/20"
                     onClick={(e) => {
                         e.stopPropagation();
                         setIsMuted(!isMuted);
@@ -122,26 +139,23 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
                   alt={item.alt}
                   width={1920}
                   height={1080}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                 />
               )}
               <div className="absolute inset-x-0 bottom-0 p-8 bg-gradient-to-t from-black/70 via-black/40 to-transparent">
                 <h3
                   className="text-2xl md:text-3xl font-bold font-headline text-white"
-                  data-swiper-parallax-x="-200"
                 >
                   {item.title}
                 </h3>
                 <p
                   className="text-md md:text-lg text-white/80 mt-2"
-                  data-swiper-parallax-x="-100"
                 >
                   {item.description}
                 </p>
                 {item.mediaBy && (
                     <p
                         className="text-xs text-white/70 mt-2 flex items-center gap-1.5"
-                        data-swiper-parallax-x="-50"
                     >
                         <Camera className="h-3 w-3" /> Media by {item.mediaBy}
                     </p>
