@@ -6,7 +6,6 @@ import type { CarouselItem, Equipment } from '@/lib/types';
 import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
 import { ParallaxText } from './parallax-text';
-import { motion, useScroll, useTransform } from 'framer-motion';
 import { AnimatedSection } from './animated-section';
 
 
@@ -35,6 +34,10 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
             <MediaCarousel items={carouselItems} />
         </div>
         
+         <div className="absolute bottom-0 left-0 w-full h-auto z-0">
+             <ParallaxText baseVelocity={-0.5}>Dredging Operations</ParallaxText>
+             <ParallaxText baseVelocity={0.5}>DPWH Region V</ParallaxText>
+         </div>
       </section>
       
       <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-orange-custom">

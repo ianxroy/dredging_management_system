@@ -1,17 +1,11 @@
 
 'use client';
 
-import { useRef } from "react";
-import {
-  motion,
-  useScroll,
-  useSpring,
-  useTransform,
-  useMotionValue,
-  useVelocity,
-  useAnimationFrame
-} from "framer-motion";
-import { wrap } from "@motionone/utils";
+import { useRef, useEffect } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface ParallaxProps {
   children: string;
@@ -19,41 +13,63 @@ interface ParallaxProps {
 }
 
 export function ParallaxText({ children, baseVelocity = 100 }: ParallaxProps) {
-  const baseX = useMotionValue(0);
-  const { scrollY } = useScroll();
-  const scrollVelocity = useVelocity(scrollY);
-  const smoothVelocity = useSpring(scrollVelocity, {
-    damping: 50,
-    stiffness: 400
-  });
-  const velocityFactor = useTransform(smoothVelocity, [0, 1000], [0, 5], {
-    clamp: false
-  });
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const directionRef = useRef(1);
 
-  const x = useTransform(baseX, (v) => `${wrap(-20, -45, v)}%`);
+  useEffect(() => {
+    if (!scrollerRef.current) return;
+    
+    const scroller = scrollerRef.current;
+    
+    // Set initial position
+    gsap.set(scroller, { xPercent: -50 });
 
-  const directionFactor = useRef<number>(1);
-  useAnimationFrame((t, delta) => {
-    let moveBy = directionFactor.current * baseVelocity * (delta / 1000);
+    let animation = gsap.to(scroller, {
+      xPercent: 0,
+      ease: "none",
+      duration: 10,
+      repeat: -1,
+      modifiers: {
+        xPercent: gsap.utils.wrap(-50, 0)
+      }
+    });
 
-    if (velocityFactor.get() < 0) {
-      directionFactor.current = -1;
-    } else if (velocityFactor.get() > 0) {
-      directionFactor.current = 1;
+    ScrollTrigger.create({
+      trigger: document.body,
+      start: "top top",
+      end: "bottom bottom",
+      onUpdate: (self) => {
+        const velocity = self.getVelocity();
+        if (velocity > 0) {
+          directionRef.current = 1;
+        } else if (velocity < 0) {
+          directionRef.current = -1;
+        }
+        
+        const speedFactor = 1 + Math.abs(velocity / 500);
+        
+        gsap.to(animation, { timeScale: directionRef.current * speedFactor, duration: 0.25, ease: "power1.inOut" });
+      }
+    });
+
+    return () => {
+      ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+      animation.kill();
     }
-
-    moveBy += directionFactor.current * moveBy * velocityFactor.get();
-    baseX.set(baseX.get() + moveBy);
-  });
+  }, [children]);
 
   return (
     <div className="parallax">
-      <motion.div className="scroller" style={{ x }}>
+      <div ref={scrollerRef} className="scroller">
         <span>{children} </span>
         <span>{children} </span>
         <span>{children} </span>
         <span>{children} </span>
-      </motion.div>
+        <span>{children} </span>
+        <span>{children} </span>
+        <span>{children} </span>
+        <span>{children} </span>
+      </div>
     </div>
   );
 }

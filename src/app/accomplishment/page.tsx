@@ -8,9 +8,9 @@ import { getAccomplishmentItems } from '@/app/actions';
 import type { CarouselItem } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { X, Camera } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { gsap } from 'gsap';
 
-const TRANSITION_SPEED = 0.1;
+const TRANSITION_SPEED = 0.3;
 
 class FloatingImage {
     id: string;
@@ -33,11 +33,9 @@ class FloatingImage {
     originalY: number = 0;
     speedX: number = 0;
     speedY: number = 0;
-    targetX: number = 0;
-    targetY: number = 0;
     isActive: boolean = false;
-    isTransitioning: boolean = false;
     isLoaded: boolean = false;
+    tween: gsap.core.Tween | null = null;
 
     constructor(containerWidth: number, containerHeight: number, item: CarouselItem, gallery: Gallery) {
         this.id = item.id || Math.random().toString();
@@ -86,7 +84,7 @@ class FloatingImage {
         this.originalY = this.y;
         this.speedX = (Math.random() - 0.5) * 0.5;
         this.speedY = (Math.random() - 0.5) * 0.5;
-        this.updatePosition();
+        gsap.set(this.element, { x: this.x, y: this.y });
     }
 
     setDimensions() {
@@ -96,8 +94,7 @@ class FloatingImage {
         this.activeWidth = dimensions.activeWidth;
         this.activeHeight = dimensions.activeHeight;
         if (this.element) {
-            this.element.style.width = `${this.width}px`;
-            this.element.style.height = `${this.height}px`;
+            gsap.set(this.element, { width: this.width, height: this.height });
         }
     }
 
@@ -120,51 +117,14 @@ class FloatingImage {
     }
 
     update() {
-        if (this.isActive || this.isTransitioning) {
-            this.handleActiveState();
-        } else {
-            this.move();
+        if (!this.isActive) {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            this.handleBoundaries();
+            this.originalX = this.x;
+            this.originalY = this.y;
+            gsap.set(this.element, { x: this.x, y: this.y });
         }
-        this.updatePosition();
-    }
-
-    handleActiveState() {
-        if (this.isTransitioning) {
-            const dx = this.targetX - this.x;
-            const dy = this.targetY - this.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            
-            const targetWidth = this.isActive ? this.activeWidth : this.width;
-            const targetHeight = this.isActive ? this.activeHeight : this.height;
-
-            if (this.element) {
-                const currentWidth = this.element.style.width ? parseFloat(this.element.style.width) : 0;
-                const currentHeight = this.element.style.height ? parseFloat(this.element.style.height) : 0;
-                this.element.style.width = `${currentWidth + (targetWidth - currentWidth) * TRANSITION_SPEED}px`;
-                this.element.style.height = `${currentHeight + (targetHeight - currentHeight) * TRANSITION_SPEED}px`;
-            }
-
-            if (distance < 1) {
-                this.x = this.targetX;
-                this.y = this.targetY;
-                if (this.element) {
-                    this.element.style.width = `${targetWidth}px`;
-                    this.element.style.height = `${targetHeight}px`;
-                }
-                this.isTransitioning = false;
-            } else {
-                this.x += dx * TRANSITION_SPEED;
-                this.y += dy * TRANSITION_SPEED;
-            }
-        }
-    }
-
-    move() {
-        this.x += this.speedX;
-        this.y += this.speedY;
-        this.handleBoundaries();
-        this.originalX = this.x;
-        this.originalY = this.y;
     }
 
     handleBoundaries() {
@@ -178,26 +138,36 @@ class FloatingImage {
         }
     }
 
-    updatePosition() {
-        if (this.element) {
-            this.element.style.transform = `translate(${this.x}px, ${this.y}px)`;
-        }
-    }
-
     activate() {
         this.isActive = true;
         if(this.element) this.element.classList.add('active');
-        this.targetX = this.calculateTargetX();
-        this.targetY = this.calculateTargetY();
-        this.isTransitioning = true;
+        const targetX = this.calculateTargetX();
+        const targetY = this.calculateTargetY();
+        this.tween = gsap.to(this.element, {
+            x: targetX,
+            y: targetY,
+            width: this.activeWidth,
+            height: this.activeHeight,
+            duration: TRANSITION_SPEED,
+            ease: 'power2.out'
+        });
     }
     
     deactivate() {
         this.isActive = false;
         if(this.element) this.element.classList.remove('active');
-        this.targetX = this.originalX;
-        this.targetY = this.originalY;
-        this.isTransitioning = true;
+        this.tween = gsap.to(this.element, {
+            x: this.originalX,
+            y: this.originalY,
+            width: this.width,
+            height: this.height,
+            duration: TRANSITION_SPEED,
+            ease: 'power2.out',
+            onComplete: () => {
+                this.x = this.originalX;
+                this.y = this.originalY;
+            }
+        });
     }
     
     calculateTargetX() {
@@ -211,23 +181,30 @@ class FloatingImage {
     resize(containerWidth: number, containerHeight: number) {
         this.containerWidth = containerWidth;
         this.containerHeight = containerHeight;
+        
+        const oldWidth = this.width;
+        this.setDimensions();
+
         if (!this.isActive) {
-            const oldWidth = this.width;
-            const oldHeight = this.height;
-            this.setDimensions();
             this.x = (this.x / oldWidth) * this.width;
-            this.y = (this.y / oldHeight) * this.height;
+            this.y = (this.y / oldWidth) * this.height; // Assuming proportional height change
             this.x = Math.min(this.x, this.containerWidth - this.width);
             this.y = Math.min(this.y, this.containerHeight - this.height);
             this.originalX = this.x;
             this.originalY = this.y;
+            gsap.set(this.element, { x: this.x, y: this.y, width: this.width, height: this.height });
         } else {
-            this.setDimensions();
-            this.targetX = this.calculateTargetX();
-            this.targetY = this.calculateTargetY();
-            this.isTransitioning = true;
+            const targetX = this.calculateTargetX();
+            const targetY = this.calculateTargetY();
+            gsap.to(this.element, {
+                x: targetX,
+                y: targetY,
+                width: this.activeWidth,
+                height: this.activeHeight,
+                duration: TRANSITION_SPEED,
+                ease: 'power2.out'
+            });
         }
-        this.updatePosition();
     }
 }
 
@@ -271,6 +248,7 @@ class Gallery {
             image.originalY = pos.y;
             image.speedX = (Math.random() - 0.5) * 0.5;
             image.speedY = (Math.random() - 0.5) * 0.5;
+            gsap.set(element, { x: image.x, y: image.y, width: image.width, height: image.height });
         });
 
         this.addEventListeners();
@@ -387,12 +365,10 @@ const FloatingGallery: React.FC<{ items: CarouselItem[], onActivate: (item: Floa
     const galleryInstance = useRef<Gallery | null>(null);
 
     useEffect(() => {
-        // Initialize only if the gallery hasn't been created yet and there are items.
         if (galleryRef.current && items.length > 0 && !galleryInstance.current) {
             galleryInstance.current = new Gallery(galleryRef.current, items, onActivate);
         }
 
-        // Cleanup function to remove event listeners when the component unmounts.
         return () => {
             galleryInstance.current?.removeEventListeners();
         };
@@ -407,6 +383,11 @@ export default function AccomplishmentPage() {
     const [loading, setLoading] = useState(true);
     const [selectedItem, setSelectedItem] = useState<FloatingImage | null>(null);
 
+    const overlayRef = useRef<HTMLDivElement>(null);
+    const infoBoxRef = useRef<HTMLDivElement>(null);
+    const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+
     useEffect(() => {
         const fetchItems = async () => {
             setLoading(true);
@@ -420,6 +401,17 @@ export default function AccomplishmentPage() {
     const handleActivate = useCallback((item: FloatingImage | null) => {
         setSelectedItem(item);
     }, []);
+
+    useEffect(() => {
+        if (selectedItem) {
+            gsap.to(overlayRef.current, { opacity: 1, duration: 0.3 });
+            gsap.fromTo(infoBoxRef.current, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, delay: 0.1 });
+            gsap.fromTo(closeBtnRef.current, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, delay: 0.2 });
+        } else {
+             gsap.to(overlayRef.current, { opacity: 0, duration: 0.3 });
+        }
+    }, [selectedItem])
+
 
     const handleDeselect = () => {
         if(selectedItem) {
@@ -480,7 +472,6 @@ export default function AccomplishmentPage() {
                     background-position: center;
                     border-radius: 10px;
                     cursor: pointer;
-                    transition: all 0.5s ease;
                 }
                 .image.active {
                     z-index: 1000;
@@ -506,30 +497,26 @@ export default function AccomplishmentPage() {
                         ) : (
                             <FloatingGallery items={items} onActivate={handleActivate} />
                         )}
-                         <AnimatePresence>
-                            {selectedItem && (
-                                <motion.div
-                                    className="absolute inset-0 bg-black/50 z-[999]"
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                    onClick={handleDeselect}
-                                >
-                                    <div className="absolute bottom-4 left-4 text-white max-w-sm p-4 rounded-lg bg-black/30 backdrop-blur-sm">
-                                        <h2 className="text-2xl font-bold font-headline">{selectedItem.title}</h2>
-                                        <p>{selectedItem.description}</p>
-                                        {selectedItem.mediaBy && (
-                                            <p className="text-sm text-white/70 mt-2 flex items-center gap-2">
-                                                <Camera className="h-4 w-4" /> Media by {selectedItem.mediaBy}
-                                            </p>
-                                        )}
-                                    </div>
-                                    <button onClick={handleDeselect} className="absolute top-4 right-4 text-white/70 hover:text-white">
-                                        <X className="h-8 w-8" />
-                                    </button>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
+                        {selectedItem && (
+                            <div
+                                ref={overlayRef}
+                                className="absolute inset-0 bg-black/50 z-[999] opacity-0"
+                                onClick={handleDeselect}
+                            >
+                                <div ref={infoBoxRef} className="absolute bottom-4 left-4 text-white max-w-sm p-4 rounded-lg bg-black/30 backdrop-blur-sm">
+                                    <h2 className="text-2xl font-bold font-headline">{selectedItem.title}</h2>
+                                    <p>{selectedItem.description}</p>
+                                    {selectedItem.mediaBy && (
+                                        <p className="text-sm text-white/70 mt-2 flex items-center gap-2">
+                                            <Camera className="h-4 w-4" /> Media by {selectedItem.mediaBy}
+                                        </p>
+                                    )}
+                                </div>
+                                <button ref={closeBtnRef} onClick={handleDeselect} className="absolute top-4 right-4 text-white/70 hover:text-white">
+                                    <X className="h-8 w-8" />
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </main>
                 <Footer />
