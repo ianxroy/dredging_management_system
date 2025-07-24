@@ -76,8 +76,8 @@ export function MediaManagerForm({ initialData, collectionName }: MediaManagerFo
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 10 * 1024 * 1024) { // 10MB limit
-        toast({ title: "File too large", description: "Please select a file smaller than 10MB.", variant: "destructive" });
+      if (file.size > 100 * 1024 * 1024) { // 100MB limit
+        toast({ title: "File too large", description: "Please select a file smaller than 100MB.", variant: "destructive" });
         return;
       }
 
