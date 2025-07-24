@@ -1,19 +1,19 @@
 
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import {
   Pagination,
   Mousewheel,
   Parallax,
   A11y,
-  EffectCards,
   EffectCoverflow,
 } from 'swiper/modules';
 import type { CarouselItem } from '@/lib/types';
 import Image from 'next/image';
-import { Camera } from 'lucide-react';
+import { Camera, Volume2, VolumeX } from 'lucide-react';
+import { Button } from './ui/button';
 
 import 'swiper/css';
 import 'swiper/css/pagination';
@@ -24,6 +24,8 @@ interface MediaCarouselProps {
 }
 
 export function MediaCarousel({ items }: MediaCarouselProps) {
+  const [isMuted, setIsMuted] = useState(true);
+
   if (!items || items.length === 0) {
     return (
       <div className="w-full max-w-4xl text-center p-8 bg-black/20 rounded-lg">
@@ -81,14 +83,28 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
               data-swiper-parallax="-300"
             >
               {item.mediaType === 'video' ? (
-                <video
-                  src={item.src}
-                  loop
-                  autoPlay
-                  muted
-                  playsInline
-                  className="w-full h-full object-contain"
-                />
+                <>
+                  <video
+                    src={item.src}
+                    loop
+                    autoPlay
+                    muted={isMuted}
+                    playsInline
+                    className="w-full h-full object-contain"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute top-4 right-4 z-10 text-white/70 hover:text-white hover:bg-white/20"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setIsMuted(!isMuted);
+                    }}
+                  >
+                    {isMuted ? <VolumeX /> : <Volume2 />}
+                    <span className="sr-only">{isMuted ? 'Unmute' : 'Mute'}</span>
+                  </Button>
+                </>
               ) : (
                 <Image
                   src={item.src}
