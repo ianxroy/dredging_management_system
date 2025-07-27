@@ -5,7 +5,6 @@ import React, { useRef } from 'react';
 import type { CarouselItem, Equipment } from '@/lib/types';
 import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
-import { ParallaxText } from './parallax-text';
 import { AnimatedSection } from './animated-section';
 
 
@@ -21,6 +20,7 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
     <main ref={mainRef} className="relative">
       
       <section className="w-full min-h-screen flex flex-col justify-center items-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary text-primary-foreground">
+      <AnimatedSection>
         <div className="text-center px-4">
             <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">
                 Department of Public Works and Highways
@@ -33,11 +33,7 @@ export function HomepageContent({ carouselItems, equipmentList }: HomepageConten
         <div className="relative z-10 w-full my-8">
             <MediaCarousel items={carouselItems} />
         </div>
-        
-         <div className="absolute bottom-0 left-0 w-full h-auto z-0">
-             <ParallaxText baseVelocity={-0.5}>Dredging Operations</ParallaxText>
-             <ParallaxText baseVelocity={0.5}>DPWH Region V</ParallaxText>
-         </div>
+        </AnimatedSection>
       </section>
       
       <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-orange-custom">
