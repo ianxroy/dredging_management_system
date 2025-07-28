@@ -20,17 +20,17 @@ export function AnimatedSection({ children, className }: AnimatedSectionProps) {
     if (!element) return;
 
     // Set initial state
-    gsap.set(element, { opacity: 0, y: 50, scale: 0.95 });
+    gsap.set(element, { opacity: 0, y: 5, scale: 0.95 });
 
     gsap.to(element, {
         opacity: 1,
         y: 0,
         scale: 1,
         duration: 1,
-        ease: 'power3.out',
+        ease: 'power1.in',
         scrollTrigger: {
             trigger: element,
-            start: 'top 90%', // When the top of the element hits 90% of the viewport height
+            start: 'top 50%', // When the top of the element hits 90% of the viewport height
             end: 'bottom 20%',
             // play reverse play reverse
             // onEnter, onLeave, onEnterBack, onLeaveBack
