@@ -6,7 +6,7 @@ import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, UserCheck, FileText, Send, Construction } from "lucide-react";
+import { ShieldCheck, UserCheck, FileText, Send, Mouse, ArrowDown } from "lucide-react";
 import Link from "next/link";
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -48,10 +48,23 @@ const applicationSteps = [
     }
 ];
 
+const ScrollIndicator = () => (
+    <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
+        <span className="text-sm font-semibold">SCROLL DOWN</span>
+        <div className="relative h-8 w-8">
+            <Mouse className="h-8 w-8 animate-bounce" />
+        </div>
+    </div>
+);
 
-const AnimatedSection = ({ children, bgColor, className }: { children: React.ReactNode, bgColor: string, className?: string }) => (
-    <section data-bg-color={bgColor} className={`scrolly-panel text-white ${className}`}>
-        {children}
+const AnimatedSection = ({ children, bgColor, className, stepNumber }: { children: React.ReactNode, bgColor: string, className?: string, stepNumber: number }) => (
+    <section data-bg-color={bgColor} className={`scrolly-panel ${className}`}>
+         <Card className="max-w-3xl w-full mx-auto bg-card/10 backdrop-blur-sm border-white/20 text-inherit">
+             <CardContent className="p-8 md:p-12 text-center">
+                 <div className="absolute top-4 left-4 text-6xl font-bold font-headline opacity-10">{`0${stepNumber}`}</div>
+                {children}
+            </CardContent>
+         </Card>
     </section>
 );
 
@@ -72,31 +85,42 @@ export default function HowToApplyPage() {
                 pin: true,
                 scrub: 1,
                 start: 'top top',
-                end: () => `+=${(sections.length - 1) * 100}%`,
+                end: () => `+=${(sections.length) * 100}%`,
+                 onUpdate: (self) => {
+                    const scrollIndicator = document.querySelector('.scroll-indicator');
+                    if (scrollIndicator) {
+                        gsap.to(scrollIndicator, { autoAlpha: self.progress > 0.02 ? 0 : 1, duration: 0.3 });
+                    }
+                }
             },
         });
 
         sections.forEach((section, i) => {
-            if (i > 0) {
-                timeline.fromTo(section, 
-                    { yPercent: 0, scale: 0.8, opacity: 0 }, 
-                    { yPercent: 0, scale: 1, opacity: 1, duration: 1 },
-                    `section-${i}`
-                );
+             // Fade in from center
+            timeline.fromTo(section, 
+                { autoAlpha: 0, scale: 0.8 }, 
+                { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'power2.inOut' }
+            );
+            
+            // Add a pause to let user read
+            if (i < sections.length - 1) {
+                timeline.to(section, { duration: 1 }); // Hold state
             }
             
+            // Fade out to center
             if (i < sections.length - 1) {
                 timeline.to(section, {
+                    autoAlpha: 0,
                     scale: 0.8,
-                    opacity: 0,
-                    yPercent: -20, // Move up slightly
-                    duration: 1
-                }, `section-${i + 1}`);
+                    duration: 0.5,
+                    ease: 'power2.inOut'
+                });
 
                 timeline.to(backgroundRef.current, {
                     backgroundColor: backgroundColors[i + 1],
-                    duration: 1
-                }, `section-${i + 1}`);
+                    duration: 1,
+                    ease: 'power1.inOut'
+                }, "-=0.5"); // Start color change halfway through fade out
             }
         });
 
@@ -112,8 +136,13 @@ export default function HowToApplyPage() {
                 <div ref={backgroundRef} className="scrolly-background"></div>
                 <div ref={sectionsRef} className="scrolly-container">
                     {applicationSteps.map((step, index) => (
-                         <AnimatedSection key={index} bgColor={step.bgColor} className={step.bgColor === '#FFFFFF' ? 'text-black' : 'text-white'}>
-                            <div className="container px-4 md:px-6 text-center max-w-3xl">
+                         <AnimatedSection 
+                            key={index}
+                            stepNumber={index + 1}
+                            bgColor={step.bgColor} 
+                            className={step.bgColor === '#FFFFFF' ? 'text-black' : 'text-white'}
+                        >
+                            <div className="container px-4 md:px-6">
                                 <step.icon className="h-16 w-16 mx-auto mb-6" />
                                 <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-headline">{step.title}</h2>
                                 <h3 className="text-xl sm:text-2xl font-semibold opacity-80 mt-2">{step.title_fil}</h3>
@@ -128,8 +157,13 @@ export default function HowToApplyPage() {
                         </AnimatedSection>
                     ))}
                 </div>
+                 <div className="scroll-indicator fixed bottom-10 left-1/2 -translate-x-1/2 text-white z-50 flex flex-col items-center gap-2 pointer-events-none">
+                    <span className="text-sm font-semibold tracking-widest">SCROLL</span>
+                    <Mouse className="h-8 w-8 animate-bounce" />
+                </div>
             </main>
             <Footer />
         </div>
     );
 }
+

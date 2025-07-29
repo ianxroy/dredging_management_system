@@ -95,10 +95,14 @@
   top: 0;
   left: 0;
   padding: 1rem;
+  opacity: 0; /* Hidden by default */
+  visibility: hidden; /* Hidden by default */
 }
 /* The first panel should not be absolutely positioned to set the initial space */
-.scrolly-panel:first-child {
+.scrolly-container .scrolly-panel:first-child {
   position: relative; 
+  opacity: 1;
+  visibility: visible;
 }
 
 
