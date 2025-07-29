@@ -69,27 +69,22 @@
   }
 }
 
-/* New styles for GSAP animation */
-.homepage-main {
-  overflow-x: hidden;
+/* Styles for GSAP scrollytelling animation */
+.scrolly-container {
+  position: relative;
+  width: 100%;
 }
 
-.background-color-panel {
+.scrolly-background {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100vh;
   z-index: -1;
-  background-color: #082f49; /* Initial color for hero */
 }
 
-.sections-container {
-  position: relative;
-  width: 100%;
-}
-
-.animated-panel {
+.scrolly-panel {
   width: 100%;
   height: 100vh;
   display: flex;
@@ -101,9 +96,9 @@
   left: 0;
   padding: 1rem;
 }
-
-.animated-panel:first-child {
-  position: relative; /* The first panel is not absolutely positioned */
+/* The first panel should not be absolutely positioned to set the initial space */
+.scrolly-panel:first-child {
+  position: relative; 
 }
 
 
