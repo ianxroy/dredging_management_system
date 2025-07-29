@@ -334,7 +334,7 @@ export async function deleteMediaItem(data: {collectionName: string, itemId: str
 
 export async function getCarouselItems(region?: Region): Promise<CarouselItem[]> {
   try {
-    const constraints = [orderBy("order", "asc")];
+    const constraints: any[] = [orderBy("order", "asc")];
     if (region && region !== 'National') {
         constraints.push(where("region", "==", region));
     }
@@ -352,7 +352,7 @@ export async function getCarouselItems(region?: Region): Promise<CarouselItem[]>
 
 export async function getAccomplishmentItems(region?: Region): Promise<CarouselItem[]> {
   try {
-    const constraints = [orderBy("order", "asc")];
+    const constraints: any[] = [orderBy("order", "asc")];
     if (region && region !== 'National') {
         constraints.push(where("region", "==", region));
     }
@@ -549,14 +549,14 @@ export async function createProjectFromRequest(data: {
     if (!requestDoc.exists()) {
         throw new Error("Request not found");
     }
-    const request = requestDoc.data();
+    const request = requestDoc.data() as ProjectRequest;
     
     const batch = writeBatch(db);
 
     const newProject: Omit<Project, 'id'> = {
         name: projectData.projectName,
         location: projectData.projectLocation,
-        region: projectData.region,
+        region: request.region, // Inherit region from the request
         equipment: [projectData.dredgeDpcn],
         facilitatorId: projectData.facilitatorId,
         startDate: new Date().toISOString(),

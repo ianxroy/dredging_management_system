@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Edit, MapPin } from 'lucide-react';
-import type { Equipment } from '@/lib/types';
+import type { Equipment, User } from '@/lib/types';
+import { useAuth } from '@/hooks/use-auth';
 
 interface EquipmentCardProps {
   equipment: Equipment;
@@ -15,7 +16,9 @@ interface EquipmentCardProps {
 }
 
 export function EquipmentCard({ equipment, onEdit }: EquipmentCardProps) {
+  const { user } = useAuth();
   const isAssigned = !!equipment.currentProjectId;
+  const isNationalAdmin = user?.role === 'Admin' && user?.region === 'National';
 
   return (
     <Card className="flex flex-col h-full">
@@ -43,6 +46,9 @@ export function EquipmentCard({ equipment, onEdit }: EquipmentCardProps) {
             <MapPin className="h-4 w-4 flex-shrink-0" />
             <span className="truncate" title={equipment.location}>{equipment.location}</span>
         </div>
+        {isNationalAdmin && (
+          <Badge variant="outline" className="mt-2">{equipment.region}</Badge>
+        )}
       </CardContent>
       <CardFooter className="p-4 pt-0">
         <Button variant="outline" size="sm" className="w-full" onClick={onEdit}>

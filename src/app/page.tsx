@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -15,20 +14,19 @@ export default function Home() {
   const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchData = useCallback(async (region?: Region) => {
-    setLoading(true);
-    const [items, equipment] = await Promise.all([
-      getCarouselItems(region),
-      getEquipment() // Equipment is global for now
-    ]);
-    setCarouselItems(items);
-    setEquipmentList(equipment);
-    setLoading(false);
-  }, []);
-
   useEffect(() => {
-    fetchData(); // Initial fetch for all regions
-  }, [fetchData]);
+    const fetchData = async () => {
+        setLoading(true);
+        const [items, equipment] = await Promise.all([
+          getCarouselItems(),
+          getEquipment() 
+        ]);
+        setCarouselItems(items);
+        setEquipmentList(equipment);
+        setLoading(false);
+    }
+    fetchData();
+  }, []);
 
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -44,7 +42,6 @@ export default function Home() {
         <HomepageContent 
           initialCarouselItems={carouselItems} 
           initialEquipmentList={equipmentList} 
-          onRegionChange={fetchData} 
         />
       )}
       <Footer />

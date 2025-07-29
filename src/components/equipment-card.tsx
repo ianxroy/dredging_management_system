@@ -9,6 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import type { Equipment } from "@/lib/types"
 import Image from "next/image"
+import { MapPin } from "lucide-react";
 
 interface EquipmentCardProps {
   equipment: Equipment;
@@ -33,14 +34,18 @@ export function EquipmentCard({ equipment, className }: EquipmentCardProps) {
         </div>
       </CardHeader>
       <CardContent className="p-5 flex-grow">
-        <Badge variant="secondary" className="mb-1">{equipment.type}</Badge>
+        <div className="flex justify-between items-start mb-2">
+            <Badge variant="secondary">{equipment.type}</Badge>
+             <Badge variant={isAssigned ? "outline" : "default"} className="w-fit">
+                {isAssigned ? "In Use" : "Available"}
+            </Badge>
+        </div>
         <CardTitle className="font-headline text-xl mb-1">{equipment.dpcn}</CardTitle>
-        <CardDescription>{equipment.description}</CardDescription>
+        <CardDescription>{equipment.model}</CardDescription>
       </CardContent>
-       <CardFooter className="p-4 bg-muted/50 border-t">
-         <Badge variant={isAssigned ? "outline" : "default"} className="w-fit">
-            {isAssigned ? "In Use" : "Available"}
-        </Badge>
+       <CardFooter className="p-4 bg-muted/50 border-t flex items-center gap-2 text-sm">
+         <MapPin className="h-4 w-4 text-muted-foreground" />
+         <span className="text-muted-foreground truncate">{equipment.location}</span>
       </CardFooter>
     </Card>
   )
