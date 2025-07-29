@@ -100,7 +100,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
             </div>
         </section>
 
-        <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 bg-[#F03C00] text-primary-foreground">
+        <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 bg-orange-custom text-primary-foreground">
              <div className="container px-4 md:px-6">
                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
                     <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm text-primary-foreground font-semibold">Our Fleet</div>
