@@ -38,37 +38,6 @@ const services = [
     }
 ];
 
-const applicationSteps = [
-    {
-        icon: UserCheck,
-        title: "Register as an LGU Representative",
-        title_fil: "Magrehistro Bilang Kinatawan ng LGU",
-        description: "Create an account and provide your official details. Ensure your contact information is accurate for verification purposes.",
-        description_fil: "Gumawa ng account at ibigay ang iyong opisyal na mga detalye. Siguraduhing tama ang iyong contact information para sa beripikasyon."
-    },
-    {
-        icon: ShieldCheck,
-        title: "Wait for Admin Approval",
-        title_fil: "Maghintay ng Pag-apruba mula sa Admin",
-        description: "Our administrators will review your registration to verify your identity as an official LGU representative. You will be notified via email upon approval.",
-        description_fil: "Susuriin ng aming mga administrator ang iyong rehistro upang patunayan ang iyong pagkakakilanlan. Makakatanggap ka ng abiso sa email kapag naaprubahan na."
-    },
-    {
-        icon: FileText,
-        title: "Submit a Project Request",
-        title_fil: "Magsumite ng Hiling para sa Proyekto",
-        description: "Once your account is approved, you can log in to your dashboard to submit a formal project request, including the letter of request and site pictures.",
-        description_fil: "Kapag aprubado na ang iyong account, maaari ka nang mag-log in sa iyong dashboard upang magsumite ng pormal na hiling, kasama ang liham at mga larawan ng lugar."
-    },
-    {
-        icon: Send,
-        title: "Track Your Request",
-        title_fil: "Subaybayan ang Iyong Hiling",
-        description: "After submission, you can track the status of your request directly from your LGU dashboard as it moves through the evaluation and approval process.",
-        description_fil: "Pagkatapos magsumite, maaari mong subaybayan ang estado ng iyong hiling mula sa iyong LGU dashboard habang ito ay dumadaan sa proseso ng ebalwasyon."
-    }
-];
-
 
 export function HomepageContent({ initialCarouselItems, initialEquipmentList }: HomepageContentProps) {
   const [carouselItems, setCarouselItems] = useState(initialCarouselItems);
@@ -174,40 +143,40 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
                     </div>
                 </div>
 
-                <div className="grid lg:grid-cols-3 gap-8 items-start">
-                    <div className="lg:col-span-2">
-                      {equipmentLoading ? (
-                          <Skeleton className="h-[450px] w-full" />
-                      ) : (
-                          <EquipmentCarousel equipmentList={equipmentList} />
-                      )}
-                    </div>
-                     <Card className="lg:col-span-1 bg-white/10 text-primary-foreground border-white/20">
-                        <CardHeader>
-                            <CardTitle>Available Equipment Types</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          {equipmentLoading ? (
-                              <div className="space-y-2">
-                                  <Skeleton className="h-6 w-full" />
-                                  <Skeleton className="h-6 w-2/3" />
-                                  <Skeleton className="h-6 w-full" />
-                              </div>
-                          ) : equipmentTypes.length > 0 ? (
-                            <ul className="space-y-2">
-                                {equipmentTypes.map(type => (
-                                    <li key={type} className="flex items-center gap-2">
-                                        <CheckCircle className="h-4 w-4 text-green-300"/>
-                                        <span className="font-medium">{type}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                          ) : (
-                            <p className="text-sm text-white/70">No equipment types available for this region.</p>
-                          )}
-                        </CardContent>
-                    </Card>
+                 <div className="max-w-6xl mx-auto">
+                    {equipmentLoading ? (
+                        <Skeleton className="h-[450px] w-full" />
+                    ) : (
+                        <EquipmentCarousel equipmentList={equipmentList} />
+                    )}
                 </div>
+
+                <Card className="max-w-4xl mx-auto mt-12 bg-white/10 text-primary-foreground border-white/20">
+                    <CardHeader>
+                        <CardTitle>Available Equipment Types</CardTitle>
+                        <CardDescription className="text-white/80">Types of equipment available in the selected region.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {equipmentLoading ? (
+                          <div className="space-y-2">
+                              <Skeleton className="h-6 w-full" />
+                              <Skeleton className="h-6 w-2/3" />
+                              <Skeleton className="h-6 w-full" />
+                          </div>
+                      ) : equipmentTypes.length > 0 ? (
+                        <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2">
+                            {equipmentTypes.map(type => (
+                                <li key={type} className="flex items-center gap-2">
+                                    <CheckCircle className="h-4 w-4 text-green-300"/>
+                                    <span className="font-medium">{type}</span>
+                                </li>
+                            ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-white/70">No equipment types available for this region.</p>
+                      )}
+                    </CardContent>
+                </Card>
             </div>
           </AnimatedSection>
       </section>
@@ -236,49 +205,12 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
 
                 <div className="text-center mt-12">
                     <Button size="lg" asChild>
-                        <Link href="#how-to-apply">Click to Apply</Link>
+                        <Link href="/how-to-apply">Click to Apply</Link>
                     </Button>
                 </div>
             </div>
         </AnimatedSection>
        </section>
-       <section id="how-to-apply" className="w-full py-12 md:py-24 lg:py-32 bg-muted">
-         <AnimatedSection>
-            <div className="container px-4 md:px-6">
-                <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-                    <div className="inline-block rounded-lg bg-background px-3 py-1 text-sm font-semibold">Get Started</div>
-                    <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
-                        How to Request Our Services
-                    </h2>
-                    <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
-                       A simple, transparent process for Local Government Units to request dredging projects.
-                    </p>
-                </div>
-                
-                <div className="grid gap-8 md:grid-cols-2 max-w-4xl mx-auto">
-                    {applicationSteps.map((step, index) => (
-                        <Card key={index} className="flex gap-6 p-6">
-                            <step.icon className="h-12 w-12 text-primary flex-shrink-0 mt-1" />
-                            <div>
-                                <h3 className="text-lg font-bold">{step.title}</h3>
-                                <h4 className="text-md font-semibold text-muted-foreground">{step.title_fil}</h4>
-                                <p className="text-sm mt-2">{step.description}</p>
-                                <p className="text-sm mt-1 text-muted-foreground italic">{step.description_fil}</p>
-                            </div>
-                        </Card>
-                    ))}
-                </div>
-
-                <div className="text-center mt-12">
-                     <Button size="lg" asChild>
-                        <Link href="/register">Register Now</Link>
-                    </Button>
-                </div>
-
-            </div>
-         </AnimatedSection>
-       </section>
-
     </main>
   );
 }

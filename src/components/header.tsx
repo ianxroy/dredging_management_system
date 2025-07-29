@@ -2,13 +2,14 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
-import { Menu, Package, Waypoints, Trophy } from 'lucide-react';
+import { Menu, Package, Waypoints, Trophy, ListChecks } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const navItems = [
     { href: "/projects", icon: Package, label: "Projects" },
     { href: "/road-bridge-info", icon: Waypoints, label: "Road & Bridge Info" },
     { href: "/accomplishment", icon: Trophy, label: "Accomplishment" },
+    { href: "/how-to-apply", icon: ListChecks, label: "How to Apply" },
 ];
 
 export function Header() {
