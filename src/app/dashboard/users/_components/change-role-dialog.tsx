@@ -26,13 +26,15 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { User, UserRole } from '@/lib/types';
+import type { User, UserRole, Region } from '@/lib/types';
 import { updateUserRole } from '@/app/actions';
+import { regions } from '@/lib/data';
 
 const roleOptions: UserRole[] = ['Admin', 'Facilitator', 'LGU'];
 
 const changeRoleSchema = z.object({
   role: z.enum(roleOptions),
+  region: z.string().min(1, 'Region is required.'),
 });
 
 type ChangeRoleFormValues = z.infer<typeof changeRoleSchema>;
@@ -51,14 +53,16 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
   const form = useForm<ChangeRoleFormValues>({
     resolver: zodResolver(changeRoleSchema),
     defaultValues: {
-        role: 'Facilitator'
+        role: 'Facilitator',
+        region: 'Region I'
     }
   });
   
   useEffect(() => {
     if (user) {
         form.reset({
-            role: user.role
+            role: user.role,
+            region: user.region
         });
     }
   }, [user, form]);
@@ -68,14 +72,14 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
     if (!user) return;
 
     startTransition(async () => {
-        const result = await updateUserRole({ userId: user.id, role: data.role });
+        const result = await updateUserRole({ userId: user.id, role: data.role, region: data.region as Region });
     
         if (result.success) {
             toast({
-              title: 'Role Updated!',
-              description: `The role for ${user.firstName} ${user.lastName} has been changed to ${data.role}.`,
+              title: 'User Updated!',
+              description: `Details for ${user.firstName} ${user.lastName} have been updated.`,
             });
-            onUserUpdate({ ...user, role: data.role });
+            onUserUpdate({ ...user, role: data.role, region: data.region as Region });
             setIsOpen(false);
         } else {
             toast({
@@ -91,7 +95,7 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
     return null;
   }
   
-  if (user.role === 'Admin') {
+  if (user.role === 'Admin' && user.region === 'National') {
       return null; // Should not happen if button is disabled, but a good safeguard.
   }
 
@@ -99,28 +103,50 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">Change User Role</DialogTitle>
+          <DialogTitle className="font-headline text-2xl">Change User Details</DialogTitle>
           <DialogDescription>
-            Change the role for {user.firstName} {user.lastName}. Current role: <span className="font-semibold">{user.role}</span>
+            Change the role and region for {user.firstName} {user.lastName}.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-4">
-             <FormField
+            <FormField
                 control={form.control}
                 name="role"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel>New Role</FormLabel>
+                        <FormLabel>Role</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <FormControl>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Select a new role" />
+                                    <SelectValue placeholder="Select a role" />
                                 </SelectTrigger>
                             </FormControl>
                             <SelectContent>
                                 {roleOptions.map((role) => (
                                     <SelectItem key={role} value={role}>{role}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+             <FormField
+                control={form.control}
+                name="region"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Region</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a region" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {regions.map((region) => (
+                                    <SelectItem key={region} value={region}>{region}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>

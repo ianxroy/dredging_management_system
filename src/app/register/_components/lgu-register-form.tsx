@@ -21,17 +21,19 @@ import { Loader2, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Suffix } from '@/lib/types';
-import { lguData } from '@/lib/data';
+import { Suffix, Region } from '@/lib/types';
+import { lguData, regions } from '@/lib/data';
 
 const suffixOptions: (Suffix | 'N/A')[] = ['N/A', 'Jr.', 'Sr.', 'I', 'II', 'III', 'IV', 'V'];
 const provinceOptions = Object.keys(lguData.provinces);
+const regionOptions = regions.filter(r => r !== 'National');
 
 const formSchema = z.object({
   lastName: z.string().min(1, 'Last name is required'),
   firstName: z.string().min(1, 'First name is required'),
   middleName: z.string().optional(),
   suffix: z.string().optional(),
+  region: z.string().min(1, 'A region must be selected'),
   province: z.string().min(1, 'Province is required'),
   lgu: z.string().min(1, 'Municipality/City is required'),
   headOfOffice: z.string().min(1, 'Head of Office is required'),
@@ -56,6 +58,7 @@ export function LguRegisterForm() {
       firstName: '',
       middleName: '',
       suffix: '',
+      region: '',
       province: '',
       lgu: '',
       headOfOffice: '',
@@ -81,6 +84,7 @@ export function LguRegisterForm() {
         const payload = {
             ...rest,
             suffix: rest.suffix === 'N/A' ? undefined : (rest.suffix as Suffix | undefined),
+            region: rest.region as Region
         };
 
         const result = await signUp(email, password, {
@@ -134,6 +138,23 @@ export function LguRegisterForm() {
             </FormItem>
           )} />
         </div>
+        
+        <FormField
+            control={form.control}
+            name="region"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Region</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select your region..." /></SelectTrigger></FormControl>
+                        <SelectContent>
+                            {regionOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
         
         <div className="grid grid-cols-2 gap-4">
             <FormField control={form.control} name="province" render={({ field }) => (

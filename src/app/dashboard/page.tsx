@@ -7,6 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getProjects, getUsers, getEquipment, getRegistrationRequests, getProjectRequests } from '../actions';
 import { DashboardMap } from './_components/dashboard-map';
+import type { Region } from '@/lib/types';
+
+interface DashboardPageProps {
+  selectedRegion?: Region;
+}
 
 const GreenDotIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -16,12 +21,14 @@ const GreenDotIcon = () => (
 );
 
 
-export default async function DashboardPage() {
-  const projects = await getProjects();
-  const allUsers = await getUsers();
-  const allEquipment = await getEquipment();
-  const registrationRequests = await getRegistrationRequests();
-  const projectRequests = await getProjectRequests();
+export default async function DashboardPage({ selectedRegion = 'National' }: DashboardPageProps) {
+  const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
+
+  const projects = await getProjects(regionFilter);
+  const allUsers = await getUsers(regionFilter);
+  const allEquipment = await getEquipment(); // Equipment is global for now
+  const registrationRequests = await getRegistrationRequests(regionFilter);
+  const projectRequests = await getProjectRequests(regionFilter);
 
   const ongoingProjects = projects.filter(p => !p.completionData).length;
   const completedProjects = projects.filter(p => p.completionData).length;
@@ -68,7 +75,7 @@ export default async function DashboardPage() {
         <CardHeader>
           <CardTitle className="font-headline text-2xl">Projects Map</CardTitle>
           <CardDescription>
-            An overview of all project locations. Click a pin to see the project name.
+            An overview of all project locations for {selectedRegion}. Click a pin to see the project name.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -81,7 +88,7 @@ export default async function DashboardPage() {
          <div className="flex items-center justify-between">
             <div>
               <h2 className="text-2xl font-bold tracking-tight font-headline">Project Overview</h2>
-              <p className="text-muted-foreground">An overview of all dredging projects.</p>
+              <p className="text-muted-foreground">An overview of all dredging projects for {selectedRegion}.</p>
             </div>
           </div>
         

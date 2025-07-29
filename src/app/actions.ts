@@ -9,13 +9,14 @@
 
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc, orderBy, limit } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
-import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus, UserRole } from "@/lib/types";
+import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus, UserRole, Region } from "@/lib/types";
 import { z } from "zod";
 import { equipmentData } from "@/lib/equipment";
 // import { getAuth } from "@/lib/firebase-admin";
@@ -75,9 +76,13 @@ export async function updateUserProfilePicture(userId: string, dataUrl: string) 
 }
 
 
-export async function getRegistrationRequests(): Promise<RegistrationRequest[]> {
+export async function getRegistrationRequests(region?: Region): Promise<RegistrationRequest[]> {
     try {
-        const q = query(collection(db, REGISTRATION_REQUESTS_COLLECTION), where("status", "==", "pending"));
+        const constraints = [where("status", "==", "pending")];
+        if (region && region !== 'National') {
+            constraints.push(where("region", "==", region));
+        }
+        const q = query(collection(db, REGISTRATION_REQUESTS_COLLECTION), ...constraints);
         const snapshot = await getDocs(q);
         if (snapshot.empty) {
             return [];
@@ -171,14 +176,18 @@ export async function updateUser(userData: { userId: string } & Partial<User>) {
     }
 }
 
-export async function updateUserRole(data: { userId: string; role: UserRole }) {
+export async function updateUserRole(data: { userId: string; role: UserRole, region?: Region }) {
     try {
-        const { userId, role } = data;
+        const { userId, role, region } = data;
         const userRef = doc(db, USERS_COLLECTION, userId);
-        await updateDoc(userRef, { role });
+        const updateData: {role: UserRole, region?: Region} = { role };
+        if(region) {
+          updateData.region = region;
+        }
+        await updateDoc(userRef, updateData);
 
         revalidatePath('/dashboard/users');
-        return { success: true, message: "User role updated successfully." };
+        return { success: true, message: "User role and region updated successfully." };
     } catch (error) {
         console.error("Error updating user role:", error);
         return { success: false, message: "Failed to update user role." };
@@ -369,6 +378,7 @@ const requestFormSchema = z.object({
   riverName: z.string().min(1, 'River name is required.'),
   location: z.string().min(1, 'Location is required.'),
   requesterId: z.string().min(1, 'Requester ID is required.'),
+  region: z.string().min(1, 'Region is required.'),
   letterRequest: z
     .instanceof(File)
     .refine((file) => file.size > 0, 'Letter of request is required.')
@@ -386,6 +396,7 @@ export async function submitProjectRequest(formData: FormData) {
         riverName: formData.get('riverName'),
         location: formData.get('location'),
         requesterId: formData.get('requesterId'),
+        region: formData.get('region'),
         letterRequest: formData.get('letterRequest'),
         pictures: formData.getAll('pictures'),
     });
@@ -393,7 +404,7 @@ export async function submitProjectRequest(formData: FormData) {
     if (!parsed.success) {
       throw new Error(parsed.error.errors.map(e => e.message).join(', '));
     }
-    const { riverName, location, requesterId, letterRequest, pictures } = parsed.data;
+    const { riverName, location, requesterId, region, letterRequest, pictures } = parsed.data;
 
     // Check request limit by fetching all requests for the LGU and filtering in code
     const currentYear = new Date().getFullYear();
@@ -435,6 +446,7 @@ export async function submitProjectRequest(formData: FormData) {
       riverName,
       location,
       requesterId,
+      region,
       letterUrl,
       pictureUrls,
       requestDate: serverTimestamp(),
@@ -477,14 +489,16 @@ export async function submitProjectRequest(formData: FormData) {
   }
 }
 
-export async function getProjectRequests(lguId?: string): Promise<ProjectRequest[]> {
+export async function getProjectRequests(region?: Region, lguId?: string): Promise<ProjectRequest[]> {
     try {
-        let q;
+        const constraints = [];
         if (lguId) {
-            q = query(collection(db, REQUESTS_COLLECTION), where("requesterId", "==", lguId));
-        } else {
-            q = query(collection(db, REQUESTS_COLLECTION));
+            constraints.push(where("requesterId", "==", lguId));
+        } else if (region && region !== 'National') {
+            constraints.push(where("region", "==", region));
         }
+        
+        const q = query(collection(db, REQUESTS_COLLECTION), ...constraints);
         
         const snapshot = await getDocs(q);
         if (snapshot.empty) {
@@ -497,13 +511,14 @@ export async function getProjectRequests(lguId?: string): Promise<ProjectRequest
                 ...data,
                 requestDate: data.requestDate.toDate().toISOString(),
             } as ProjectRequest;
-        })
+        });
         
-        if(!lguId) {
+        if(!lguId) { // This is for admin view
             return allRequests.filter(req => req.status === 'Pending')
                 .sort((a,b) => new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime());
         }
 
+        // This is for LGU view
         return allRequests.sort((a,b) => new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime());
     } catch (error) {
         console.error("Error fetching project requests:", error);
@@ -525,6 +540,7 @@ export async function createProjectFromRequest(data: {
     office: string;
     dredgeMaster: string;
     projectEngineer: string;
+    region: Region;
 }) {
     const { requestId, requesterId, ...projectData } = data;
     const projectRef = doc(collection(db, PROJECTS_COLLECTION));
@@ -541,6 +557,7 @@ export async function createProjectFromRequest(data: {
     const newProject: Omit<Project, 'id'> = {
         name: projectData.projectName,
         location: projectData.projectLocation,
+        region: projectData.region,
         equipment: [projectData.dredgeDpcn],
         facilitatorId: projectData.facilitatorId,
         startDate: new Date().toISOString(),
@@ -661,9 +678,15 @@ export async function updateProjectDetails(formData: FormData) {
 }
 
 
-export async function getProjects(): Promise<Project[]> {
+export async function getProjects(region?: Region): Promise<Project[]> {
     try {
-        const snapshot = await getDocs(collection(db, PROJECTS_COLLECTION));
+        const constraints = [];
+        if (region && region !== 'National') {
+            constraints.push(where("region", "==", region));
+        }
+        const q = query(collection(db, PROJECTS_COLLECTION), ...constraints);
+        const snapshot = await getDocs(q);
+
         if(snapshot.empty) return [];
         return snapshot.docs.map(doc => {
             const data = doc.data();
@@ -682,6 +705,7 @@ export async function getProjects(): Promise<Project[]> {
                 projectEngineer: data.projectEngineer || 'N/A',
                 coordinates: data.coordinates || '',
                 initialDocuments: data.initialDocuments || [],
+                region: data.region || 'Region V', // Default for legacy data
             } as Project;
 
             // Convert Firestore Timestamps to ISO strings if they exist
@@ -717,18 +741,20 @@ export async function getProjects(): Promise<Project[]> {
 }
 
 
-export async function getUsers(role?: User['role']): Promise<User[]> {
+export async function getUsers(region?: Region, role?: User['role']): Promise<User[]> {
      try {
+        const constraints = [];
+        if (region && region !== 'National') {
+            constraints.push(where("region", "==", region));
+        }
         if (role) {
-            const q = query(collection(db, USERS_COLLECTION), where("role", "==", role));
-            const roleSnapshot = await getDocs(q);
-            if (roleSnapshot.empty) return [];
-            return roleSnapshot.docs.map(d => ({id: d.id, ...d.data()}) as User);
+            constraints.push(where("role", "==", role));
         }
 
-        const allUsersSnapshot = await getDocs(collection(db, USERS_COLLECTION));
-        if (allUsersSnapshot.empty) return [];
-        return allUsersSnapshot.docs.map(d => ({id: d.id, ...d.data()}) as User);
+        const q = query(collection(db, USERS_COLLECTION), ...constraints);
+        const snapshot = await getDocs(q);
+        if (snapshot.empty) return [];
+        return snapshot.docs.map(d => ({id: d.id, ...d.data()}) as User);
 
     } catch (error) {
         console.error("Error fetching users:", error);

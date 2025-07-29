@@ -15,27 +15,41 @@ import { AuthWrapper } from '@/components/auth-wrapper';
 import { UserAvatar } from '@/components/user-avatar';
 import { DashboardNav } from './_components/dashboard-nav';
 import { useAuth } from '@/hooks/use-auth';
-import type { ProjectRequest, RegistrationRequest } from '@/lib/types';
+import type { ProjectRequest, RegistrationRequest, Region } from '@/lib/types';
 import { Footer } from '@/components/footer';
+import { regions } from '@/lib/data';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Globe } from 'lucide-react';
 
 function DashboardView({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
   const [pendingRegistrationsCount, setPendingRegistrationsCount] = useState(0);
+  const [selectedRegion, setSelectedRegion] = useState<Region>(user?.region || 'National');
 
   useEffect(() => {
-    async function fetchData() {
-      const requests = await getProjectRequests();
-      const registrationRequests = await getRegistrationRequests();
+    async function fetchData(region: Region) {
+      const regionFilter = region === 'National' ? undefined : region;
+      const requests = await getProjectRequests(regionFilter);
+      const registrationRequests = await getRegistrationRequests(regionFilter);
       setPendingRequestsCount(requests.length);
       setPendingRegistrationsCount(registrationRequests.length);
     }
-    fetchData();
-  }, []);
+    if (user) {
+        fetchData(selectedRegion);
+    }
+  }, [user, selectedRegion]);
 
   if (!user) {
     return null; // Or a loading spinner
   }
+
+  const childrenWithProps = React.Children.map(children, child => {
+    if (React.isValidElement(child)) {
+      return React.cloneElement(child, { selectedRegion } as any);
+    }
+    return child;
+  });
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -56,6 +70,20 @@ function DashboardView({ children }: { children: React.ReactNode }) {
             <Card>
               <CardHeader>
                 <CardTitle>Navigation</CardTitle>
+                {user.region === 'National' && (
+                    <div className='pt-4'>
+                        <Select value={selectedRegion} onValueChange={(value) => setSelectedRegion(value as Region)}>
+                            <SelectTrigger>
+                                <Globe className="mr-2 h-4 w-4" />
+                                <SelectValue placeholder="Select Region" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="National">All Regions (National)</SelectItem>
+                                {regions.filter(r => r !== 'National').map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
               </CardHeader>
               <CardContent className="flex flex-col gap-2">
                 <DashboardNav 
@@ -66,7 +94,7 @@ function DashboardView({ children }: { children: React.ReactNode }) {
             </Card>
           </aside>
           <main className="lg:col-span-9">
-            {children}
+            {childrenWithProps}
           </main>
         </div>
       </div>

@@ -6,7 +6,7 @@ import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndP
 import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { app, db } from '@/lib/firebase';
 import { getProjects, getNotifications, getUserById } from '@/app/actions';
-import type { User, UserRole } from '@/lib/types';
+import type { User, UserRole, Region } from '@/lib/types';
 import { Suffix } from '@/lib/types';
 
 const auth = getAuth(app);
@@ -24,7 +24,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const populateUser = async (userData: User): Promise<User> => {
-    const projects = await getProjects();
+    const projects = await getProjects(userData.region);
     const notifications = await getNotifications(userData.id);
     const userProjects = userData.role === 'Facilitator' 
         ? projects.filter(p => p.facilitatorId === userData.id) 
@@ -113,6 +113,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
                 id: userId,
                 email,
                 status,
+                region: userData.region || 'National', // National admin by default
             };
             await setDoc(userRef, newUser);
         } else {
@@ -124,6 +125,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
                 ...userDataToSave,
                 email,
                 status,
+                region: userData.region,
             };
             batch.set(userRef, newUser);
 
@@ -133,6 +135,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
                 email,
                 role: newUser.role,
                 status: 'pending',
+                region: newUser.region,
                 timestamp: serverTimestamp(),
                 firstName: newUser.firstName,
                 lastName: newUser.lastName,
@@ -145,6 +148,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
                 requestData.headOfOffice = (userData as any).headOfOffice;
                 requestData.contactNo = (userData as any).contactNo;
                 requestData.address = (userData as any).address;
+                requestData.province = (userData as any).province;
             } else if (newUser.role === 'Facilitator') {
                 requestData.jobRole = (userData as any).jobRole;
             }

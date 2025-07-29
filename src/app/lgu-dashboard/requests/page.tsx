@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import {
@@ -20,7 +21,7 @@ export default function MyRequestsPage() {
   
   useEffect(() => {
     if (user) {
-      getProjectRequests(user.id).then(data => {
+      getProjectRequests(user.region, user.id).then(data => {
         setRequests(data);
         setDataLoading(false);
       });

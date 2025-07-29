@@ -21,9 +21,11 @@ import { Loader2, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/use-auth.tsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Suffix } from '@/lib/types';
+import { Suffix, Region } from '@/lib/types';
+import { regions } from '@/lib/data';
 
 const suffixOptions: (Suffix | 'N/A')[] = ['N/A', 'Jr.', 'Sr.', 'I', 'II', 'III', 'IV', 'V'];
+const regionOptions = regions.filter(r => r !== 'National');
 
 const formSchema = z.object({
   lastName: z.string().min(1, 'Last name is required'),
@@ -31,6 +33,7 @@ const formSchema = z.object({
   middleName: z.string().optional(),
   suffix: z.string().optional(),
   jobRole: z.string().min(1, 'Job role is required'),
+  region: z.string().min(1, 'A region must be selected.'),
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
@@ -51,6 +54,7 @@ export function FacilitatorRegisterForm() {
       middleName: '',
       suffix: '',
       jobRole: '',
+      region: '',
       email: '',
       password: '',
     },
@@ -62,6 +66,7 @@ export function FacilitatorRegisterForm() {
         const payload = {
             ...data,
             suffix: data.suffix === 'N/A' ? undefined : (data.suffix as Suffix | undefined),
+            region: data.region as Region
         };
         
         const result = await signUp(payload.email, payload.password, {
@@ -119,6 +124,22 @@ export function FacilitatorRegisterForm() {
         <FormField control={form.control} name="jobRole" render={({ field }) => (
             <FormItem><FormLabel>Job Role / Position</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
         )} />
+        <FormField
+            control={form.control}
+            name="region"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Assigned Region</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="Select a region..." /></SelectTrigger></FormControl>
+                        <SelectContent>
+                            {regionOptions.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                </FormItem>
+            )}
+        />
         <FormField control={form.control} name="email" render={({ field }) => (
             <FormItem><FormLabel>Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
         )} />

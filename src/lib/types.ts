@@ -1,5 +1,24 @@
 
 
+export type Region = 
+    | "National" // Special region for national admins
+    | "NCR"      // National Capital Region
+    | "CAR"      // Cordillera Administrative Region
+    | "Region I" // Ilocos Region
+    | "Region II"// Cagayan Valley
+    | "Region III"// Central Luzon
+    | "Region IV-A"// CALABARZON
+    | "Region IV-B"// MIMAROPA
+    | "Region V" // Bicol Region
+    | "Region VI"// Western Visayas
+    | "Region VII"// Central Visayas
+    | "Region VIII"// Eastern Visayas
+    | "Region IX"// Zamboanga Peninsula
+    | "Region X" // Northern Mindanao
+    | "Region XI"// Davao Region
+    | "Region XII"// SOCCSKSARGEN
+    | "Region XIII"// Caraga
+    | "BARMM";    // Bangsamoro Autonomous Region in Muslim Mindanao
 
 
 export type UserRole = 'Admin' | 'Facilitator' | 'LGU';
@@ -10,6 +29,7 @@ export type User = {
   id: string;
   email: string;
   role: UserRole;
+  region: Region;
   status: UserStatus;
   rejectionReason?: string;
   
@@ -42,6 +62,7 @@ export type RegistrationRequest = {
   userId: string; // Corresponds to the ID in the users collection & Firebase Auth UID
   email: string;
   role: UserRole;
+  region: Region;
   status: UserStatus;
   timestamp: string; // ISO String
   
@@ -53,6 +74,7 @@ export type RegistrationRequest = {
   
   // LGU-specific
   lgu?: string;
+  province?: string;
   headOfOffice?: string;
   contactNo?: string;
   address?: string;
@@ -166,6 +188,7 @@ export type Project = {
   dredgingProjectId: string;
   name: string;
   location: string;
+  region: Region;
   coordinates: string;
   targetVolume: number;
   startDate: string; // ISO string
@@ -201,6 +224,7 @@ export type ProjectRequest = {
   id: string;
   riverName: string;
   location: string;
+  region: Region;
   requestDate: any; // Firestore ServerTimestamp or ISO string
   letterUrl: string;
   pictureUrls: string[];

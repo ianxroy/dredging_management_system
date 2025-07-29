@@ -27,7 +27,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Send, Loader2 } from 'lucide-react';
 import { allDpcn, dpcnToTypeMap } from '@/lib/equipment';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { User, ProjectRequest } from '@/lib/types';
+import type { User, ProjectRequest, Region } from '@/lib/types';
 import { createProjectFromRequest } from '@/app/actions';
 
 const newProjectSchema = z.object({
@@ -101,7 +101,8 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
     
     const result = await createProjectFromRequest({
         requestId: request.id,
-        requesterId: request.requesterId, // Pass the requesterId
+        requesterId: request.requesterId,
+        region: request.region,
         ...data
     });
 
