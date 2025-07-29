@@ -293,7 +293,9 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
     const rawSections = gsap.utils.toArray('.animated-panel');
     const sections = rawSections.filter((el): el is HTMLElement => el instanceof HTMLElement);
     
-    if (sections.length === 0 || !backgroundRef.current) return;
+    if (sections.length === 0 || !backgroundRef.current) {
+        return;
+    }
 
     const backgroundColors = sections.map(section => section.dataset.bgColor || '#FFFFFF');
     gsap.set(backgroundRef.current, { backgroundColor: backgroundColors[0] });
