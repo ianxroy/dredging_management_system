@@ -10,6 +10,7 @@
 
 
 
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -343,9 +344,14 @@ export async function deleteMediaItem(data: {collectionName: string, itemId: str
 
 
 
-export async function getCarouselItems(): Promise<CarouselItem[]> {
+export async function getCarouselItems(region?: Region): Promise<CarouselItem[]> {
   try {
-    const q = query(collection(db, CAROUSEL_COLLECTION), orderBy("order", "asc"));
+    const constraints = [orderBy("order", "asc")];
+    if (region && region !== 'National') {
+        constraints.push(where("region", "==", region));
+    }
+    
+    const q = query(collection(db, CAROUSEL_COLLECTION), ...constraints);
     const snapshot = await getDocs(q);
     if (snapshot.empty) return [];
     const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -356,9 +362,14 @@ export async function getCarouselItems(): Promise<CarouselItem[]> {
   }
 }
 
-export async function getAccomplishmentItems(): Promise<CarouselItem[]> {
+export async function getAccomplishmentItems(region?: Region): Promise<CarouselItem[]> {
   try {
-    const q = query(collection(db, ACCOMPLISHMENTS_COLLECTION), orderBy("order", "asc"));
+    const constraints = [orderBy("order", "asc")];
+    if (region && region !== 'National') {
+        constraints.push(where("region", "==", region));
+    }
+
+    const q = query(collection(db, ACCOMPLISHMENTS_COLLECTION), ...constraints);
     const snapshot = await getDocs(q);
     if (snapshot.empty) return [];
     const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -513,12 +524,12 @@ export async function getProjectRequests(region?: Region, lguId?: string): Promi
             } as ProjectRequest;
         });
         
-        if(!lguId) { // This is for admin view
+        if(!lguId) { // This is for admin view, only show pending
             return allRequests.filter(req => req.status === 'Pending')
                 .sort((a,b) => new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime());
         }
 
-        // This is for LGU view
+        // This is for LGU view, show all statuses
         return allRequests.sort((a,b) => new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime());
     } catch (error) {
         console.error("Error fetching project requests:", error);

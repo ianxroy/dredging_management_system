@@ -1,14 +1,16 @@
 
+
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { getAccomplishmentItems } from '@/app/actions';
-import type { CarouselItem } from '@/lib/types';
+import type { CarouselItem, Region } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { X, Camera } from 'lucide-react';
 import { gsap } from 'gsap';
+import { RegionSelector } from '@/components/region-selector';
 
 const TRANSITION_SPEED = 0.3;
 
@@ -228,6 +230,11 @@ class Gallery {
     }
 
     init() {
+        // Clear previous gallery content
+        while (this.container.firstChild) {
+            this.container.removeChild(this.container.firstChild);
+        }
+
         const containerWidth = this.container.offsetWidth;
         const containerHeight = this.container.offsetHeight;
 
@@ -365,8 +372,17 @@ const FloatingGallery: React.FC<{ items: CarouselItem[], onActivate: (item: Floa
     const galleryInstance = useRef<Gallery | null>(null);
 
     useEffect(() => {
-        if (galleryRef.current && items.length > 0 && !galleryInstance.current) {
+        if (galleryRef.current && items.length > 0) {
+             // Destroy old instance if it exists
+            if (galleryInstance.current) {
+                galleryInstance.current.removeEventListeners();
+            }
             galleryInstance.current = new Gallery(galleryRef.current, items, onActivate);
+        } else if (galleryRef.current && items.length === 0) {
+            // Clear the gallery if no items
+             while (galleryRef.current.firstChild) {
+                galleryRef.current.removeChild(galleryRef.current.firstChild);
+            }
         }
 
         return () => {
@@ -387,16 +403,17 @@ export default function AccomplishmentPage() {
     const infoBoxRef = useRef<HTMLDivElement>(null);
     const closeBtnRef = useRef<HTMLButtonElement>(null);
 
+    const fetchItems = useCallback(async (region?: Region) => {
+        setLoading(true);
+        const regionParam = region === 'National' ? undefined : region;
+        const fetchedItems = await getAccomplishmentItems(regionParam);
+        setItems(fetchedItems);
+        setLoading(false);
+    }, []);
 
     useEffect(() => {
-        const fetchItems = async () => {
-            setLoading(true);
-            const fetchedItems = await getAccomplishmentItems();
-            setItems(fetchedItems);
-            setLoading(false);
-        };
         fetchItems();
-    }, []);
+    }, [fetchItems]);
 
     const handleActivate = useCallback((item: FloatingImage | null) => {
         setSelectedItem(item);
@@ -429,7 +446,7 @@ export default function AccomplishmentPage() {
                     height: 100vh;
                     overflow: hidden;
                     font-family: 'Inter', sans-serif;
-                    background-color: #020165;
+                    background-color: hsl(var(--primary));
                 }
                 .gallery-page-container {
                     display: flex;
@@ -486,9 +503,15 @@ export default function AccomplishmentPage() {
             <div className="gallery-page-container">
                 <Header />
                 <main className="gallery-main">
-                    <h1 className="text-4xl md:text-6xl font-headline font-bold text-white mb-8 text-center drop-shadow-lg">
-                        Accomplishments Gallery
-                    </h1>
+                    <div className="text-center mb-8">
+                        <h1 className="text-4xl md:text-6xl font-headline font-bold text-white drop-shadow-lg">
+                            Accomplishments Gallery
+                        </h1>
+                         <div className="mt-4 flex justify-center">
+                            <RegionSelector onRegionChange={fetchItems} />
+                        </div>
+                    </div>
+                   
                     <div className="gallery-container">
                         {loading ? (
                             <div className="w-full h-full flex justify-center items-center">
