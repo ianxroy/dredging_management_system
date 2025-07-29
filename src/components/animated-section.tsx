@@ -1,48 +1,26 @@
+
 'use client';
 
-import React, { useRef, useEffect } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React from 'react';
 import { cn } from '@/lib/utils';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface AnimatedSectionProps {
   children: React.ReactNode;
   className?: string;
+  id: string;
+  bgColor: string;
 }
 
-export function AnimatedSection({ children, className }: AnimatedSectionProps) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-
-    // Set initial state
-    gsap.set(element, { opacity: 0, y: 5, scale: 0.95 });
-
-    gsap.to(element, {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        duration: 1,
-        ease: 'power1.in',
-        scrollTrigger: {
-            trigger: element,
-            start: 'top 50%', // When the top of the element hits 90% of the viewport height
-            end: 'bottom 20%',
-            // play reverse play reverse
-            // onEnter, onLeave, onEnterBack, onLeaveBack
-            toggleActions: 'play reverse play reverse',
-        }
-    });
-
-  }, []);
-
+export function AnimatedSection({ children, className, id, bgColor }: AnimatedSectionProps) {
   return (
-    <div ref={ref} className={cn('opacity-0', className)}>
-      {children}
-    </div>
+    <section 
+        id={id} 
+        className={cn('animated-panel', className)}
+        data-bg-color={bgColor}
+    >
+      <div className="container px-4 md:px-6 w-full h-full flex flex-col justify-center">
+        {children}
+      </div>
+    </section>
   );
 }

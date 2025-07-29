@@ -1,9 +1,9 @@
 
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getCarouselItems, getEquipment } from '@/app/actions';
-import type { CarouselItem, Equipment, Region } from '@/lib/types';
+import type { CarouselItem, Equipment } from '@/lib/types';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { HomepageContent } from '@/components/homepage-content';

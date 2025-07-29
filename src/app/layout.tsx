@@ -6,7 +6,7 @@ import { AuthProvider } from '@/hooks/use-auth.tsx';
 import { TransparencySeal } from '@/components/transparency-seal';
 
 export const metadata: Metadata = {
-  title: 'Dredging Management System',
+  title: 'DredgeTrack R5',
   description: 'Dredging Project Management for DPWH Region V',
 };
 

@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import type { CarouselItem, Equipment, Region } from '@/lib/types';
 import { getCarouselItems, getEquipment } from '@/app/actions';
 import { MediaCarousel } from './media-carousel';
@@ -11,9 +11,13 @@ import { ParallaxText } from './parallax-text';
 import { RegionSelector } from './region-selector';
 import { Skeleton } from './ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { CheckCircle, ShieldCheck, FileText, UserCheck, Send, Flag, Goal } from 'lucide-react';
+import { CheckCircle, Flag, Goal, UserCheck, FileText, Send } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface HomepageContentProps {
   initialCarouselItems: CarouselItem[];
@@ -45,6 +49,55 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
   const [carouselLoading, setCarouselLoading] = useState(false);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
 
+  const mainRef = useRef<HTMLElement>(null);
+  const sectionsRef = useRef<HTMLDivElement>(null);
+  const backgroundRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const sections = gsap.utils.toArray<HTMLElement>('.animated-panel');
+    const backgroundColors = sections.map(section => section.dataset.bgColor || '#F0F5F7');
+
+    const timeline = gsap.timeline({
+      scrollTrigger: {
+        trigger: sectionsRef.current,
+        pin: true,
+        scrub: 1,
+        start: 'top top',
+        end: () => `+=${(sections.length -1) * 100}%`,
+      },
+    });
+
+    sections.forEach((section, i) => {
+      if (i > 0) {
+        timeline.fromTo(section, 
+          { yPercent: 100, scale: 0.8, opacity: 0 }, 
+          { yPercent: 0, scale: 1, opacity: 1, duration: 1 },
+          `section-${i}`
+        );
+      }
+      
+      if (i < sections.length - 1) {
+        timeline.to(section, {
+          scale: 0.8,
+          opacity: 0,
+          yPercent: -100,
+          duration: 1
+        }, `section-${i + 1}`);
+
+        timeline.to(backgroundRef.current, {
+          backgroundColor: backgroundColors[i+1],
+          duration: 1
+        }, `section-${i+1}`);
+      }
+    });
+
+    return () => {
+      ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+    };
+  }, []);
+
+
+
   const handleCarouselRegionChange = useCallback(async (region: Region) => {
     setCarouselLoading(true);
     const regionFilter = region === 'National' ? undefined : region;
@@ -68,31 +121,29 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
   }, [equipmentList]);
 
   return (
-    <main className="relative">
-      <section className="w-full min-h-screen flex flex-col justify-center items-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary text-primary-foreground">
-        <AnimatedSection className="w-full">
-            <div className="text-center px-4">
-                <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">
-                    Department of Public Works and Highways
-                </h1>
-                <p className="max-w-3xl mx-auto mt-4 text-lg md:text-xl text-primary-foreground/80">
-                    Mobilizing and Managing Equipment that safeguards communities and infrastructures.
-                </p>
-                <div className="mt-8 flex justify-center">
-                    <RegionSelector onRegionChange={handleCarouselRegionChange} />
+    <main ref={mainRef} className="relative bg-background homepage-main">
+        <div ref={backgroundRef} className="background-color-panel"></div>
+        <div ref={sectionsRef} className="sections-container">
+            <AnimatedSection id="hero" bgColor="#082f49" className="animated-panel text-primary-foreground">
+                 <div className="text-center px-4">
+                    <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">
+                        Department of Public Works and Highways
+                    </h1>
+                    <p className="max-w-3xl mx-auto mt-4 text-lg md:text-xl text-primary-foreground/80">
+                        Mobilizing and Managing Equipment that safeguards communities and infrastructures.
+                    </p>
+                    <div className="mt-8 flex justify-center">
+                        <RegionSelector onRegionChange={handleCarouselRegionChange} />
+                    </div>
                 </div>
-            </div>
+                
+                <div className="relative z-10 w-full my-8">
+                    {carouselLoading ? <Skeleton className="h-[70vh] w-full max-w-7xl mx-auto" /> : <MediaCarousel items={carouselItems} />}
+                </div>
+            </AnimatedSection>
             
-            <div className="relative z-10 w-full my-8">
-                {carouselLoading ? <Skeleton className="h-[70vh] w-full max-w-7xl mx-auto" /> : <MediaCarousel items={carouselItems} />}
-            </div>
-        </AnimatedSection>
-      </section>
-
-      <section id="purpose" className="w-full py-12 md:py-24 lg:py-32 bg-background">
-        <AnimatedSection>
-            <div className="container px-4 md:px-6">
-                <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+            <AnimatedSection id="purpose" bgColor="#F0F5F7" className="animated-panel text-foreground">
+                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
                     <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm font-semibold">Our Purpose</div>
                     <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
                         Vision & Mission
@@ -121,16 +172,10 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
                         </CardContent>
                     </Card>
                 </div>
-            </div>
-        </AnimatedSection>
-      </section>
-      
-       <ParallaxText baseVelocity={-1}>Our Fleet of</ParallaxText>
-      
-      <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 relative z-10 bg-orange-custom">
-        <AnimatedSection>
-            <div className="container px-4 md:px-6">
-                <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+            </AnimatedSection>
+
+            <AnimatedSection id="equipment" bgColor="#3399CC" className="animated-panel text-primary-foreground">
+                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
                     <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm text-primary-foreground font-semibold">Our Fleet</div>
                     <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline text-primary-foreground">
                         Dredging Equipments
@@ -177,13 +222,9 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
                       )}
                     </CardContent>
                 </Card>
-            </div>
-          </AnimatedSection>
-      </section>
-       <ParallaxText baseVelocity={1}>DPWH Region V</ParallaxText>
-       <section id="services" className="w-full py-12 md:py-24 lg:py-32 bg-background">
-        <AnimatedSection>
-            <div className="container px-4 md:px-6">
+            </AnimatedSection>
+            
+            <AnimatedSection id="services" bgColor="#F0F5F7" className="animated-panel text-foreground">
                  <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
                     <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm font-semibold">Our Services</div>
                     <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
@@ -208,9 +249,8 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
                         <Link href="/how-to-apply">Click to Apply</Link>
                     </Button>
                 </div>
-            </div>
-        </AnimatedSection>
-       </section>
+            </AnimatedSection>
+        </div>
     </main>
   );
 }
