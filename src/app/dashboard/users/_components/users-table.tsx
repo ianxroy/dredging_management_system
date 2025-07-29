@@ -106,8 +106,11 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
               const fullName = `${user.lastName}, ${user.firstName} ${user.middleName || ''} ${user.suffix || ''}`.trim();
               const fallback = `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`;
               const avatarUrl = user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=3399CC&color=fff`;
-              const isOtherAdmin = user.role === 'Admin' && user.id !== currentUser?.id;
               
+              const isNationalAdmin = user.role === 'Admin' && user.region === 'National';
+              const displayRole = isNationalAdmin ? 'National Admin' : user.role;
+              const isOtherNationalAdmin = isNationalAdmin && user.id !== currentUser?.id;
+
               return (
                 <TableRow key={user.id}>
                   <TableCell className="font-medium">
@@ -120,14 +123,14 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{user.email}</TableCell>
-                  <TableCell>{user.role}</TableCell>
+                  <TableCell>{displayRole}</TableCell>
                   <TableCell>
                     <Badge variant={getStatusVariant(user.status)} className="capitalize">{user.status}</Badge>
                   </TableCell>
                   <TableCell className="text-right">
                      <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0" disabled={isOtherAdmin}>
+                        <Button variant="ghost" className="h-8 w-8 p-0" disabled={isOtherNationalAdmin}>
                           <span className="sr-only">Open menu</span>
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
@@ -140,7 +143,7 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleRoleChangeClick(user)}>
                           <Replace className="mr-2 h-4 w-4" />
-                          <span>Change Role</span>
+                          <span>Change Role/Region</span>
                         </DropdownMenuItem>
                         
                         <DropdownMenuSeparator />

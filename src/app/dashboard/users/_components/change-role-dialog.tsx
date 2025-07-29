@@ -95,15 +95,16 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
     return null;
   }
   
-  if (user.role === 'Admin' && user.region === 'National') {
-      return null; // Should not happen if button is disabled, but a good safeguard.
+  const isNationalAdmin = user.role === 'Admin' && user.region === 'National';
+  if (isNationalAdmin) {
+    return null; // Should not happen if button is disabled, but a good safeguard.
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-headline text-2xl">Change User Details</DialogTitle>
+          <DialogTitle className="font-headline text-2xl">Change Role & Region</DialogTitle>
           <DialogDescription>
             Change the role and region for {user.firstName} {user.lastName}.
           </DialogDescription>
