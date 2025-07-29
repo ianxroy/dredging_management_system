@@ -17,23 +17,25 @@ import { Input } from "@/components/ui/input";
 type FilterStatus = 'all' | 'available' | 'in-use';
 type SortKey = 'dpcn-asc' | 'type-asc';
 
-function EquipmentGrid({ onEdit, onDataChange, filter, sort, searchTerm }: { 
+function EquipmentGrid({ onEdit, region, filter, sort, searchTerm, onMapDataChange }: { 
     onEdit: (equipment: Equipment) => void, 
-    onDataChange: (data: Equipment[]) => void,
+    region: Region,
     filter: FilterStatus,
     sort: SortKey,
-    searchTerm: string
+    searchTerm: string,
+    onMapDataChange: (data: Equipment[]) => void,
 }) {
     const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
     const [loading, setLoading] = useState(true);
 
     const loadEquipment = useCallback(async () => {
         setLoading(true);
-        const list = await getEquipment();
+        const regionFilter = region === 'National' ? undefined : region;
+        const list = await getEquipment(regionFilter);
         setEquipmentList(list);
-        onDataChange(list);
+        onMapDataChange(list); // Update map data
         setLoading(false);
-    }, [onDataChange]);
+    }, [region, onMapDataChange]);
     
     useEffect(() => {
         loadEquipment();
@@ -94,7 +96,7 @@ function EquipmentGrid({ onEdit, onDataChange, filter, sort, searchTerm }: {
                  <div className="flex flex-col items-center justify-center text-center py-16 text-muted-foreground bg-muted/50 rounded-lg col-span-full">
                     <FolderSearch className="h-12 w-12 mb-4" />
                     <h3 className="text-xl font-semibold">No Equipment Found</h3>
-                    <p>Your search or filter returned no results.</p>
+                    <p>Your search or filter returned no results for {region}.</p>
                 </div>
             )}
         </>
@@ -102,7 +104,7 @@ function EquipmentGrid({ onEdit, onDataChange, filter, sort, searchTerm }: {
 }
 
 interface EquipmentPageProps {
-  selectedRegion?: Region; // This prop is passed but equipment is global
+  selectedRegion?: Region; 
 }
 
 export default function EquipmentPage({ selectedRegion = 'National' }: EquipmentPageProps) {
@@ -136,16 +138,16 @@ export default function EquipmentPage({ selectedRegion = 'National' }: Equipment
             <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
                 <div>
                     <h2 className="text-3xl font-bold tracking-tight font-headline">Equipment Fleet</h2>
-                    <p className="text-muted-foreground">Overview of all available equipment and their current status and location.</p>
+                    <p className="text-muted-foreground">Equipment overview for {selectedRegion}.</p>
                 </div>
-                <AddEquipmentDialog onEquipmentAdded={handleDataChange} />
+                <AddEquipmentDialog onEquipmentAdded={handleDataChange} region={selectedRegion} />
             </div>
 
              <Card>
                 <CardHeader>
                     <CardTitle className="font-headline text-2xl">Equipment Location Map</CardTitle>
                     <CardDescription>
-                        An overview of all equipment currently deployed to projects.
+                        An overview of all equipment currently deployed to projects in {selectedRegion}.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -190,11 +192,12 @@ export default function EquipmentPage({ selectedRegion = 'National' }: Equipment
                 <CardContent>
                     <EquipmentGrid 
                         key={key} 
-                        onEdit={handleEdit} 
-                        onDataChange={setMapEquipment}
+                        onEdit={handleEdit}
+                        region={selectedRegion}
                         filter={filter}
                         sort={sort}
                         searchTerm={searchTerm}
+                        onMapDataChange={setMapEquipment}
                     />
                 </CardContent>
             </Card>

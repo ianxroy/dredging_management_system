@@ -1106,6 +1106,7 @@ async function seedEquipmentData() {
             dpcn: item.dpcn,
             type: item.type,
             model: item.model,
+            region: item.region,
             location: 'Equipment Depot',
             description: `This is a high-performance ${item.type}, identified by DPCN ${item.dpcn}, designed for various dredging operations. It offers reliability and efficiency for waterway maintenance.`,
             imageUrl: `https://placehold.co/600x400.png`,
@@ -1120,14 +1121,21 @@ async function seedEquipmentData() {
 }
 
 
-export async function getEquipment(): Promise<Equipment[]> {
+export async function getEquipment(region?: Region): Promise<Equipment[]> {
     try {
-        const equipmentRef = collection(db, EQUIPMENT_COLLECTION);
-        const snapshot = await getDocs(equipmentRef);
+        const constraints = [];
+        if (region && region !== 'National') {
+            constraints.push(where("region", "==", region));
+        }
+
+        const q = query(collection(db, EQUIPMENT_COLLECTION), ...constraints);
+        const snapshot = await getDocs(q);
         
+        if (snapshot.empty) return [];
+
         const equipmentList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Equipment));
         
-        const projects = await getProjects();
+        const projects = await getProjects(region);
         const equipmentMap = new Map(equipmentList.map(e => [e.dpcn, e]));
 
         // Reset all assignments first
@@ -1179,6 +1187,7 @@ export async function addEquipment(formData: FormData) {
             dpcn: formData.get('dpcn') as string,
             type: formData.get('type') as string,
             model: formData.get('model') as string,
+            region: formData.get('region') as Region,
             description: formData.get('description') as string,
             engineSerialNumber: formData.get('engineSerialNumber') as string || '',
             unitSerialNumber: formData.get('unitSerialNumber') as string || '',

@@ -29,6 +29,7 @@ import { Loader2, PlusCircle, Save } from 'lucide-react';
 import { addEquipment } from '@/app/actions';
 import { Textarea } from '@/components/ui/textarea';
 import Image from 'next/image';
+import type { Region } from '@/lib/types';
 
 const newEquipmentSchema = z.object({
   dpcn: z.string().min(1, 'DPCN / DPWH No. is required.'),
@@ -44,9 +45,10 @@ type NewEquipmentFormValues = z.infer<typeof newEquipmentSchema>;
 
 interface AddEquipmentDialogProps {
   onEquipmentAdded: () => void;
+  region: Region;
 }
 
-export function AddEquipmentDialog({ onEquipmentAdded }: AddEquipmentDialogProps) {
+export function AddEquipmentDialog({ onEquipmentAdded, region }: AddEquipmentDialogProps) {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -84,6 +86,8 @@ export function AddEquipmentDialog({ onEquipmentAdded }: AddEquipmentDialogProps
         formData.append(key, String(value));
       }
     });
+
+    formData.append('region', region === 'National' ? 'Region V' : region); // Default to Region V if National is selected
 
     const result = await addEquipment(formData);
 
@@ -125,7 +129,7 @@ export function AddEquipmentDialog({ onEquipmentAdded }: AddEquipmentDialogProps
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">Add New Equipment</DialogTitle>
           <DialogDescription>
-            Enter the details for a new piece of equipment to add to the fleet.
+            Enter the details for a new piece of equipment to add to the fleet for {region}.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>

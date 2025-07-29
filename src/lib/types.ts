@@ -251,6 +251,7 @@ export type Equipment = {
     dpcn: string;
     type: string;
     model: string;
+    region: Region;
     engineSerialNumber?: string;
     unitSerialNumber?: string;
     location: string;
