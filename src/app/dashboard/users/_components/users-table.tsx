@@ -2,7 +2,7 @@
 
 'use client'
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -74,8 +74,8 @@ export function UsersTable({ users: initialUsers, roleFilter, onUserCountChange 
             aValue = `${a.lastName}, ${a.firstName}`.toLowerCase();
             bValue = `${b.lastName}, ${b.firstName}`.toLowerCase();
         } else {
-            aValue = a[sortConfig.key]?.toLowerCase() || '';
-            bValue = b[sortConfig.key]?.toLowerCase() || '';
+            aValue = (a[sortConfig.key as keyof User] as string)?.toLowerCase() || '';
+            bValue = (b[sortConfig.key as keyof User] as string)?.toLowerCase() || '';
         }
 
         if (aValue < bValue) {
@@ -88,9 +88,12 @@ export function UsersTable({ users: initialUsers, roleFilter, onUserCountChange 
       });
     }
 
-    onUserCountChange(sortableItems.length);
     return sortableItems;
-  }, [users, roleFilter, sortConfig, onUserCountChange]);
+  }, [users, roleFilter, sortConfig]);
+
+  useEffect(() => {
+    onUserCountChange(filteredUsers.length);
+  }, [filteredUsers, onUserCountChange]);
 
   const requestSort = (key: SortKey) => {
     let direction: 'ascending' | 'descending' = 'ascending';
