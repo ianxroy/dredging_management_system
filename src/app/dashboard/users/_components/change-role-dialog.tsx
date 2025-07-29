@@ -21,6 +21,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -29,6 +30,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { User, UserRole, Region } from '@/lib/types';
 import { updateUserRole } from '@/app/actions';
 import { regions } from '@/lib/data';
+import { useAuth } from '@/hooks/use-auth';
 
 const roleOptions: UserRole[] = ['Admin', 'Facilitator', 'LGU'];
 
@@ -49,6 +51,7 @@ interface ChangeRoleDialogProps {
 export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: ChangeRoleDialogProps) {
   const { toast } = useToast();
   const [isSubmitting, startTransition] = useTransition();
+  const { user: currentUser } = useAuth();
 
   const form = useForm<ChangeRoleFormValues>({
     resolver: zodResolver(changeRoleSchema),
@@ -67,19 +70,25 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
     }
   }, [user, form]);
 
+  const isNationalAdmin = currentUser?.role === 'Admin' && currentUser?.region === 'National';
 
   async function onSubmit(data: ChangeRoleFormValues) {
     if (!user) return;
 
     startTransition(async () => {
-        const result = await updateUserRole({ userId: user.id, role: data.role, region: data.region as Region });
+        const payload = {
+          userId: user.id,
+          role: data.role,
+          region: isNationalAdmin ? (data.region as Region) : user.region,
+        };
+        const result = await updateUserRole(payload);
     
         if (result.success) {
             toast({
               title: 'User Updated!',
               description: `Details for ${user.firstName} ${user.lastName} have been updated.`,
             });
-            onUserUpdate({ ...user, role: data.role, region: data.region as Region });
+            onUserUpdate({ ...user, role: data.role, region: payload.region });
             setIsOpen(false);
         } else {
             toast({
@@ -95,8 +104,8 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
     return null;
   }
   
-  const isNationalAdmin = user.role === 'Admin' && user.region === 'National';
-  if (isNationalAdmin) {
+  const isTargetNationalAdmin = user.role === 'Admin' && user.region === 'National';
+  if (isTargetNationalAdmin) {
     return null; // Should not happen if button is disabled, but a good safeguard.
   }
 
@@ -139,7 +148,7 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
                 render={({ field }) => (
                     <FormItem>
                         <FormLabel>Region</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isNationalAdmin}>
                             <FormControl>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select a region" />
@@ -151,6 +160,11 @@ export function ChangeRoleDialog({ isOpen, setIsOpen, user, onUserUpdate }: Chan
                                 ))}
                             </SelectContent>
                         </Select>
+                         {!isNationalAdmin && (
+                            <FormDescription>
+                                Only National Admins can change a user's region.
+                            </FormDescription>
+                        )}
                         <FormMessage />
                     </FormItem>
                 )}
