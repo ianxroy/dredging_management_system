@@ -20,6 +20,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -27,17 +28,20 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save } from 'lucide-react';
 import { updateEquipment } from '@/app/actions';
 import { Textarea } from '@/components/ui/textarea';
-import type { Equipment } from '@/lib/types';
+import type { Equipment, Region } from '@/lib/types';
 import Image from 'next/image';
+import { useAuth } from '@/hooks/use-auth';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { regions } from '@/lib/data';
 
 const editEquipmentSchema = z.object({
   dpcn: z.string().min(1, 'DPCN / DPWH No. is required.'),
   type: z.string().min(1, 'Equipment type is required.'),
   model: z.string().min(1, 'Model is required.'),
+  region: z.string().min(1, 'Region is required.'),
   description: z.string().min(1, 'Description is required.'),
   engineSerialNumber: z.string().optional(),
   unitSerialNumber: z.string().optional(),
-  // image field is no longer needed for zod validation here
 });
 
 type EditEquipmentFormValues = z.infer<typeof editEquipmentSchema>;
@@ -50,6 +54,7 @@ interface EditEquipmentDialogProps {
 
 export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipmentDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [preview, setPreview] = React.useState<string | null>(null);
 
@@ -59,11 +64,14 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
       dpcn: equipment.dpcn,
       type: equipment.type,
       model: equipment.model,
+      region: equipment.region,
       description: equipment.description,
       engineSerialNumber: equipment.engineSerialNumber || '',
       unitSerialNumber: equipment.unitSerialNumber || '',
     },
   });
+  
+  const isNationalAdmin = user?.role === 'Admin' && user?.region === 'National';
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -80,6 +88,7 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
     const result = await updateEquipment({
         id: equipment.id,
         ...data,
+        region: data.region as Region,
         imageDataUrl: preview || undefined,
     });
 
@@ -120,6 +129,33 @@ export function EditEquipmentDialog({ equipment, isOpen, setIsOpen }: EditEquipm
                   <FormField control={form.control} name="type" render={({ field }) => (
                       <FormItem><FormLabel>Equipment Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
+                    <FormField
+                      control={form.control}
+                      name="region"
+                      render={({ field }) => (
+                          <FormItem>
+                              <FormLabel>Region</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isNationalAdmin}>
+                                  <FormControl>
+                                      <SelectTrigger>
+                                          <SelectValue placeholder="Select a region" />
+                                      </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                      {regions.filter(r => r !== 'National').map((region) => (
+                                          <SelectItem key={region} value={region}>{region}</SelectItem>
+                                      ))}
+                                  </SelectContent>
+                              </Select>
+                               {!isNationalAdmin && (
+                                  <FormDescription>
+                                      Only National Admins can change region.
+                                  </FormDescription>
+                              )}
+                              <FormMessage />
+                          </FormItem>
+                      )}
+                  />
                   <FormField control={form.control} name="model" render={({ field }) => (
                       <FormItem><FormLabel>Model / Manufacturer</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                   )} />

@@ -21,6 +21,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -30,11 +31,15 @@ import { addEquipment } from '@/app/actions';
 import { Textarea } from '@/components/ui/textarea';
 import Image from 'next/image';
 import type { Region } from '@/lib/types';
+import { useAuth } from '@/hooks/use-auth';
+import { regions } from '@/lib/data';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const newEquipmentSchema = z.object({
   dpcn: z.string().min(1, 'DPCN / DPWH No. is required.'),
   type: z.string().min(1, 'Equipment type is required.'),
   model: z.string().min(1, 'Model is required.'),
+  region: z.string().min(1, 'Region is required.'),
   description: z.string().min(1, 'Description is required.'),
   engineSerialNumber: z.string().optional(),
   unitSerialNumber: z.string().optional(),
@@ -53,6 +58,7 @@ export function AddEquipmentDialog({ onEquipmentAdded, region }: AddEquipmentDia
   const [isOpen, setIsOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [preview, setPreview] = React.useState<string | null>(null);
+  const { user } = useAuth();
   
   const form = useForm<NewEquipmentFormValues>({
     resolver: zodResolver(newEquipmentSchema),
@@ -60,11 +66,14 @@ export function AddEquipmentDialog({ onEquipmentAdded, region }: AddEquipmentDia
       dpcn: '',
       type: '',
       model: '',
+      region: user?.region === 'National' ? '' : user?.region,
       description: '',
       engineSerialNumber: '',
       unitSerialNumber: '',
     },
   });
+  
+  const isNationalAdmin = user?.role === 'Admin' && user?.region === 'National';
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -86,8 +95,6 @@ export function AddEquipmentDialog({ onEquipmentAdded, region }: AddEquipmentDia
         formData.append(key, String(value));
       }
     });
-
-    formData.append('region', region === 'National' ? 'Region V' : region); // Default to Region V if National is selected
 
     const result = await addEquipment(formData);
 
@@ -129,7 +136,7 @@ export function AddEquipmentDialog({ onEquipmentAdded, region }: AddEquipmentDia
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">Add New Equipment</DialogTitle>
           <DialogDescription>
-            Enter the details for a new piece of equipment to add to the fleet for {region}.
+            Enter the details for a new piece of equipment.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -142,6 +149,33 @@ export function AddEquipmentDialog({ onEquipmentAdded, region }: AddEquipmentDia
                   <FormField control={form.control} name="type" render={({ field }) => (
                       <FormItem><FormLabel>Equipment Type</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
+                   <FormField
+                      control={form.control}
+                      name="region"
+                      render={({ field }) => (
+                          <FormItem>
+                              <FormLabel>Region</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isNationalAdmin}>
+                                  <FormControl>
+                                      <SelectTrigger>
+                                          <SelectValue placeholder="Select a region" />
+                                      </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                      {regions.filter(r => r !== 'National').map((region) => (
+                                          <SelectItem key={region} value={region}>{region}</SelectItem>
+                                      ))}
+                                  </SelectContent>
+                              </Select>
+                               {!isNationalAdmin && (
+                                  <FormDescription>
+                                      Equipment will be assigned to your region.
+                                  </FormDescription>
+                              )}
+                              <FormMessage />
+                          </FormItem>
+                      )}
+                  />
                   <FormField control={form.control} name="model" render={({ field }) => (
                       <FormItem><FormLabel>Model / Manufacturer</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
                   )} />
