@@ -61,7 +61,7 @@ export function DashboardMap({ projects }: DashboardMapProps) {
                             onClick={() => setSelectedProjectId(project.id)}
                         >
                             <Pin 
-                                background={project.isCompleted ? '#020165' : '#FB923C'} // Blue for completed, Orange for active
+                                background={project.isCompleted ? '#3399CC' : '#FB923C'} // Blue for completed, Orange for active
                                 borderColor={'#ffffff'} 
                                 glyphColor={'#ffffff'}
                             />
