@@ -1,19 +1,37 @@
 
+'use client';
+
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import { ProjectsTable } from "@/components/projects-table";
 import { getProjects, getUsers } from "@/app/actions";
 import { Card, CardContent } from "@/components/ui/card";
-import type { Region } from "@/lib/types";
+import type { Region, Project, User } from "@/lib/types";
+import { useDashboardRegion } from "../layout";
+import { Skeleton } from '@/components/ui/skeleton';
 
-interface ProjectsPageProps {
-  selectedRegion?: Region;
-}
+export default function ProjectsPage() {
+  const { selectedRegion } = useDashboardRegion();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
 
-export default async function ProjectsPage({ selectedRegion = 'National' }: ProjectsPageProps) {
-  const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
-  const projects = await getProjects(regionFilter);
-  const users = await getUsers(regionFilter);
+  useEffect(() => {
+    async function fetchData(region: Region) {
+      setLoading(true);
+      const regionFilter = region === 'National' ? undefined : region;
+      const [fetchedProjects, fetchedUsers] = await Promise.all([
+        getProjects(regionFilter),
+        getUsers(regionFilter)
+      ]);
+      setProjects(fetchedProjects);
+      setUsers(fetchedUsers);
+      setLoading(false);
+    }
+    fetchData(selectedRegion);
+  }, [selectedRegion]);
+
 
   return (
     <div className="space-y-6">
@@ -25,7 +43,15 @@ export default async function ProjectsPage({ selectedRegion = 'National' }: Proj
       </div>
        <Card>
           <CardContent className="p-0">
-            <ProjectsTable projects={projects} users={users} userRole="Admin" />
+            {loading ? (
+                 <div className="p-4 space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                 </div>
+            ) : (
+                <ProjectsTable projects={projects} users={users} userRole="Admin" />
+            )}
           </CardContent>
         </Card>
     </div>

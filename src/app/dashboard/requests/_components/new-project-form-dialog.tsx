@@ -1,7 +1,7 @@
 
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -25,10 +25,9 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Send, Loader2 } from 'lucide-react';
-import { allDpcn, dpcnToTypeMap } from '@/lib/equipment';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { User, ProjectRequest, Region } from '@/lib/types';
-import { createProjectFromRequest } from '@/app/actions';
+import type { User, ProjectRequest, Region, Equipment } from '@/lib/types';
+import { createProjectFromRequest, getEquipment } from '@/app/actions';
 
 const newProjectSchema = z.object({
   projectName: z.string().min(1, 'Project name is required.'),
@@ -53,6 +52,8 @@ interface NewProjectFormDialogProps {
 export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators }: NewProjectFormDialogProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [availableEquipment, setAvailableEquipment] = useState<Equipment[]>([]);
+  const [loadingEquipment, setLoadingEquipment] = useState(true);
 
   const form = useForm<NewProjectFormValues>({
     resolver: zodResolver(newProjectSchema),
@@ -67,6 +68,20 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
       projectEngineer: '',
     },
   });
+
+  useEffect(() => {
+    async function fetchEquipment() {
+        if (isOpen && request) {
+            setLoadingEquipment(true);
+            const equipmentList = await getEquipment(request.region);
+            // Filter for available equipment that is not currently assigned to a project
+            const available = equipmentList.filter(e => !e.currentProjectId);
+            setAvailableEquipment(available);
+            setLoadingEquipment(false);
+        }
+    }
+    fetchEquipment();
+  }, [isOpen, request]);
 
   const selectedDpcn = form.watch('dredgeDpcn');
 
@@ -87,12 +102,12 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
 
   React.useEffect(() => {
     if (selectedDpcn) {
-      const equipmentType = dpcnToTypeMap[selectedDpcn] || '';
-      form.setValue('equipmentType', equipmentType, { shouldValidate: true });
+      const equipment = availableEquipment.find(e => e.dpcn === selectedDpcn);
+      form.setValue('equipmentType', equipment?.type || '', { shouldValidate: true });
     } else {
         form.setValue('equipmentType', '', { shouldValidate: true });
     }
-  }, [selectedDpcn, form]);
+  }, [selectedDpcn, form, availableEquipment]);
 
   async function onSubmit(data: NewProjectFormValues) {
     if (!request) return;
@@ -171,19 +186,19 @@ export function NewProjectFormDialog({ isOpen, setIsOpen, request, facilitators 
                     name="dredgeDpcn"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Dredge DPCN</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormLabel>Assign Equipment</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loadingEquipment}>
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Select a DPCN" />
+                              <SelectValue placeholder={loadingEquipment ? "Loading equipment..." : "Select a DPCN"} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {allDpcn.map((dpcn) => (
-                              <SelectItem key={dpcn} value={dpcn}>
-                                {dpcn}
+                            {availableEquipment.length > 0 ? availableEquipment.map((eq) => (
+                              <SelectItem key={eq.id} value={eq.dpcn}>
+                                {eq.dpcn} - {eq.type}
                               </SelectItem>
-                            ))}
+                            )) : <SelectItem value="none" disabled>No available equipment</SelectItem>}
                           </SelectContent>
                         </Select>
                         <FormMessage />

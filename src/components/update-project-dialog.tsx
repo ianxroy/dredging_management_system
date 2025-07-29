@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import React, { useState, useTransition } from 'react';
+import React, { useState, useTransition, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -26,9 +27,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save, PlusCircle, Trash2 } from 'lucide-react';
-import type { Project, CrewMember } from '@/lib/types';
-import { allDpcn } from '@/lib/equipment';
-import { updateProjectDetails } from '@/app/actions';
+import type { Project, CrewMember, Equipment } from '@/lib/types';
+import { updateProjectDetails, getEquipment } from '@/app/actions';
 import { ScrollArea } from './ui/scroll-area';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
@@ -71,6 +71,23 @@ export function UpdateProjectDialog({ project, children }: UpdateProjectDialogPr
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [availableEquipment, setAvailableEquipment] = useState<Equipment[]>([]);
+  const [loadingEquipment, setLoadingEquipment] = useState(true);
+
+  useEffect(() => {
+    async function fetchAllEquipment() {
+      if (isOpen) {
+        setLoadingEquipment(true);
+        const equipmentList = await getEquipment(project.region);
+        // Equipment that is either assigned to THIS project, or not assigned to any project
+        const available = equipmentList.filter(e => !e.currentProjectId || e.currentProjectId === project.id);
+        setAvailableEquipment(available);
+        setLoadingEquipment(false);
+      }
+    }
+    fetchAllEquipment();
+  }, [isOpen, project.id, project.region]);
+
 
   const form = useForm<UpdateProjectFormValues>({
     resolver: zodResolver(updateProjectSchema),
@@ -285,19 +302,19 @@ export function UpdateProjectDialog({ project, children }: UpdateProjectDialogPr
                     name="equipment"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Support Equipment (DPCN)</FormLabel>
+                        <FormLabel>Assigned Equipment (DPCN)</FormLabel>
                         <Select
                           onValueChange={(value) => field.onChange([...field.value, value])}
                         >
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="Add equipment..." />
+                              <SelectValue placeholder={loadingEquipment ? "Loading equipment..." : "Add equipment..."} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {allDpcn.filter(dpcn => !field.value.includes(dpcn)).map((dpcn) => (
-                              <SelectItem key={dpcn} value={dpcn}>
-                                {dpcn}
+                            {availableEquipment.filter(eq => !field.value.includes(eq.dpcn)).map((eq) => (
+                              <SelectItem key={eq.id} value={eq.dpcn}>
+                                {eq.dpcn} - {eq.type}
                               </SelectItem>
                             ))}
                           </SelectContent>

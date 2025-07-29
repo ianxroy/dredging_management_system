@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   Card,
   CardContent,
@@ -15,17 +15,45 @@ import { AuthWrapper } from '@/components/auth-wrapper';
 import { UserAvatar } from '@/components/user-avatar';
 import { DashboardNav } from './_components/dashboard-nav';
 import { useAuth } from '@/hooks/use-auth';
-import type { ProjectRequest, RegistrationRequest, Region } from '@/lib/types';
+import type { Region } from '@/lib/types';
 import { Footer } from '@/components/footer';
 import { regions } from '@/lib/data';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Globe } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+
+// 1. Create the context
+interface DashboardRegionContextType {
+  selectedRegion: Region;
+  setSelectedRegion: React.Dispatch<React.SetStateAction<Region>>;
+}
+
+const DashboardRegionContext = createContext<DashboardRegionContextType | undefined>(undefined);
+
+// 2. Create a custom hook for easy access
+export const useDashboardRegion = () => {
+  const context = useContext(DashboardRegionContext);
+  if (!context) {
+    throw new Error('useDashboardRegion must be used within a DashboardRegionProvider');
+  }
+  return context;
+};
 
 function DashboardView({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  
+  // 3. Manage state in the highest-level component
+  const [selectedRegion, setSelectedRegion] = useState<Region>(user?.region || 'National');
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0);
   const [pendingRegistrationsCount, setPendingRegistrationsCount] = useState(0);
-  const [selectedRegion, setSelectedRegion] = useState<Region>(user?.region || 'National');
+
+  useEffect(() => {
+    // When the component mounts or the user changes, set the initial region.
+    // A National Admin will default to 'National', a Regional Admin to their own region.
+    if (user) {
+        setSelectedRegion(user.region);
+    }
+  }, [user]);
 
   useEffect(() => {
     async function fetchData(region: Region) {
@@ -41,66 +69,68 @@ function DashboardView({ children }: { children: React.ReactNode }) {
   }, [user, selectedRegion]);
 
   if (!user) {
-    return null; // Or a loading spinner
+    return (
+       <div className="flex items-center justify-center min-h-screen">
+        <Skeleton className="h-64 w-full max-w-4xl" />
+      </div>
+    );
   }
-
-  const childrenWithProps = React.Children.map(children, child => {
-    if (React.isValidElement(child)) {
-      // Pass selectedRegion to child pages. The `key` forces a re-render when region changes.
-      return React.cloneElement(child, { selectedRegion, key: selectedRegion } as any);
-    }
-    return child;
-  });
+  
+  const isNationalAdmin = user.role === 'Admin' && user.region === 'National';
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <header className="bg-card text-card-foreground shadow-md sticky top-0 z-50">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center py-4">
-                <Logo />
-                <div className="flex items-center gap-4">
-                    <NotificationBell userId={user.id} initialNotifications={user.notifications || []} />
-                    <UserAvatar user={user} />
+    // 4. Provide the context value to all children
+    <DashboardRegionContext.Provider value={{ selectedRegion, setSelectedRegion }}>
+        <div className="flex flex-col min-h-screen bg-background">
+          <header className="bg-card text-card-foreground shadow-md sticky top-0 z-50">
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex justify-between items-center py-4">
+                    <Logo />
+                    <div className="flex items-center gap-4">
+                        <NotificationBell userId={user.id} initialNotifications={user.notifications || []} />
+                        <UserAvatar user={user} />
+                    </div>
                 </div>
             </div>
+          </header>
+          <div className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+            <div className="grid lg:grid-cols-12 gap-8">
+              <aside className="lg:col-span-3 lg:sticky lg:top-24 self-start">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Navigation</CardTitle>
+                    {isNationalAdmin && (
+                        <div className='pt-4'>
+                            <Select value={selectedRegion} onValueChange={(value) => setSelectedRegion(value as Region)}>
+                                <SelectTrigger>
+                                    <Globe className="mr-2 h-4 w-4" />
+                                    <SelectValue placeholder="Select Region" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="National">All Regions (National)</SelectItem>
+                                    {regions.filter(r => r !== 'National').map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-2">
+                    <DashboardNav 
+                      pendingRegistrationsCount={pendingRegistrationsCount}
+                      pendingRequestsCount={pendingRequestsCount}
+                    />
+                  </CardContent>
+                </Card>
+              </aside>
+              <main className="lg:col-span-9">
+                {/* 5. Pass a key to force re-render when region changes */}
+                {React.cloneElement(children as React.ReactElement, { key: selectedRegion })}
+              </main>
+            </div>
+          </div>
+          <Footer />
         </div>
-      </header>
-      <div className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-        <div className="grid lg:grid-cols-12 gap-8">
-          <aside className="lg:col-span-3 lg:sticky lg:top-24 self-start">
-            <Card>
-              <CardHeader>
-                <CardTitle>Navigation</CardTitle>
-                {user.region === 'National' && (
-                    <div className='pt-4'>
-                        <Select value={selectedRegion} onValueChange={(value) => setSelectedRegion(value as Region)}>
-                            <SelectTrigger>
-                                <Globe className="mr-2 h-4 w-4" />
-                                <SelectValue placeholder="Select Region" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="National">All Regions (National)</SelectItem>
-                                {regions.filter(r => r !== 'National').map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                )}
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                <DashboardNav 
-                  pendingRegistrationsCount={pendingRegistrationsCount}
-                  pendingRequestsCount={pendingRequestsCount}
-                />
-              </CardContent>
-            </Card>
-          </aside>
-          <main className="lg:col-span-9">
-            {childrenWithProps}
-          </main>
-        </div>
-      </div>
-      <Footer />
-    </div>
+    </DashboardRegionContext.Provider>
   );
 }
 

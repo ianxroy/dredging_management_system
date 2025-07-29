@@ -34,6 +34,7 @@ import type { Region } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
 import { regions } from '@/lib/data';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useDashboardRegion } from '../../layout';
 
 const newEquipmentSchema = z.object({
   dpcn: z.string().min(1, 'DPCN / DPWH No. is required.'),
@@ -50,30 +51,38 @@ type NewEquipmentFormValues = z.infer<typeof newEquipmentSchema>;
 
 interface AddEquipmentDialogProps {
   onEquipmentAdded: () => void;
-  region: Region;
 }
 
-export function AddEquipmentDialog({ onEquipmentAdded, region }: AddEquipmentDialogProps) {
+export function AddEquipmentDialog({ onEquipmentAdded }: AddEquipmentDialogProps) {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [preview, setPreview] = React.useState<string | null>(null);
   const { user } = useAuth();
+  const { selectedRegion } = useDashboardRegion();
   
+  const isNationalAdmin = user?.role === 'Admin' && user?.region === 'National';
+
   const form = useForm<NewEquipmentFormValues>({
     resolver: zodResolver(newEquipmentSchema),
     defaultValues: {
       dpcn: '',
       type: '',
       model: '',
-      region: user?.region === 'National' ? '' : user?.region,
+      region: isNationalAdmin ? (selectedRegion === 'National' ? '' : selectedRegion) : user?.region,
       description: '',
       engineSerialNumber: '',
       unitSerialNumber: '',
     },
   });
   
-  const isNationalAdmin = user?.role === 'Admin' && user?.region === 'National';
+  // Sync form default with selected dashboard region if national admin is viewing
+  React.useEffect(() => {
+    if (isNationalAdmin) {
+      form.setValue('region', selectedRegion === 'National' ? '' : selectedRegion);
+    }
+  }, [selectedRegion, isNationalAdmin, form]);
+
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -88,7 +97,12 @@ export function AddEquipmentDialog({ onEquipmentAdded, region }: AddEquipmentDia
     setIsSubmitting(true);
     const formData = new FormData();
     
-    Object.entries(data).forEach(([key, value]) => {
+    const finalData = { ...data };
+    if (!isNationalAdmin && user) {
+      finalData.region = user.region;
+    }
+    
+    Object.entries(finalData).forEach(([key, value]) => {
       if (key === 'image' && value instanceof FileList) {
         if(value.length > 0) formData.append('image', value[0]);
       } else if (value !== undefined && value !== null) {
@@ -155,7 +169,7 @@ export function AddEquipmentDialog({ onEquipmentAdded, region }: AddEquipmentDia
                       render={({ field }) => (
                           <FormItem>
                               <FormLabel>Region</FormLabel>
-                              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!isNationalAdmin}>
+                              <Select onValueChange={field.onChange} value={field.value} disabled={!isNationalAdmin}>
                                   <FormControl>
                                       <SelectTrigger>
                                           <SelectValue placeholder="Select a region" />

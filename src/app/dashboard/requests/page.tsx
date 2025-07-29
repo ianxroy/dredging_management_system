@@ -1,20 +1,38 @@
 
+'use client';
+
+import React, { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
 } from "@/components/ui/card";
 import { getProjectRequests, getUsers } from "@/app/actions";
 import { RequestsTable } from "./_components/requests-table";
-import type { Region } from "@/lib/types";
+import type { Region, ProjectRequest, User } from "@/lib/types";
+import { useDashboardRegion } from '../layout';
+import { Skeleton } from '@/components/ui/skeleton';
 
-interface ProjectRequestsPageProps {
-  selectedRegion?: Region;
-}
+export default function ProjectRequestsPage() {
+  const { selectedRegion } = useDashboardRegion();
+  const [requests, setRequests] = useState<ProjectRequest[]>([]);
+  const [facilitators, setFacilitators] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
 
-export default async function ProjectRequestsPage({ selectedRegion = 'National'}: ProjectRequestsPageProps) {
-  const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
-  const requests = await getProjectRequests(regionFilter);
-  const facilitators = await getUsers(regionFilter, 'Facilitator');
+  useEffect(() => {
+    async function fetchData(region: Region) {
+      setLoading(true);
+      const regionFilter = region === 'National' ? undefined : region;
+      const [fetchedRequests, fetchedFacilitators] = await Promise.all([
+        getProjectRequests(regionFilter),
+        getUsers(regionFilter, 'Facilitator')
+      ]);
+      setRequests(fetchedRequests);
+      setFacilitators(fetchedFacilitators);
+      setLoading(false);
+    }
+    fetchData(selectedRegion);
+  }, [selectedRegion]);
+
 
   return (
     <div className="space-y-6">
@@ -27,7 +45,13 @@ export default async function ProjectRequestsPage({ selectedRegion = 'National'}
 
       <Card>
         <CardContent className="p-0">
-          <RequestsTable requests={requests} facilitators={facilitators} />
+          {loading ? (
+            <div className="p-4">
+              <Skeleton className="h-40 w-full" />
+            </div>
+          ) : (
+            <RequestsTable requests={requests} facilitators={facilitators} />
+          )}
         </CardContent>
       </Card>
     </div>

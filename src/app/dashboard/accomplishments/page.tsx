@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -13,26 +14,24 @@ import { getAccomplishmentItems } from "@/app/actions";
 import { MediaManagerForm } from "../_components/media-manager-form";
 import type { CarouselItem, Region } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDashboardRegion } from "../layout";
 
-interface AccomplishmentsSettingsPageProps {
-  selectedRegion?: Region;
-}
-
-export default function AccomplishmentsSettingsPage({ selectedRegion = 'National' }: AccomplishmentsSettingsPageProps) {
+export default function AccomplishmentsSettingsPage() {
+  const { selectedRegion } = useDashboardRegion();
   const [initialData, setInitialData] = useState<CarouselItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
 
-  const fetchItems = useCallback(async () => {
+  const fetchItems = useCallback(async (region: Region) => {
       setLoading(true);
+      const regionFilter = region === 'National' ? undefined : region;
       const items = await getAccomplishmentItems(regionFilter);
       setInitialData(items);
       setLoading(false);
-  }, [regionFilter]);
+  }, []);
 
   useEffect(() => {
-    fetchItems();
-  }, [fetchItems]);
+    fetchItems(selectedRegion);
+  }, [selectedRegion, fetchItems]);
 
 
   return (

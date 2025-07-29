@@ -12,27 +12,26 @@ import {
 } from "@/components/ui/card";
 import { getUsers } from "@/app/actions";
 import { UsersTable } from "./_components/users-table";
-import type { Region, User, UserRole } from "@/lib/types";
+import type { User, UserRole } from "@/lib/types";
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Users as UsersIcon } from 'lucide-react';
-
-interface ManageUsersPageProps {
-  selectedRegion?: Region;
-}
+import { useDashboardRegion } from '../layout';
 
 const roleOptions: (UserRole | 'All')[] = ['All', 'Admin', 'Facilitator', 'LGU'];
 
-export default function ManageUsersPage({ selectedRegion = 'National' }: ManageUsersPageProps) {
+export default function ManageUsersPage() {
+  const { selectedRegion } = useDashboardRegion();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState<UserRole | 'All'>('All');
   const [userCount, setUserCount] = useState(0);
   
-  // We fetch all users once and let the table component do the filtering client-side
   const fetchUsers = useCallback(async () => {
     setLoading(true);
-    const fetchedUsers = await getUsers(); // Fetch all users
+    // Always fetch all users, filtering will happen client-side in the table
+    // based on the globally selected region.
+    const fetchedUsers = await getUsers(); 
     setUsers(fetchedUsers);
     setLoading(false);
   }, []);
@@ -41,7 +40,6 @@ export default function ManageUsersPage({ selectedRegion = 'National' }: ManageU
     fetchUsers();
   }, [fetchUsers]);
 
-  
   return (
     <div className="space-y-6">
        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -82,7 +80,7 @@ export default function ManageUsersPage({ selectedRegion = 'National' }: ManageU
              <UsersTable 
                 users={users} 
                 roleFilter={roleFilter} 
-                selectedRegion={selectedRegion} 
+                selectedRegion={selectedRegion}
                 onUserCountChange={setUserCount}
               />
           )}

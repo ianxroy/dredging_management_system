@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
@@ -13,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FolderSearch, ListFilter, SortAsc } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { useDashboardRegion } from "../layout";
 
 type FilterStatus = 'all' | 'available' | 'in-use';
 type SortKey = 'dpcn-asc' | 'type-asc';
@@ -33,7 +35,7 @@ function EquipmentGrid({ onEdit, region, filter, sort, searchTerm, onMapDataChan
         const regionFilter = region === 'National' ? undefined : region;
         const list = await getEquipment(regionFilter);
         setEquipmentList(list);
-        onMapDataChange(list); // Update map data
+        onMapDataChange(list);
         setLoading(false);
     }, [region, onMapDataChange]);
     
@@ -103,17 +105,13 @@ function EquipmentGrid({ onEdit, region, filter, sort, searchTerm, onMapDataChan
     );
 }
 
-interface EquipmentPageProps {
-  selectedRegion?: Region; 
-}
-
-export default function EquipmentPage({ selectedRegion = 'National' }: EquipmentPageProps) {
+export default function EquipmentPage() {
+    const { selectedRegion } = useDashboardRegion();
     const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [key, setKey] = useState(0); 
     const [mapEquipment, setMapEquipment] = useState<Equipment[]>([]);
     
-    // State for filtering and sorting
     const [filter, setFilter] = useState<FilterStatus>('all');
     const [sort, setSort] = useState<SortKey>('dpcn-asc');
     const [searchTerm, setSearchTerm] = useState('');
@@ -140,7 +138,7 @@ export default function EquipmentPage({ selectedRegion = 'National' }: Equipment
                     <h2 className="text-3xl font-bold tracking-tight font-headline">Equipment Fleet</h2>
                     <p className="text-muted-foreground">Equipment overview for {selectedRegion}.</p>
                 </div>
-                <AddEquipmentDialog onEquipmentAdded={handleDataChange} region={selectedRegion} />
+                <AddEquipmentDialog onEquipmentAdded={handleDataChange} />
             </div>
 
              <Card>

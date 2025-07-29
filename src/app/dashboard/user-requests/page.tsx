@@ -1,19 +1,32 @@
 
+'use client';
+
+import React, { useState, useEffect } from 'react';
 import {
   Card,
   CardContent,
 } from "@/components/ui/card";
 import { getRegistrationRequests } from "@/app/actions";
 import { UserRequestsTable } from "./_components/user-requests-table";
-import type { Region } from "@/lib/types";
+import type { Region, RegistrationRequest } from "@/lib/types";
+import { useDashboardRegion } from '../layout';
+import { Skeleton } from '@/components/ui/skeleton';
 
-interface UserRequestsPageProps {
-  selectedRegion?: Region;
-}
+export default function UserRequestsPage() {
+  const { selectedRegion } = useDashboardRegion();
+  const [requests, setRequests] = useState<RegistrationRequest[]>([]);
+  const [loading, setLoading] = useState(true);
 
-export default async function UserRequestsPage({ selectedRegion = 'National' }: UserRequestsPageProps) {
-  const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
-  const requests = await getRegistrationRequests(regionFilter);
+  useEffect(() => {
+    async function fetchData(region: Region) {
+      setLoading(true);
+      const regionFilter = region === 'National' ? undefined : region;
+      const fetchedRequests = await getRegistrationRequests(regionFilter);
+      setRequests(fetchedRequests);
+      setLoading(false);
+    }
+    fetchData(selectedRegion);
+  }, [selectedRegion]);
 
   return (
     <div className="space-y-6">
@@ -26,7 +39,13 @@ export default async function UserRequestsPage({ selectedRegion = 'National' }: 
 
       <Card>
         <CardContent className="p-0">
-          <UserRequestsTable requests={requests} />
+          {loading ? (
+            <div className="p-4">
+              <Skeleton className="h-40 w-full" />
+            </div>
+          ) : (
+            <UserRequestsTable requests={requests} />
+          )}
         </CardContent>
       </Card>
     </div>

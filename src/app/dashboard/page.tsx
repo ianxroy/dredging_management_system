@@ -1,5 +1,8 @@
 
 
+'use client';
+
+import { useState, useEffect } from 'react';
 import { StatCard } from '@/components/stat-card';
 import { CheckCircle, Package, Users, FileText, Wrench, PlusCircle, UserCheck, Mail, Activity } from 'lucide-react';
 import { ProjectsTable } from '@/components/projects-table';
@@ -7,57 +10,101 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getProjects, getUsers, getEquipment, getRegistrationRequests, getProjectRequests } from '../actions';
 import { DashboardMap } from './_components/dashboard-map';
-import type { Region } from '@/lib/types';
+import type { Region, Project } from '@/lib/types';
+import { useDashboardRegion } from './layout';
+import { Skeleton } from '@/components/ui/skeleton';
 
-interface DashboardPageProps {
-  selectedRegion?: Region;
-}
+export default function DashboardPage() {
+  const { selectedRegion } = useDashboardRegion();
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    ongoingProjects: 0,
+    completedProjects: 0,
+    pendingProjectRequests: 0,
+    pendingRegistrations: 0,
+  });
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
 
-export default async function DashboardPage({ selectedRegion = 'National' }: DashboardPageProps) {
-  const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
+  useEffect(() => {
+    async function fetchData(region: Region) {
+      setLoading(true);
+      const regionFilter = region === 'National' ? undefined : region;
 
-  const projects = await getProjects(regionFilter);
-  const allUsers = await getUsers(regionFilter);
-  const allEquipment = await getEquipment(); // Equipment is global
-  const registrationRequests = await getRegistrationRequests(regionFilter);
-  const projectRequests = await getProjectRequests(regionFilter);
+      const [
+        fetchedProjects,
+        fetchedUsers,
+        fetchedRegistrationRequests,
+        fetchedProjectRequests,
+      ] = await Promise.all([
+        getProjects(regionFilter),
+        getUsers(regionFilter),
+        getRegistrationRequests(regionFilter),
+        getProjectRequests(regionFilter),
+      ]);
+      
+      setProjects(fetchedProjects);
+      setAllUsers(fetchedUsers);
+      
+      setStats({
+        ongoingProjects: fetchedProjects.filter(p => !p.completionData).length,
+        completedProjects: fetchedProjects.filter(p => p.completionData).length,
+        pendingProjectRequests: fetchedProjectRequests.length,
+        pendingRegistrations: fetchedRegistrationRequests.length,
+      });
 
-  const ongoingProjects = projects.filter(p => !p.completionData).length;
-  const completedProjects = projects.filter(p => p.completionData).length;
-  const pendingRegistrations = registrationRequests.length;
-  const pendingProjectRequests = projectRequests.length;
-  
-  const totalDocuments = projects.reduce((acc, p) => {
-    const initialDocs = p.initialDocuments?.length || 0;
-    const updateDocs = p.progressUpdates?.filter(u => u.attachmentUrl).length || 0;
-    return acc + initialDocs + updateDocs;
-  }, 0);
+      setLoading(false);
+    }
+    fetchData(selectedRegion);
+  }, [selectedRegion]);
 
+
+  if (loading) {
+    return (
+        <div className='space-y-8'>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <Skeleton className="h-28" />
+                <Skeleton className="h-28" />
+                <Skeleton className="h-28" />
+                <Skeleton className="h-28" />
+            </div>
+             <Card>
+                <CardHeader>
+                    <Skeleton className="h-8 w-1/2" />
+                    <Skeleton className="h-4 w-3/4" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-[500px] w-full" />
+                </CardContent>
+            </Card>
+        </div>
+    )
+  }
 
   return (
     <div className='space-y-8'>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard 
           title="Ongoing Projects"
-          value={ongoingProjects.toString()}
+          value={stats.ongoingProjects.toString()}
           Icon={Activity}
           href="/dashboard/projects"
         />
         <StatCard 
           title="Completed Projects"
-          value={completedProjects.toString()}
+          value={stats.completedProjects.toString()}
           Icon={CheckCircle}
           href="/dashboard/projects"
         />
         <StatCard 
           title="Pending Requests"
-          value={pendingProjectRequests.toString()}
+          value={stats.pendingProjectRequests.toString()}
           Icon={Mail}
           href="/dashboard/requests"
         />
          <StatCard 
           title="Pending Registrations"
-          value={pendingRegistrations.toString()}
+          value={stats.pendingRegistrations.toString()}
           Icon={UserCheck}
           href="/dashboard/user-requests"
         />

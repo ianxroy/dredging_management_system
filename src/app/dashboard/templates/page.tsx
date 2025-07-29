@@ -1,4 +1,5 @@
 
+
 import {
   Card,
   CardContent,
@@ -19,7 +20,7 @@ export default async function TemplatesPage() {
       <div>
         <h2 className="text-2xl font-bold tracking-tight font-headline">Reports & Templates</h2>
         <p className="text-muted-foreground">
-          Manage the template used for Excel exports.
+          Manage the template used for Excel exports. This template is global and applies to all regions.
         </p>
       </div>
 
