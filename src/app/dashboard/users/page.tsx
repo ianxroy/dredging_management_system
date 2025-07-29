@@ -29,14 +29,13 @@ export default function ManageUsersPage({ selectedRegion = 'National' }: ManageU
   const [roleFilter, setRoleFilter] = useState<UserRole | 'All'>('All');
   const [userCount, setUserCount] = useState(0);
   
-  const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
-
+  // We fetch all users once and let the table component do the filtering client-side
   const fetchUsers = useCallback(async () => {
     setLoading(true);
-    const fetchedUsers = await getUsers(regionFilter);
+    const fetchedUsers = await getUsers(); // Fetch all users
     setUsers(fetchedUsers);
     setLoading(false);
-  }, [regionFilter]);
+  }, []);
   
   useEffect(() => {
     fetchUsers();
@@ -80,7 +79,12 @@ export default function ManageUsersPage({ selectedRegion = 'National' }: ManageU
                 <Skeleton className="h-12 w-full" />
              </div>
           ) : (
-             <UsersTable users={users} roleFilter={roleFilter} onUserCountChange={setUserCount} />
+             <UsersTable 
+                users={users} 
+                roleFilter={roleFilter} 
+                selectedRegion={selectedRegion} 
+                onUserCountChange={setUserCount}
+              />
           )}
         </CardContent>
       </Card>

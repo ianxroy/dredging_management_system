@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import type { User, UserRole } from '@/lib/types';
+import type { User, UserRole, Region } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,7 @@ type SortKey = 'name' | 'email' | 'role' | 'region';
 interface UsersTableProps {
   users: User[];
   roleFilter: UserRole | 'All';
+  selectedRegion: Region;
   onUserCountChange: (count: number) => void;
 }
 
@@ -49,7 +50,7 @@ const getStatusVariant = (status: User['status']): "destructive" | "secondary" |
 };
 
 
-export function UsersTable({ users: initialUsers, roleFilter, onUserCountChange }: UsersTableProps) {
+export function UsersTable({ users: initialUsers, roleFilter, selectedRegion, onUserCountChange }: UsersTableProps) {
   const [users, setUsers] = useState(initialUsers);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -62,10 +63,16 @@ export function UsersTable({ users: initialUsers, roleFilter, onUserCountChange 
   const filteredUsers = useMemo(() => {
     let sortableItems = [...users];
 
+    // Filter by Region first
+    if (selectedRegion !== 'National') {
+      sortableItems = sortableItems.filter(user => user.region === selectedRegion);
+    }
+
+    // Then filter by Role
     if (roleFilter !== 'All') {
       sortableItems = sortableItems.filter(user => user.role === roleFilter);
     }
-
+    
     if (sortConfig !== null) {
       sortableItems.sort((a, b) => {
         let aValue, bValue;
@@ -89,7 +96,7 @@ export function UsersTable({ users: initialUsers, roleFilter, onUserCountChange 
     }
 
     return sortableItems;
-  }, [users, roleFilter, sortConfig]);
+  }, [users, roleFilter, sortConfig, selectedRegion]);
 
   useEffect(() => {
     onUserCountChange(filteredUsers.length);
