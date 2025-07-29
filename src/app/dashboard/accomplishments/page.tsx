@@ -11,20 +11,24 @@ import {
 } from "@/components/ui/card";
 import { getAccomplishmentItems } from "@/app/actions";
 import { MediaManagerForm } from "../_components/media-manager-form";
-import type { CarouselItem } from "@/lib/types";
+import type { CarouselItem, Region } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
 
+interface AccomplishmentsSettingsPageProps {
+  selectedRegion?: Region;
+}
 
-export default function AccomplishmentsSettingsPage() {
+export default function AccomplishmentsSettingsPage({ selectedRegion = 'National' }: AccomplishmentsSettingsPageProps) {
   const [initialData, setInitialData] = useState<CarouselItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
 
   const fetchItems = useCallback(async () => {
       setLoading(true);
-      const items = await getAccomplishmentItems();
+      const items = await getAccomplishmentItems(regionFilter);
       setInitialData(items);
       setLoading(false);
-  }, []);
+  }, [regionFilter]);
 
   useEffect(() => {
     fetchItems();
@@ -36,7 +40,7 @@ export default function AccomplishmentsSettingsPage() {
        <div>
         <h2 className="text-2xl font-bold tracking-tight font-headline">Accomplishments Gallery</h2>
         <p className="text-muted-foreground">
-          Manage the media displayed on the public Accomplishment page.
+          Manage the media displayed on the public Accomplishment page for {selectedRegion}.
         </p>
       </div>
 

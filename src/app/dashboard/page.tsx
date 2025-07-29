@@ -13,20 +13,12 @@ interface DashboardPageProps {
   selectedRegion?: Region;
 }
 
-const GreenDotIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="8" cy="8" r="4" fill="#22C55E" />
-    <circle cx="8" cy="8" r="4" fill="#22C55E" className="animate-ping" />
-  </svg>
-);
-
-
 export default async function DashboardPage({ selectedRegion = 'National' }: DashboardPageProps) {
   const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
 
   const projects = await getProjects(regionFilter);
   const allUsers = await getUsers(regionFilter);
-  const allEquipment = await getEquipment(); // Equipment is global for now
+  const allEquipment = await getEquipment(); // Equipment is global
   const registrationRequests = await getRegistrationRequests(regionFilter);
   const projectRequests = await getProjectRequests(regionFilter);
 

@@ -8,7 +8,7 @@ import { EquipmentMap } from "./_components/equipment-map";
 import { AddEquipmentDialog } from "./_components/add-equipment-dialog";
 import { EquipmentCard } from "./_components/equipment-card";
 import { EditEquipmentDialog } from "./_components/edit-equipment-dialog";
-import type { Equipment } from "@/lib/types";
+import type { Equipment, Region } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FolderSearch, ListFilter, SortAsc } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -31,7 +31,7 @@ function EquipmentGrid({ onEdit, onDataChange, filter, sort, searchTerm }: {
         setLoading(true);
         const list = await getEquipment();
         setEquipmentList(list);
-        onDataChange(list); // Pass data up to parent for the map
+        onDataChange(list);
         setLoading(false);
     }, [onDataChange]);
     
@@ -101,8 +101,11 @@ function EquipmentGrid({ onEdit, onDataChange, filter, sort, searchTerm }: {
     );
 }
 
+interface EquipmentPageProps {
+  selectedRegion?: Region; // This prop is passed but equipment is global
+}
 
-export default function EquipmentPage() {
+export default function EquipmentPage({ selectedRegion = 'National' }: EquipmentPageProps) {
     const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [key, setKey] = useState(0); 

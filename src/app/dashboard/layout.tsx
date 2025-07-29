@@ -46,7 +46,8 @@ function DashboardView({ children }: { children: React.ReactNode }) {
 
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-      return React.cloneElement(child, { selectedRegion } as any);
+      // Pass selectedRegion to child pages. The `key` forces a re-render when region changes.
+      return React.cloneElement(child, { selectedRegion, key: selectedRegion } as any);
     }
     return child;
   });

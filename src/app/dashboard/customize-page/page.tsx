@@ -11,19 +11,24 @@ import {
 } from "@/components/ui/card";
 import { getCarouselItems } from "@/app/actions";
 import { MediaManagerForm } from "../_components/media-manager-form";
-import type { CarouselItem } from "@/lib/types";
+import type { CarouselItem, Region } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CustomizePage() {
+interface CustomizePageProps {
+  selectedRegion?: Region;
+}
+
+export default function CustomizePage({ selectedRegion = 'National' }: CustomizePageProps) {
   const [initialData, setInitialData] = useState<CarouselItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
 
   const fetchItems = useCallback(async () => {
       setLoading(true);
-      const items = await getCarouselItems();
+      const items = await getCarouselItems(regionFilter);
       setInitialData(items);
       setLoading(false);
-  }, []);
+  }, [regionFilter]);
 
   useEffect(() => {
     fetchItems();
@@ -34,7 +39,7 @@ export default function CustomizePage() {
        <div>
         <h2 className="text-2xl font-bold tracking-tight font-headline">Customize Page</h2>
         <p className="text-muted-foreground">
-          Manage your public-facing page content.
+          Manage your public-facing page content for {selectedRegion}.
         </p>
       </div>
 
