@@ -1,17 +1,17 @@
 
 'use client';
 
-import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import type { CarouselItem, Equipment, Region } from '@/lib/types';
-import { getCarouselItems, getEquipment } from '@/app/actions'; // Import getEquipment
+import { getCarouselItems, getEquipment } from '@/app/actions';
 import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
 import { AnimatedSection } from './animated-section';
 import { ParallaxText } from './parallax-text';
 import { RegionSelector } from './region-selector';
 import { Skeleton } from './ui/skeleton';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { CheckCircle, ShieldCheck, FileText, UserCheck, Send } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
+import { CheckCircle, ShieldCheck, FileText, UserCheck, Send, Flag, Goal } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
 
@@ -19,25 +19,6 @@ interface HomepageContentProps {
   initialCarouselItems: CarouselItem[];
   initialEquipmentList: Equipment[];
 }
-
-const visionMissionItems: CarouselItem[] = [
-    {
-        id: 'vision',
-        src: 'https://placehold.co/1200x800.png',
-        alt: 'DPWH Vision',
-        title: 'Our Vision',
-        description: 'By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.',
-        mediaType: 'image',
-    },
-    {
-        id: 'mission',
-        src: 'https://placehold.co/1200x800.png',
-        alt: 'DPWH Mission',
-        title: 'Our Mission',
-        description: 'To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.',
-        mediaType: 'image',
-    }
-];
 
 const services = [
     {
@@ -90,7 +71,7 @@ const applicationSteps = [
 
 
 export function HomepageContent({ initialCarouselItems, initialEquipmentList }: HomepageContentProps) {
-  const [carouselItems, setCarouselItems] = useState([...visionMissionItems, ...initialCarouselItems]);
+  const [carouselItems, setCarouselItems] = useState(initialCarouselItems);
   const [equipmentList, setEquipmentList] = useState(initialEquipmentList);
   const [carouselLoading, setCarouselLoading] = useState(false);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
@@ -99,7 +80,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
     setCarouselLoading(true);
     const regionFilter = region === 'National' ? undefined : region;
     const items = await getCarouselItems(regionFilter);
-    setCarouselItems([...visionMissionItems, ...items]);
+    setCarouselItems(items);
     setCarouselLoading(false);
   }, []);
   
@@ -135,6 +116,42 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
             
             <div className="relative z-10 w-full my-8">
                 {carouselLoading ? <Skeleton className="h-[70vh] w-full max-w-7xl mx-auto" /> : <MediaCarousel items={carouselItems} />}
+            </div>
+        </AnimatedSection>
+      </section>
+
+      <section id="purpose" className="w-full py-12 md:py-24 lg:py-32 bg-background">
+        <AnimatedSection>
+            <div className="container px-4 md:px-6">
+                <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+                    <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm font-semibold">Our Purpose</div>
+                    <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">
+                        Vision & Mission
+                    </h2>
+                    <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+                       Our guiding principles in service of the Filipino people.
+                    </p>
+                </div>
+                <div className="grid gap-8 md:grid-cols-2 max-w-5xl mx-auto">
+                    <Card className="flex flex-col">
+                        <CardHeader className="flex-row gap-4 items-center">
+                            <Flag className="h-10 w-10 text-primary" />
+                            <CardTitle className="font-headline text-2xl">Our Vision</CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex-grow">
+                            <p className="text-muted-foreground">By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p>
+                        </CardContent>
+                    </Card>
+                     <Card className="flex flex-col">
+                        <CardHeader className="flex-row gap-4 items-center">
+                             <Goal className="h-10 w-10 text-primary" />
+                            <CardTitle className="font-headline text-2xl">Our Mission</CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex-grow">
+                           <p className="text-muted-foreground">To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p>
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
         </AnimatedSection>
       </section>
