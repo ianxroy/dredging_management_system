@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getCarouselItems, getEquipment } from '@/app/actions';
+import { getCarouselItems, getEquipment, getAccomplishmentItems } from '@/app/actions';
 import type { CarouselItem, Equipment } from '@/lib/types';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
@@ -12,17 +12,20 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function Home() {
   const [carouselItems, setCarouselItems] = useState<CarouselItem[]>([]);
   const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
+  const [accomplishmentItems, setAccomplishmentItems] = useState<CarouselItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
         setLoading(true);
-        const [items, equipment] = await Promise.all([
+        const [items, equipment, accomplishments] = await Promise.all([
           getCarouselItems(),
-          getEquipment() 
+          getEquipment(),
+          getAccomplishmentItems()
         ]);
         setCarouselItems(items);
         setEquipmentList(equipment);
+        setAccomplishmentItems(accomplishments);
         setLoading(false);
     }
     fetchData();
@@ -42,6 +45,7 @@ export default function Home() {
         <HomepageContent 
           initialCarouselItems={carouselItems} 
           initialEquipmentList={equipmentList} 
+          initialAccomplishmentItems={accomplishmentItems}
         />
       )}
       <Footer />

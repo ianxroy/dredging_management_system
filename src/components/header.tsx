@@ -8,7 +8,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 const navItems = [
     { href: "/projects", icon: Package, label: "Projects" },
     { href: "/road-bridge-info", icon: Waypoints, label: "Road & Bridge Info" },
-    { href: "/accomplishment", icon: Trophy, label: "Accomplishment" },
     { href: "/how-to-apply", icon: ListChecks, label: "How to Apply" },
 ];
 

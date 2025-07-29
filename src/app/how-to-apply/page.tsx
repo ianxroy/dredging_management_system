@@ -53,8 +53,10 @@ const AnimatedSection = ({ children, bgColor, className, stepNumber }: { childre
     <section data-bg-color={bgColor} className={`scrolly-panel ${className}`}>
          <Card className="max-w-3xl w-full mx-auto bg-card/10 backdrop-blur-md border-white/20 text-inherit shadow-2xl">
              <CardContent className="p-8 md:p-12 text-left relative">
-                 <div className="absolute top-4 left-4 text-7xl font-bold font-headline opacity-10 select-none">{`0${stepNumber}`}</div>
-                {children}
+                 <div className="absolute top-4 right-4 text-8xl font-bold font-headline opacity-10 select-none z-0">{`0${stepNumber}`}</div>
+                <div className="relative z-10">
+                    {children}
+                </div>
             </CardContent>
          </Card>
     </section>
@@ -78,6 +80,8 @@ export default function HowToApplyPage() {
 
     useEffect(() => {
         const sections = gsap.utils.toArray<HTMLElement>('.scrolly-panel');
+        if (sections.length === 0) return;
+
         const backgroundColors = sections.map(section => section.dataset.bgColor || '#FFFFFF');
         gsap.set(backgroundRef.current, { backgroundColor: backgroundColors[0] });
 
