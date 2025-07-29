@@ -2,11 +2,12 @@
 'use client';
 
 import React, { useRef, useEffect } from 'react';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ShieldCheck, UserCheck, FileText, Send, Mouse, ArrowDown } from "lucide-react";
+import { ShieldCheck, UserCheck, FileText, Send, Mouse } from "lucide-react";
 import Link from "next/link";
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -48,20 +49,11 @@ const applicationSteps = [
     }
 ];
 
-const ScrollIndicator = () => (
-    <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
-        <span className="text-sm font-semibold">SCROLL DOWN</span>
-        <div className="relative h-8 w-8">
-            <Mouse className="h-8 w-8 animate-bounce" />
-        </div>
-    </div>
-);
-
 const AnimatedSection = ({ children, bgColor, className, stepNumber }: { children: React.ReactNode, bgColor: string, className?: string, stepNumber: number }) => (
     <section data-bg-color={bgColor} className={`scrolly-panel ${className}`}>
-         <Card className="max-w-3xl w-full mx-auto bg-card/10 backdrop-blur-sm border-white/20 text-inherit">
-             <CardContent className="p-8 md:p-12 text-center">
-                 <div className="absolute top-4 left-4 text-6xl font-bold font-headline opacity-10">{`0${stepNumber}`}</div>
+         <Card className="max-w-3xl w-full mx-auto bg-card/10 backdrop-blur-md border-white/20 text-inherit shadow-2xl">
+             <CardContent className="p-8 md:p-12 text-left relative">
+                 <div className="absolute top-4 left-4 text-7xl font-bold font-headline opacity-10 select-none">{`0${stepNumber}`}</div>
                 {children}
             </CardContent>
          </Card>
@@ -73,6 +65,16 @@ export default function HowToApplyPage() {
     const mainRef = useRef<HTMLElement>(null);
     const sectionsRef = useRef<HTMLDivElement>(null);
     const backgroundRef = useRef<HTMLDivElement>(null);
+
+     const { scrollYProgress } = useScroll({
+        target: sectionsRef,
+        offset: ['start start', 'end end']
+    });
+    const scaleX = useSpring(scrollYProgress, {
+        stiffness: 100,
+        damping: 30,
+        restDelta: 0.001
+    });
 
     useEffect(() => {
         const sections = gsap.utils.toArray<HTMLElement>('.scrolly-panel');
@@ -96,22 +98,19 @@ export default function HowToApplyPage() {
         });
 
         sections.forEach((section, i) => {
-             // Fade in from center
             timeline.fromTo(section, 
-                { autoAlpha: 0, scale: 0.8 }, 
+                { autoAlpha: 0, scale: 0.9 }, 
                 { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'power2.inOut' }
             );
             
-            // Add a pause to let user read
             if (i < sections.length - 1) {
-                timeline.to(section, { duration: 1 }); // Hold state
+                timeline.to(section, { duration: 1 });
             }
             
-            // Fade out to center
             if (i < sections.length - 1) {
                 timeline.to(section, {
                     autoAlpha: 0,
-                    scale: 0.8,
+                    scale: 0.9,
                     duration: 0.5,
                     ease: 'power2.inOut'
                 });
@@ -120,7 +119,7 @@ export default function HowToApplyPage() {
                     backgroundColor: backgroundColors[i + 1],
                     duration: 1,
                     ease: 'power1.inOut'
-                }, "-=0.5"); // Start color change halfway through fade out
+                }, "-=0.5");
             }
         });
 
@@ -132,6 +131,10 @@ export default function HowToApplyPage() {
     return (
         <div className="flex flex-col min-h-screen bg-transparent">
             <Header />
+            <motion.div
+                className="fixed top-0 left-0 right-0 h-1.5 bg-primary origin-left z-50"
+                style={{ scaleX }}
+            />
             <main ref={mainRef} className="flex-grow">
                 <div ref={backgroundRef} className="scrolly-background"></div>
                 <div ref={sectionsRef} className="scrolly-container">
@@ -143,13 +146,13 @@ export default function HowToApplyPage() {
                             className={step.bgColor === '#FFFFFF' ? 'text-black' : 'text-white'}
                         >
                             <div className="container px-4 md:px-6">
-                                <step.icon className="h-16 w-16 mx-auto mb-6" />
+                                <step.icon className="h-16 w-16 mb-6" />
                                 <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-headline">{step.title}</h2>
                                 <h3 className="text-xl sm:text-2xl font-semibold opacity-80 mt-2">{step.title_fil}</h3>
                                 <p className="mt-6 text-md sm:text-lg opacity-90">{step.description}</p>
                                 <p className="text-md sm:text-lg mt-2 opacity-70 italic">{step.description_fil}</p>
                                 {index === applicationSteps.length - 1 && (
-                                    <Button size="lg" asChild className="mt-12 bg-primary hover:bg-primary/90">
+                                    <Button size="lg" asChild className="mt-12 bg-primary hover:bg-primary/90 text-primary-foreground">
                                         <Link href="/register">Register Now to Begin</Link>
                                     </Button>
                                 )}
@@ -166,4 +169,3 @@ export default function HowToApplyPage() {
         </div>
     );
 }
-

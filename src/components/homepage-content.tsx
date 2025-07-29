@@ -100,7 +100,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
             </div>
         </section>
 
-        <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 bg-primary/90 text-primary-foreground">
+        <section id="equipment" className="w-full py-12 md:py-24 lg:py-32 bg-[#F03C00] text-primary-foreground">
              <div className="container px-4 md:px-6">
                 <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
                     <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm text-primary-foreground font-semibold">Our Fleet</div>
@@ -123,21 +123,16 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
                     )}
                 </div>
 
-                <Card className="max-w-4xl mx-auto mt-12 bg-white/10 text-primary-foreground border-white/20">
-                    <CardHeader>
-                        <CardTitle>Available Equipment Types</CardTitle>
-                        <CardDescription className="text-white/80">Types of equipment available in the selected region.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
+                <div className="max-w-4xl mx-auto mt-12 text-center">
+                     <h3 className="text-lg font-semibold text-white mb-4">Available Equipment Types</h3>
                       {equipmentLoading ? (
                           <div className="space-y-2">
-                              <Skeleton className="h-6 w-full" />
-                              <Skeleton className="h-6 w-2/3" />
+                              <Skeleton className="h-10 w-full" />
                           </div>
                       ) : equipmentTypes.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-3 justify-center">
                             {equipmentTypes.map(type => (
-                                <Button key={type} variant="secondary" className="pointer-events-none">
+                                <Button key={type} variant="secondary" className="pointer-events-none rounded-full">
                                     <CheckCircle className="mr-2 h-4 w-4"/>
                                     {type}
                                 </Button>
@@ -146,8 +141,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList }: 
                       ) : (
                         <p className="text-sm text-white/70">No equipment types available for this region.</p>
                       )}
-                    </CardContent>
-                </Card>
+                </div>
             </div>
         </section>
 
