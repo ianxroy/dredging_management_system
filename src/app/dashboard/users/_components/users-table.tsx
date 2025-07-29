@@ -16,17 +16,21 @@ import type { User, UserRole } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, UserCog, UserX, UserCheck, Trash2, Replace, FolderSearch } from 'lucide-react';
+import { MoreHorizontal, UserCog, UserX, UserCheck, Trash2, Replace, FolderSearch, ArrowUpDown } from 'lucide-react';
 import { EditUserDialog } from './edit-user-dialog';
 import { updateUserStatus, deleteUser } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { ChangeRoleDialog } from './change-role-dialog';
 import { useAuth } from '@/hooks/use-auth';
+import { cn } from '@/lib/utils';
+
+type SortKey = 'name' | 'email' | 'role' | 'region';
 
 interface UsersTableProps {
   users: User[];
   roleFilter: UserRole | 'All';
+  onUserCountChange: (count: number) => void;
 }
 
 const getStatusVariant = (status: User['status']): "destructive" | "secondary" | "default" | "outline" | null | undefined => {
@@ -45,20 +49,63 @@ const getStatusVariant = (status: User['status']): "destructive" | "secondary" |
 };
 
 
-export function UsersTable({ users: initialUsers, roleFilter }: UsersTableProps) {
+export function UsersTable({ users: initialUsers, roleFilter, onUserCountChange }: UsersTableProps) {
   const [users, setUsers] = useState(initialUsers);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isRoleDialogOpen, setIsRoleDialogOpen] = useState(false);
+  const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: 'ascending' | 'descending' } | null>({ key: 'name', direction: 'ascending'});
+
   const { toast } = useToast();
   const { user: currentUser } = useAuth();
   
   const filteredUsers = useMemo(() => {
-    if (roleFilter === 'All') {
-      return users;
+    let sortableItems = [...users];
+
+    if (roleFilter !== 'All') {
+      sortableItems = sortableItems.filter(user => user.role === roleFilter);
     }
-    return users.filter(user => user.role === roleFilter);
-  }, [users, roleFilter]);
+
+    if (sortConfig !== null) {
+      sortableItems.sort((a, b) => {
+        let aValue, bValue;
+        
+        if(sortConfig.key === 'name') {
+            aValue = `${a.lastName}, ${a.firstName}`.toLowerCase();
+            bValue = `${b.lastName}, ${b.firstName}`.toLowerCase();
+        } else {
+            aValue = a[sortConfig.key]?.toLowerCase() || '';
+            bValue = b[sortConfig.key]?.toLowerCase() || '';
+        }
+
+        if (aValue < bValue) {
+          return sortConfig.direction === 'ascending' ? -1 : 1;
+        }
+        if (aValue > bValue) {
+          return sortConfig.direction === 'ascending' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+
+    onUserCountChange(sortableItems.length);
+    return sortableItems;
+  }, [users, roleFilter, sortConfig, onUserCountChange]);
+
+  const requestSort = (key: SortKey) => {
+    let direction: 'ascending' | 'descending' = 'ascending';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+      direction = 'descending';
+    }
+    setSortConfig({ key, direction });
+  };
+  
+  const getSortIndicator = (key: SortKey) => {
+    if (!sortConfig || sortConfig.key !== key) {
+      return <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />;
+    }
+    return sortConfig.direction === 'ascending' ? '▲' : '▼';
+  };
 
 
   const handleEdit = (user: User) => {
@@ -103,9 +150,30 @@ export function UsersTable({ users: initialUsers, roleFilter }: UsersTableProps)
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>User</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
+              <TableHead>
+                 <Button variant="ghost" onClick={() => requestSort('name')}>
+                    User
+                    <span className="ml-2">{getSortIndicator('name')}</span>
+                </Button>
+              </TableHead>
+              <TableHead>
+                <Button variant="ghost" onClick={() => requestSort('email')}>
+                    Email
+                    <span className="ml-2">{getSortIndicator('email')}</span>
+                </Button>
+              </TableHead>
+              <TableHead>
+                 <Button variant="ghost" onClick={() => requestSort('role')}>
+                    Role
+                    <span className="ml-2">{getSortIndicator('role')}</span>
+                </Button>
+              </TableHead>
+              <TableHead>
+                 <Button variant="ghost" onClick={() => requestSort('region')}>
+                    Region
+                    <span className="ml-2">{getSortIndicator('region')}</span>
+                </Button>
+              </TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -134,6 +202,7 @@ export function UsersTable({ users: initialUsers, roleFilter }: UsersTableProps)
                     </TableCell>
                     <TableCell className="text-muted-foreground">{user.email}</TableCell>
                     <TableCell>{displayRole}</TableCell>
+                    <TableCell>{user.region}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusVariant(user.status)} className="capitalize">{user.status}</Badge>
                     </TableCell>
@@ -198,7 +267,7 @@ export function UsersTable({ users: initialUsers, roleFilter }: UsersTableProps)
               })
             ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">
+                  <TableCell colSpan={6} className="h-24 text-center">
                      <div className="flex justify-center items-center gap-2 text-muted-foreground">
                        <FolderSearch className="h-5 w-5" />
                        No users found matching your criteria.

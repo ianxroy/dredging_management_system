@@ -1,10 +1,14 @@
 
+
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Card,
   CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription
 } from "@/components/ui/card";
 import { getUsers } from "@/app/actions";
 import { UsersTable } from "./_components/users-table";
@@ -23,6 +27,7 @@ export default function ManageUsersPage({ selectedRegion = 'National' }: ManageU
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState<UserRole | 'All'>('All');
+  const [userCount, setUserCount] = useState(0);
   
   const regionFilter = selectedRegion === 'National' ? undefined : selectedRegion;
 
@@ -61,6 +66,12 @@ export default function ManageUsersPage({ selectedRegion = 'National' }: ManageU
       </div>
 
       <Card>
+         <CardHeader>
+            <CardTitle>User List</CardTitle>
+            <CardDescription>
+                A total of {userCount} user(s) found.
+            </CardDescription>
+        </CardHeader>
         <CardContent className="p-0">
           {loading ? (
              <div className="p-4 space-y-2">
@@ -69,7 +80,7 @@ export default function ManageUsersPage({ selectedRegion = 'National' }: ManageU
                 <Skeleton className="h-12 w-full" />
              </div>
           ) : (
-             <UsersTable users={users} roleFilter={roleFilter} />
+             <UsersTable users={users} roleFilter={roleFilter} onUserCountChange={setUserCount} />
           )}
         </CardContent>
       </Card>
