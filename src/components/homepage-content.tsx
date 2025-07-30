@@ -4,13 +4,13 @@
 
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import type { CarouselItem, Equipment, Region } from '@/lib/types';
-import { getCarouselItems, getEquipment, getAccomplishmentItems } from '@/app/actions';
+import { getCarouselItems, getEquipment } from '@/app/actions';
 import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
 import { RegionSelector } from './region-selector';
 import { Skeleton } from './ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { Flag, Goal, CheckCircle, Camera, X } from 'lucide-react';
+import { Flag, Goal, CheckCircle, Camera, X, Phone } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
 import { TransparencySeal } from './transparency-seal';
@@ -344,7 +344,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       <section
         id="head"
         ref={el => sectionRefs.current[0] = el}
-        className="content-section min-h-screen w-full flex items-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0"
+        className="h-screen w-full flex items-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0"
       >
         <div className="container px-4 md:px-6 h-full">
           <div className="grid lg:grid-cols-3 lg:grid-rows-3 gap-8 h-full">
@@ -357,28 +357,36 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
               </div>
             </div>
 
-            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 lg:row-span-2 relative z-10 w-full min-h-[50vh] lg:min-h-0 lg:h-full animated-content">
+            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 lg:row-span-3 relative z-10 w-full min-h-[50vh] lg:min-h-0 lg:h-full animated-content">
               {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
             </div>
 
-            <div className="lg:col-start-1 lg:row-start-3 flex flex-col justify-center items-center animated-content">
-               <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full">
+            <div className="lg:col-start-1 lg:row-start-2 lg:row-span-2 flex flex-col justify-center items-center gap-4 animated-content">
+               <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+                    <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
+                    <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
+                </Card>
+                 <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
                     <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
                     <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
                 </Card>
             </div>
             
-            <div className="lg:col-start-2 lg:row-start-3 flex flex-col justify-center items-center animated-content">
-                <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full">
-                    <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
-                    <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
-                </Card>
+            <div className="lg:col-start-2 lg:row-start-3 flex flex-col justify-center items-center gap-4 animated-content">
+                {/* This cell is intentionally left blank for layout */}
             </div>
             
-            <div className="lg:col-start-3 lg:row-start-3 flex justify-center items-center gap-4 animated-content">
+             <div className="lg:col-start-3 lg:row-start-3 flex justify-center items-center gap-4 animated-content">
                 <TransparencySeal />
-                <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center text-xs text-center p-2">Seal 2</div>
-                <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center text-xs text-center p-2">Seal 3</div>
+                 <Card className="flex flex-col justify-center bg-white/10 border-white/20 text-white h-20">
+                    <CardHeader className="flex-row gap-4 items-center p-4">
+                        <Phone className="h-8 w-8 text-white" />
+                        <div>
+                            <CardTitle className="font-headline text-lg">Contact Us</CardTitle>
+                            <CardDescription className="text-white/80 text-xs">(052) 482-0395</CardDescription>
+                        </div>
+                    </CardHeader>
+                </Card>
             </div>
 
           </div>
