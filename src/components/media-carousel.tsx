@@ -47,7 +47,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
 
   if (!items || items.length === 0) {
     return (
-      <div className="w-full max-w-4xl text-center p-8 bg-black/20 rounded-lg">
+      <div className="w-full h-full text-center p-8 bg-black/20 rounded-lg flex flex-col justify-center items-center">
         <h3 className="text-2xl font-bold font-headline text-white">
           Content Coming Soon
         </h3>

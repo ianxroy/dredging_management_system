@@ -1,9 +1,10 @@
 
+
 'use client';
 
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import type { CarouselItem, Equipment, Region } from '@/lib/types';
-import { getCarouselItems, getEquipment } from '@/app/actions';
+import { getCarouselItems, getEquipment, getAccomplishmentItems } from '@/app/actions';
 import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
 import { RegionSelector } from './region-selector';
@@ -319,32 +320,39 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   return (
     <main ref={mainRef} className="h-screen overflow-y-scroll snap-y snap-mandatory">
       {/* Head Section */}
-      <section id="head" className="content-section min-h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0">
-        <div className="container px-4 md:px-6">
-          <div className="grid lg:grid-cols-2 gap-8 items-center">
-            <div className="flex flex-col justify-center text-center lg:text-left">
+      <section id="head" className="content-section min-h-screen w-full flex items-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0">
+        <div className="container px-4 md:px-6 h-full">
+          <div className="grid lg:grid-cols-3 lg:grid-rows-3 gap-8 h-full">
+            
+            <div className="lg:col-start-1 lg:row-start-1 flex flex-col justify-center text-center lg:text-left">
               <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
               <p className="max-w-3xl mx-auto lg:mx-0 mt-4 text-lg md:text-xl text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
               <div className="mt-8 flex justify-center lg:justify-start">
                   <RegionSelector onRegionChange={handleCarouselRegionChange} />
               </div>
-              <div className="relative z-10 w-full my-8 lg:hidden">
-                {carouselLoading ? <Skeleton className="h-[50vh] w-full" /> : <MediaCarousel items={carouselItems} />}
-              </div>
-              <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-1 max-w-5xl mx-auto lg:mx-0 lg:max-w-none">
-                <Card className="flex flex-col bg-white/10 border-white/20 text-white">
-                    <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-2xl">Our Vision</CardTitle></CardHeader>
-                    <CardContent className="flex-grow text-left"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
-                </Card>
-                <Card className="flex flex-col bg-white/10 border-white/20 text-white">
-                    <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-2xl">Our Mission</CardTitle></CardHeader>
-                    <CardContent className="flex-grow text-left"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
-                </Card>
-              </div>
             </div>
-            <div className="relative z-10 w-full h-[80vh] hidden lg:block">
+
+            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 lg:row-span-2 relative z-10 w-full h-[50vh] lg:h-full">
               {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
             </div>
+
+            <div className="lg:col-start-2 lg:row-start-3 flex flex-col md:flex-row gap-8 justify-center items-center">
+                <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full">
+                    <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
+                    <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
+                </Card>
+                <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full">
+                    <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
+                    <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
+                </Card>
+            </div>
+            
+            <div className="lg:col-start-3 lg:row-start-3 flex justify-center items-center gap-4">
+                <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center text-xs text-center p-2">Seal 1</div>
+                <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center text-xs text-center p-2">Seal 2</div>
+                <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center text-xs text-center p-2">Seal 3</div>
+            </div>
+
           </div>
         </div>
       </section>
