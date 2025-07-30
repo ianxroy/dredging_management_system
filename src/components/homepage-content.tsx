@@ -377,7 +377,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
             )}
         </AnimatedSection>
 
-        <AnimatedSection id="equipment" bgColor="#F03C00">
+        <AnimatedSection id="equipment" bgColor="#D95B07">
            <div className="flex flex-col items-center justify-center space-y-4 text-center text-primary-foreground">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Dredging Equipments</h2>
