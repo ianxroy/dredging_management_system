@@ -10,10 +10,11 @@ import { EquipmentCarousel } from './equipment-carousel';
 import { RegionSelector } from './region-selector';
 import { Skeleton } from './ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { Flag, Goal, CheckCircle, Camera, X, Phone, Building } from 'lucide-react';
+import { Flag, Goal, CheckCircle, Camera, Phone, Building } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
 import { TransparencySeal } from './transparency-seal';
+import Image from 'next/image';
 
 interface HomepageContentProps {
   initialCarouselItems: CarouselItem[];
@@ -53,20 +54,13 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Head Section */}
       <section
         id="head"
-        className="w-full h-screen snap-start flex items-center justify-center p-4 md:p-8 bg-primary text-primary-foreground"
+        className="w-full min-h-screen snap-start flex items-center p-4 md:p-8 bg-primary text-primary-foreground"
       >
         <div className="container h-full mx-auto grid lg:grid-cols-3 lg:grid-rows-4 gap-4 md:gap-8 animated-content">
           
-          <div className="lg:col-span-3 lg:row-start-1 flex flex-col justify-center text-center">
+          <div className="lg:col-span-3 lg:row-start-1 flex flex-col justify-center text-center py-4">
             <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
             <p className="max-w-3xl mx-auto mt-2 text-md md:text-lg text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
-          </div>
-
-          <div className="lg:col-start-1 lg:row-start-4 flex flex-col justify-center items-center">
-            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
-              <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
-              <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
-            </Card>
           </div>
 
           <div className="lg:col-start-2 lg:col-span-2 lg:row-start-2 lg:row-span-2 relative z-10 w-full h-full flex flex-col gap-4">
@@ -76,22 +70,29 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
             {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
           </div>
           
-          <div className="lg:col-start-1 lg:row-start-2 lg:row-span-2">
-             {/* This area is intentionally left partially blank for visual balance */}
+          <div className="lg:col-start-1 lg:row-start-4 flex flex-col justify-center items-center">
+             <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full animated-content">
+              <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
+              <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
+            </Card>
           </div>
 
           <div className="lg:col-start-2 lg:row-start-4 flex flex-col justify-center items-center">
-            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full animated-content">
               <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
               <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
             </Card>
           </div>
           
-          <div className="lg:col-start-3 lg:row-start-4 grid grid-rows-2 gap-4">
+          <div className="lg:col-start-3 lg:row-start-4 grid grid-rows-2 gap-4 animated-content">
               <div className="row-span-1 grid grid-cols-3 gap-4 items-center justify-items-center">
-                <TransparencySeal />
-                <div className="h-20 w-20 rounded-full bg-white/10 flex items-center justify-center p-2 shadow-lg"><p className="text-xs text-center font-bold">PhilGEPS</p></div>
-                <div className="h-20 w-20 rounded-full bg-white/10 flex items-center justify-center p-2 shadow-lg"><p className="text-xs text-center font-bold">e-FOI</p></div>
+                 <TransparencySeal />
+                 <a href="https://www.foi.gov.ph/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+                    <Image src="/images/foi-logo.png" alt="Freedom of Information Logo" width={64} height={64} className="drop-shadow-lg" />
+                 </a>
+                 <a href="https://www.officialgazette.gov.ph/bagong-pilipinas/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+                    <Image src="/images/bagong-pilipinas-logo.png" alt="Bagong Pilipinas Logo" width={64} height={64} className="drop-shadow-lg" />
+                 </a>
               </div>
               <Card className="row-span-1 flex-grow bg-white/10 border-white/20 text-white">
                 <CardHeader className="p-3">
@@ -161,9 +162,9 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
               <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed">Our specialized teams and equipment are ready to serve local government units.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6"><CardTitle>Dredging Operations</CardTitle><CardContent className="pt-4">Routine and targeted dredging to maintain river depth, prevent flooding, and ensure navigability.</CardContent></Card>
-                <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6"><CardTitle>Clearing Operations</CardTitle><CardContent className="pt-4">Removal of debris, silt, and obstructions from waterways to improve flow and capacity.</CardContent></Card>
-                <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6"><CardTitle>Emergency and Operations</CardTitle><CardContent className="pt-4">Rapid response for urgent clearing and dredging needs following natural calamities or incidents.</CardContent></Card>
+                <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6 animated-content"><CardTitle>Dredging Operations</CardTitle><CardContent className="pt-4">Routine and targeted dredging to maintain river depth, prevent flooding, and ensure navigability.</CardContent></Card>
+                <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6 animated-content"><CardTitle>Clearing Operations</CardTitle><CardContent className="pt-4">Removal of debris, silt, and obstructions from waterways to improve flow and capacity.</CardContent></Card>
+                <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6 animated-content"><CardTitle>Emergency and Operations</CardTitle><CardContent className="pt-4">Rapid response for urgent clearing and dredging needs following natural calamities or incidents.</CardContent></Card>
             </div>
             <div className="text-center mt-12"><Button size="lg" asChild><Link href="/how-to-apply">Click to Apply</Link></Button></div>
         </div>
