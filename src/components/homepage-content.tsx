@@ -13,10 +13,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Flag, Goal, CheckCircle, Camera, X } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
 
 // --- Floating Gallery Logic ---
 class FloatingImage {
@@ -42,7 +38,7 @@ class FloatingImage {
     speedY: number = 0;
     isActive: boolean = false;
     isLoaded: boolean = false;
-    tween: gsap.core.Tween | null = null;
+    tween: any | null = null;
 
     constructor(containerWidth: number, containerHeight: number, item: CarouselItem, gallery: Gallery) {
         this.id = item.id || Math.random().toString();
@@ -89,7 +85,9 @@ class FloatingImage {
         this.originalY = this.y;
         this.speedX = (Math.random() - 0.5) * 0.5;
         this.speedY = (Math.random() - 0.5) * 0.5;
-        gsap.set(this.element, { x: this.x, y: this.y });
+        if(this.element) {
+            this.element.style.transform = `translate(${this.x}px, ${this.y}px)`;
+        }
     }
 
     setDimensions() {
@@ -98,7 +96,10 @@ class FloatingImage {
         this.height = dimensions.height;
         this.activeWidth = dimensions.activeWidth;
         this.activeHeight = dimensions.activeHeight;
-        if (this.element) gsap.set(this.element, { width: this.width, height: this.height });
+        if (this.element) {
+             this.element.style.width = `${this.width}px`;
+             this.element.style.height = `${this.height}px`;
+        }
     }
 
     calculateDimensions() {
@@ -121,7 +122,7 @@ class FloatingImage {
             this.handleBoundaries();
             this.originalX = this.x;
             this.originalY = this.y;
-            gsap.set(this.element, { x: this.x, y: this.y });
+            if (this.element) this.element.style.transform = `translate(${this.x}px, ${this.y}px)`;
         }
     }
 
@@ -141,13 +142,27 @@ class FloatingImage {
         if(this.element) this.element.classList.add('active');
         const targetX = Math.max(0, Math.min(this.containerWidth / 2 - this.activeWidth / 2, this.containerWidth - this.activeWidth));
         const targetY = Math.max(0, Math.min(this.containerHeight / 2 - this.activeHeight / 2, this.containerHeight - this.activeHeight));
-        this.tween = gsap.to(this.element, { x: targetX, y: targetY, width: this.activeWidth, height: this.activeHeight, duration: 0.3, ease: 'power2.out' });
+        if (this.element) {
+            this.element.style.transition = 'transform 0.3s ease-out, width 0.3s ease-out, height 0.3s ease-out';
+            this.element.style.transform = `translate(${targetX}px, ${targetY}px)`;
+            this.element.style.width = `${this.activeWidth}px`;
+            this.element.style.height = `${this.activeHeight}px`;
+        }
     }
     
     deactivate() {
         this.isActive = false;
         if(this.element) this.element.classList.remove('active');
-        this.tween = gsap.to(this.element, { x: this.originalX, y: this.originalY, width: this.width, height: this.height, duration: 0.3, ease: 'power2.out', onComplete: () => { this.x = this.originalX; this.y = this.originalY; } });
+        if (this.element) {
+            this.element.style.transform = `translate(${this.originalX}px, ${this.originalY}px)`;
+            this.element.style.width = `${this.width}px`;
+            this.element.style.height = `${this.height}px`;
+            setTimeout(() => {
+                if (this.element) this.element.style.transition = '';
+                this.x = this.originalX;
+                this.y = this.originalY;
+            }, 300);
+        }
     }
 }
 
@@ -184,7 +199,9 @@ class Gallery {
             image.originalY = pos.y;
             image.speedX = (Math.random() - 0.5) * 0.5;
             image.speedY = (Math.random() - 0.5) * 0.5;
-            gsap.set(element, { x: image.x, y: image.y, width: image.width, height: image.height });
+            element.style.transform = `translate(${image.x}px, ${image.y}px)`;
+            element.style.width = `${image.width}px`;
+            element.style.height = `${image.height}px`;
         });
         this.addEventListeners();
         this.animate();
@@ -260,7 +277,40 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   const [carouselLoading, setCarouselLoading] = useState(false);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<FloatingImage | null>(null);
-  const mainRef = useRef<HTMLDivElement>(null);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                } else {
+                    entry.target.classList.remove('is-visible');
+                }
+            });
+        },
+        {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.5, // Trigger when 50% of the section is visible
+        }
+    );
+
+    sectionRefs.current.forEach((ref) => {
+        if (ref) {
+            observer.observe(ref);
+        }
+    });
+
+    return () => {
+        sectionRefs.current.forEach((ref) => {
+            if (ref) {
+                observer.unobserve(ref);
+            }
+        });
+    };
+  }, [initialCarouselItems, initialEquipmentList, initialAccomplishmentItems]); // Re-run if content changes
 
   const handleCarouselRegionChange = useCallback(async (region: Region) => {
     setCarouselLoading(true);
@@ -281,36 +331,6 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   const handleGalleryItemActivate = useCallback((item: FloatingImage | null) => {
     setSelectedGalleryItem(item);
   }, []);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-        const sections = gsap.utils.toArray<HTMLElement>('.content-section');
-        if (sections.length === 0) return;
-
-        sections.forEach(section => {
-            gsap.fromTo(section.children, 
-                { autoAlpha: 0, scale: 0.95, y: 50 },
-                {
-                    autoAlpha: 1,
-                    scale: 1,
-                    y: 0,
-                    duration: 0.8,
-                    ease: 'power2.out',
-                    stagger: 0.2,
-                    scrollTrigger: {
-                        trigger: section,
-                        start: 'top 70%',
-                        end: 'bottom 30%',
-                        toggleActions: 'play reverse play reverse',
-                    }
-                }
-            );
-        });
-    }, mainRef);
-    
-    return () => ctx.revert();
-  }, [initialCarouselItems, initialEquipmentList, initialAccomplishmentItems]);
-
   
   const equipmentTypes = useMemo(() => {
       if (!equipmentList) return [];
@@ -318,10 +338,14 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   }, [equipmentList]);
 
   return (
-    <main ref={mainRef} className="h-screen overflow-y-scroll snap-y snap-mandatory">
+    <main className="h-screen overflow-y-scroll snap-y snap-mandatory">
       {/* Head Section */}
-      <section id="head" className="content-section min-h-screen w-full flex items-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0">
-        <div className="container px-4 md:px-6 h-full">
+      <section
+        id="head"
+        ref={el => sectionRefs.current[0] = el}
+        className="content-section min-h-screen w-full flex items-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0"
+      >
+        <div className="container px-4 md:px-6 h-full animated-content">
           <div className="grid lg:grid-cols-3 lg:grid-rows-3 gap-8 h-full">
             
             <div className="lg:col-start-1 lg:row-start-1 flex flex-col justify-center text-center lg:text-left">
@@ -336,7 +360,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
               {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
             </div>
 
-            <div className="lg:col-start-2 lg:row-start-3 flex flex-col md:flex-row gap-8 justify-center items-center">
+            <div className="lg:col-start-2 lg:row-start-3 flex flex-col gap-8 justify-center items-center">
                 <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full">
                     <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
                     <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
@@ -358,13 +382,17 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
 
       {/* Accomplishments Section */}
-      <section id="accomplishments" className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-black snap-start shrink-0">
+      <section 
+        id="accomplishments"
+        ref={el => sectionRefs.current[1] = el}
+        className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-black snap-start shrink-0"
+       >
         <style jsx global>{`
           .gallery-container { position: relative; width: 100%; height: 100%; min-height: 70vh; }
           .image { position: absolute; background-size: cover; background-position: center; border-radius: 10px; cursor: pointer; }
           .image.active { z-index: 1000; }
         `}</style>
-        <div className="container px-4 md:px-6">
+        <div className="container px-4 md:px-6 animated-content">
           <div className="flex flex-col items-center justify-center space-y-4 text-center text-white">
             <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Accomplishments</div>
             <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Gallery of Work</h2>
@@ -384,8 +412,12 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
       
       {/* Equipment Section */}
-      <section id="equipment" className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-orange-custom snap-start shrink-0">
-        <div className="container px-4 md:px-6">
+      <section 
+        id="equipment"
+        ref={el => sectionRefs.current[2] = el}
+        className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-orange-custom snap-start shrink-0"
+      >
+        <div className="container px-4 md:px-6 animated-content">
            <div className="flex flex-col items-center justify-center space-y-4 text-center text-primary-foreground">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Dredging Equipments</h2>
@@ -405,8 +437,12 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
 
       {/* Services Section */}
-      <section id="services" className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-white snap-start shrink-0">
-        <div className="container px-4 md:px-6 text-foreground">
+      <section
+        id="services"
+        ref={el => sectionRefs.current[3] = el}
+        className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-white snap-start shrink-0"
+      >
+        <div className="container px-4 md:px-6 text-foreground animated-content">
             <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
               <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm font-semibold">Our Services</div>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Services Offered</h2>

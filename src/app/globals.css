@@ -157,3 +157,14 @@
   display: block;
   margin-right: 30px;
 }
+
+.animated-content {
+    opacity: 0;
+    transform: scale(0.95) translateY(20px);
+    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+
+.content-section.is-visible .animated-content {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+}
