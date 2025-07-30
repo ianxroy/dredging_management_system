@@ -285,9 +285,9 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   }, [equipmentList]);
 
   return (
-    <main className="flex-grow">
+    <main className="flex-grow h-screen overflow-y-scroll snap-y snap-mandatory">
       {/* Hero Section */}
-      <section id="hero" className="w-full py-12 md:py-24 bg-primary text-primary-foreground">
+      <section id="hero" className="w-full h-screen flex flex-col justify-center py-12 md:py-24 bg-primary text-primary-foreground snap-start">
         <div className="container px-4 md:px-6">
           <div className="text-center">
             <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
@@ -309,7 +309,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
 
       {/* Accomplishments Section */}
-      <section id="accomplishments" className="w-full py-12 md:py-24 bg-black">
+      <section id="accomplishments" className="w-full h-screen flex flex-col justify-center py-12 md:py-24 bg-black snap-start">
         <style jsx global>{`
           .gallery-container { position: relative; width: 100%; height: 100%; min-height: 70vh; }
           .image { position: absolute; background-size: cover; background-position: center; border-radius: 10px; cursor: pointer; }
@@ -335,7 +335,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
       
       {/* Equipment Section */}
-      <section id="equipment" className="w-full py-12 md:py-24 bg-orange-custom">
+      <section id="equipment" className="w-full h-screen flex flex-col justify-center py-12 md:py-24 bg-orange-custom snap-start">
         <div className="container px-4 md:px-6">
            <div className="flex flex-col items-center justify-center space-y-4 text-center text-primary-foreground">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
@@ -356,7 +356,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
 
       {/* Services Section */}
-      <section id="services" className="w-full py-12 md:py-24 bg-white">
+      <section id="services" className="w-full h-screen flex flex-col justify-center py-12 md:py-24 bg-white snap-start">
         <div className="container px-4 md:px-6 text-foreground">
             <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
               <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm font-semibold">Our Services</div>
