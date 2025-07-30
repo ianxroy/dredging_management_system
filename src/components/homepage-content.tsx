@@ -289,21 +289,20 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
     setSelectedGalleryItem(item);
   }, []);
 
-  useEffect(() => {
+ useEffect(() => {
     const rawSections = gsap.utils.toArray('.animated-panel');
     const sections = rawSections.filter((el): el is HTMLElement => el instanceof HTMLElement);
     
-    // Hardcoded background colors as per user suggestion for robustness
+    if (sections.length === 0 || !backgroundRef.current) {
+        return;
+    }
+
     const backgroundColors = [
         'hsl(var(--primary))', // Hero
         '#000000',             // Accomplishments
         '#D95B07',             // Fleet
         '#FFFFFF'              // Services
     ];
-
-    if (sections.length === 0 || !backgroundRef.current) {
-      return;
-    }
     
     gsap.set(backgroundRef.current, { backgroundColor: backgroundColors[0] });
 

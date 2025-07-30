@@ -1,3 +1,4 @@
+
 'use client'
 
 import React, { useRef, useEffect } from 'react'
@@ -128,8 +129,8 @@ export function EquipmentCarousel({ equipmentList }: EquipmentCarouselProps) {
             <EquipmentCard equipment={equipment} className="h-full" />
           </SwiperSlide>
         ))}
-        <div className="swiper-pagination-equipment !top-auto !bottom-0 !h-1.5" />
       </Swiper>
+      <div className="swiper-pagination-equipment !top-auto !bottom-0 !h-1.5" />
     </div>
   )
 }

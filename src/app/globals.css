@@ -123,11 +123,13 @@
 }
 
 /* Horizontal Carousel Progress Bar */
-.swiper-pagination-equipment .swiper-pagination-progressbar-fill {
-  background-color: hsl(var(--primary)) !important;
+.swiper-pagination-equipment .swiper-pagination-bullet {
+  background-color: hsl(var(--primary-foreground)) !important;
+  opacity: 0.5;
 }
-.swiper-pagination-equipment {
-   background-color: hsl(var(--primary) / 0.2) !important;
+.swiper-pagination-equipment .swiper-pagination-bullet-active {
+  background-color: hsl(var(--primary)) !important;
+  opacity: 1;
 }
 
 .parallax {
