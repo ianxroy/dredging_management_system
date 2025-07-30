@@ -287,7 +287,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
         if (sections.length === 0) return;
 
         sections.forEach(section => {
-            gsap.fromTo(section, 
+            gsap.fromTo(section.children, 
                 { autoAlpha: 0, scale: 0.95, y: 50 },
                 {
                     autoAlpha: 1,
@@ -295,11 +295,12 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
                     y: 0,
                     duration: 0.8,
                     ease: 'power2.out',
+                    stagger: 0.2,
                     scrollTrigger: {
                         trigger: section,
-                        start: 'top 80%',
-                        end: 'bottom 20%',
-                        toggleActions: 'play none none none',
+                        start: 'top 70%',
+                        end: 'bottom 30%',
+                        toggleActions: 'play reverse play reverse',
                     }
                 }
             );
@@ -307,7 +308,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
     }, mainRef);
     
     return () => ctx.revert();
-  }, [initialCarouselItems, initialEquipmentList, initialAccomplishmentItems]); // Re-run if content changes
+  }, [initialCarouselItems, initialEquipmentList, initialAccomplishmentItems]);
 
   
   const equipmentTypes = useMemo(() => {
@@ -316,9 +317,9 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   }, [equipmentList]);
 
   return (
-    <main ref={mainRef}>
-      {/* Hero Section */}
-      <section id="hero" className="content-section w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-primary text-primary-foreground">
+    <main ref={mainRef} className="h-screen overflow-y-scroll snap-y snap-mandatory">
+      {/* Head Section */}
+      <section id="head" className="content-section min-h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0">
         <div className="container px-4 md:px-6">
           <div className="text-center">
             <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
@@ -340,7 +341,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
 
       {/* Accomplishments Section */}
-      <section id="accomplishments" className="content-section w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-black">
+      <section id="accomplishments" className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-black snap-start shrink-0">
         <style jsx global>{`
           .gallery-container { position: relative; width: 100%; height: 100%; min-height: 70vh; }
           .image { position: absolute; background-size: cover; background-position: center; border-radius: 10px; cursor: pointer; }
@@ -366,7 +367,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
       
       {/* Equipment Section */}
-      <section id="equipment" className="content-section w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-orange-custom">
+      <section id="equipment" className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-orange-custom snap-start shrink-0">
         <div className="container px-4 md:px-6">
            <div className="flex flex-col items-center justify-center space-y-4 text-center text-primary-foreground">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
@@ -387,7 +388,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
 
       {/* Services Section */}
-      <section id="services" className="content-section w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-white">
+      <section id="services" className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-white snap-start shrink-0">
         <div className="container px-4 md:px-6 text-foreground">
             <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
               <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm font-semibold">Our Services</div>
