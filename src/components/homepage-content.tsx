@@ -2,7 +2,6 @@
 'use client';
 
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
-import { motion, useScroll, useSpring } from 'framer-motion';
 import type { CarouselItem, Equipment, Region } from '@/lib/types';
 import { getCarouselItems, getEquipment } from '@/app/actions';
 import { MediaCarousel } from './media-carousel';
@@ -13,7 +12,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Flag, Goal, CheckCircle, Camera, X } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
-import gsap from 'gsap';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 
 // --- Floating Gallery Logic ---
 class FloatingImage {
@@ -257,6 +259,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   const [carouselLoading, setCarouselLoading] = useState(false);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<FloatingImage | null>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
 
   const handleCarouselRegionChange = useCallback(async (region: Region) => {
     setCarouselLoading(true);
@@ -278,6 +281,34 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
     setSelectedGalleryItem(item);
   }, []);
 
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+        const sections = gsap.utils.toArray<HTMLElement>('.content-section');
+        if (sections.length === 0) return;
+
+        sections.forEach(section => {
+            gsap.fromTo(section, 
+                { autoAlpha: 0, scale: 0.95, y: 50 },
+                {
+                    autoAlpha: 1,
+                    scale: 1,
+                    y: 0,
+                    duration: 0.8,
+                    ease: 'power2.out',
+                    scrollTrigger: {
+                        trigger: section,
+                        start: 'top 80%',
+                        end: 'bottom 20%',
+                        toggleActions: 'play none none none',
+                    }
+                }
+            );
+        });
+    }, mainRef);
+    
+    return () => ctx.revert();
+  }, [initialCarouselItems, initialEquipmentList, initialAccomplishmentItems]); // Re-run if content changes
+
   
   const equipmentTypes = useMemo(() => {
       if (!equipmentList) return [];
@@ -285,9 +316,9 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   }, [equipmentList]);
 
   return (
-    <main className="flex-grow h-screen overflow-y-scroll snap-y snap-mandatory">
+    <main ref={mainRef}>
       {/* Hero Section */}
-      <section id="hero" className="w-full h-screen flex flex-col justify-center py-12 md:py-24 bg-primary text-primary-foreground snap-start">
+      <section id="hero" className="content-section w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-primary text-primary-foreground">
         <div className="container px-4 md:px-6">
           <div className="text-center">
             <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
@@ -309,7 +340,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
 
       {/* Accomplishments Section */}
-      <section id="accomplishments" className="w-full h-screen flex flex-col justify-center py-12 md:py-24 bg-black snap-start">
+      <section id="accomplishments" className="content-section w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-black">
         <style jsx global>{`
           .gallery-container { position: relative; width: 100%; height: 100%; min-height: 70vh; }
           .image { position: absolute; background-size: cover; background-position: center; border-radius: 10px; cursor: pointer; }
@@ -335,7 +366,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
       
       {/* Equipment Section */}
-      <section id="equipment" className="w-full h-screen flex flex-col justify-center py-12 md:py-24 bg-orange-custom snap-start">
+      <section id="equipment" className="content-section w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-orange-custom">
         <div className="container px-4 md:px-6">
            <div className="flex flex-col items-center justify-center space-y-4 text-center text-primary-foreground">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
@@ -356,7 +387,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
 
       {/* Services Section */}
-      <section id="services" className="w-full h-screen flex flex-col justify-center py-12 md:py-24 bg-white snap-start">
+      <section id="services" className="content-section w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-white">
         <div className="container px-4 md:px-6 text-foreground">
             <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
               <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm font-semibold">Our Services</div>
