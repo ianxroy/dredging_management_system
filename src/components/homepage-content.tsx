@@ -154,7 +154,7 @@ class FloatingImage {
         this.isActive = false;
         if(this.element) this.element.classList.remove('active');
         if (this.element) {
-            this.element.style.transform = `translate(${this.originalX}px, ${this.originalY}px)`;
+            this.element.style.transform = `translate(${this.originalX}px, ${this.y}px)`;
             this.element.style.width = `${this.width}px`;
             this.element.style.height = `${this.height}px`;
             setTimeout(() => {
@@ -304,7 +304,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   }, [equipmentList]);
 
   return (
-    <main className="snap-y snap-mandatory h-screen overflow-y-scroll">
+    <main className="h-screen overflow-y-scroll snap-y snap-mandatory">
       {/* Head Section */}
       <section
         id="head"
@@ -321,25 +321,25 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
               </div>
             </div>
 
-            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 lg:row-span-3 relative z-10 w-full min-h-[50vh] lg:min-h-0 lg:h-full animated-content">
+            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 lg:row-span-2 relative z-10 w-full min-h-[50vh] lg:min-h-0 lg:h-full animated-content">
               {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
             </div>
-
-            <div className="lg:col-start-1 lg:row-start-2 flex flex-col justify-center items-center gap-4 animated-content">
-                 <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+            
+            <div className="lg:col-start-1 lg:row-start-3 flex flex-col justify-center items-center gap-4 animated-content">
+               <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
                     <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
                     <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
                 </Card>
             </div>
             
-            <div className="lg:col-start-1 lg:row-start-3 flex flex-col justify-center items-center gap-4 animated-content">
-               <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+            <div className="lg:col-start-2 lg:row-start-3 flex flex-col justify-center items-center gap-4 animated-content">
+                 <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
                     <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
                     <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
                 </Card>
             </div>
             
-             <div className="lg:col-start-2 lg:col-span-2 lg:row-start-3 flex justify-center items-center gap-4 animated-content">
+             <div className="lg:col-start-3 lg:row-start-3 flex justify-center items-center gap-4 animated-content">
                 <TransparencySeal />
                  <Card className="flex flex-col justify-center bg-white/10 border-white/20 text-white h-20">
                     <CardHeader className="flex-row gap-4 items-center p-4">
