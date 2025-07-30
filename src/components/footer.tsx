@@ -15,6 +15,9 @@ export function Footer() {
         <Link href="#" className="text-xs hover:underline underline-offset-4">
           Privacy
         </Link>
+        <Link href="/credits" className="text-xs hover:underline underline-offset-4">
+          Credits
+        </Link>
       </nav>
     </footer>
   );
