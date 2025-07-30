@@ -3,8 +3,6 @@
 
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { motion, useScroll, useSpring } from 'framer-motion';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { CarouselItem, Equipment, Region } from '@/lib/types';
 import { getCarouselItems, getEquipment } from '@/app/actions';
 import { MediaCarousel } from './media-carousel';
@@ -15,9 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Flag, Goal, CheckCircle, Camera, X } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
-import { AnimatedSection } from './animated-section';
-
-gsap.registerPlugin(ScrollTrigger);
+import gsap from 'gsap';
 
 // --- Floating Gallery Logic ---
 class FloatingImage {
@@ -262,13 +258,6 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<FloatingImage | null>(null);
 
-  const mainRef = useRef<HTMLElement>(null);
-  const sectionsRef = useRef<HTMLDivElement>(null);
-  const backgroundRef = useRef<HTMLDivElement>(null);
-
-  const { scrollYProgress } = useScroll({ target: sectionsRef, offset: ['start start', 'end end'] });
-  const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
-
   const handleCarouselRegionChange = useCallback(async (region: Region) => {
     setCarouselLoading(true);
     const regionFilter = region === 'National' ? undefined : region;
@@ -289,46 +278,6 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
     setSelectedGalleryItem(item);
   }, []);
 
- useEffect(() => {
-    const rawSections = gsap.utils.toArray('.animated-panel');
-    const sections = rawSections.filter((el): el is HTMLElement => el instanceof HTMLElement);
-    
-    if (sections.length === 0 || !backgroundRef.current) {
-        return;
-    }
-
-    const backgroundColors = [
-        'hsl(var(--primary))', // Hero
-        '#000000',             // Accomplishments
-        '#D95B07',             // Fleet
-        '#FFFFFF'              // Services
-    ];
-    
-    gsap.set(backgroundRef.current, { backgroundColor: backgroundColors[0] });
-
-    if (sectionsRef.current) {
-        const timeline = gsap.timeline({
-            scrollTrigger: {
-                trigger: sectionsRef.current,
-                pin: true,
-                scrub: 1,
-                start: 'top top',
-                end: () => `+=${sections.length * 100}%`,
-            },
-        });
-
-        sections.forEach((section, i) => {
-            timeline.fromTo(section, { autoAlpha: 0, scale: 0.9 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'power2.inOut' });
-            if (i < sections.length - 1) {
-                timeline.to(section, { duration: 1 });
-                timeline.to(section, { autoAlpha: 0, scale: 0.9, duration: 0.5, ease: 'power2.inOut' });
-                timeline.to(backgroundRef.current, { backgroundColor: backgroundColors[i + 1], duration: 1, ease: 'power1.inOut' }, "-=0.5");
-            }
-        });
-    }
-
-    return () => { ScrollTrigger.getAll().forEach(trigger => trigger.kill()); };
-  }, [initialCarouselItems, initialEquipmentList, initialAccomplishmentItems]);
   
   const equipmentTypes = useMemo(() => {
       if (!equipmentList) return [];
@@ -336,13 +285,11 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   }, [equipmentList]);
 
   return (
-    <main ref={mainRef} className="flex-grow">
-      <motion.div className="fixed top-0 left-0 right-0 h-1.5 bg-primary origin-left z-50" style={{ scaleX }} />
-      <div ref={backgroundRef} className="scrolly-background"></div>
-      <div ref={sectionsRef} className="scrolly-container">
-        
-        <AnimatedSection id="hero" bgColor="hsl(var(--primary))">
-          <div className="text-center text-primary-foreground">
+    <main className="flex-grow">
+      {/* Hero Section */}
+      <section id="hero" className="w-full py-12 md:py-24 bg-primary text-primary-foreground">
+        <div className="container px-4 md:px-6">
+          <div className="text-center">
             <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
             <p className="max-w-3xl mx-auto mt-4 text-lg md:text-xl text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
             <div className="mt-8 flex justify-center"><RegionSelector onRegionChange={handleCarouselRegionChange} /></div>
@@ -358,39 +305,45 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
                 <CardContent className="flex-grow"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
             </Card>
           </div>
-        </AnimatedSection>
-        
-        <AnimatedSection id="accomplishments" bgColor="#000000">
-           <style jsx global>{`
-                .gallery-container { position: relative; width: 100%; height: 100%; min-height: 70vh; }
-                .image { position: absolute; background-size: cover; background-position: center; border-radius: 10px; cursor: pointer; }
-                .image.active { z-index: 1000; }
-            `}</style>
+        </div>
+      </section>
+
+      {/* Accomplishments Section */}
+      <section id="accomplishments" className="w-full py-12 md:py-24 bg-black">
+        <style jsx global>{`
+          .gallery-container { position: relative; width: 100%; height: 100%; min-height: 70vh; }
+          .image { position: absolute; background-size: cover; background-position: center; border-radius: 10px; cursor: pointer; }
+          .image.active { z-index: 1000; }
+        `}</style>
+        <div className="container px-4 md:px-6">
           <div className="flex flex-col items-center justify-center space-y-4 text-center text-white">
             <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Accomplishments</div>
             <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Gallery of Work</h2>
           </div>
-           <FloatingGallery items={initialAccomplishmentItems} onActivate={handleGalleryItemActivate} />
-            {selectedGalleryItem && (
-                <div className="absolute inset-0 bg-black/50 z-[999]" onClick={() => selectedGalleryItem.gallery.activateImage(selectedGalleryItem)}>
-                    <div className="absolute bottom-4 left-4 text-white max-w-sm p-4 rounded-lg bg-black/30 backdrop-blur-sm">
-                        <h2 className="text-2xl font-bold font-headline">{selectedGalleryItem.title}</h2>
-                        <p>{selectedGalleryItem.description}</p>
-                        {selectedGalleryItem.mediaBy && ( <p className="text-sm text-white/70 mt-2 flex items-center gap-2"><Camera className="h-4 w-4" /> Media by {selectedGalleryItem.mediaBy}</p> )}
-                    </div>
-                    <button onClick={() => selectedGalleryItem.gallery.activateImage(selectedGalleryItem)} className="absolute top-4 right-4 text-white/70 hover:text-white"><X className="h-8 w-8" /></button>
-                </div>
-            )}
-        </AnimatedSection>
-
-        <AnimatedSection id="equipment" bgColor="#D95B07">
+          <FloatingGallery items={initialAccomplishmentItems} onActivate={handleGalleryItemActivate} />
+          {selectedGalleryItem && (
+              <div className="fixed inset-0 bg-black/50 z-[999]" onClick={() => selectedGalleryItem.gallery.activateImage(selectedGalleryItem)}>
+                  <div className="absolute bottom-4 left-4 text-white max-w-sm p-4 rounded-lg bg-black/30 backdrop-blur-sm">
+                      <h2 className="text-2xl font-bold font-headline">{selectedGalleryItem.title}</h2>
+                      <p>{selectedGalleryItem.description}</p>
+                      {selectedGalleryItem.mediaBy && ( <p className="text-sm text-white/70 mt-2 flex items-center gap-2"><Camera className="h-4 w-4" /> Media by {selectedGalleryItem.mediaBy}</p> )}
+                  </div>
+                  <button onClick={() => selectedGalleryItem.gallery.activateImage(selectedGalleryItem)} className="absolute top-4 right-4 text-white/70 hover:text-white"><X className="h-8 w-8" /></button>
+              </div>
+          )}
+        </div>
+      </section>
+      
+      {/* Equipment Section */}
+      <section id="equipment" className="w-full py-12 md:py-24 bg-orange-custom">
+        <div className="container px-4 md:px-6">
            <div className="flex flex-col items-center justify-center space-y-4 text-center text-primary-foreground">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Dredging Equipments</h2>
               <p className="max-w-[900px] text-white/80 md:text-xl/relaxed">We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.</p>
               <div className="mt-4 flex justify-center"><RegionSelector onRegionChange={handleEquipmentRegionChange} /></div>
             </div>
-            <div className="max-w-6xl mx-auto w-full">{equipmentLoading ? <Skeleton className="h-[450px] w-full" /> : <EquipmentCarousel equipmentList={equipmentList} />}</div>
+            <div className="max-w-6xl mx-auto w-full mt-8">{equipmentLoading ? <Skeleton className="h-[450px] w-full" /> : <EquipmentCarousel equipmentList={equipmentList} />}</div>
             <div className="max-w-4xl mx-auto mt-12 text-center">
               <h3 className="text-lg font-semibold text-white mb-4">Available Equipment Types</h3>
                 {equipmentLoading ? <Skeleton className="h-10 w-full" /> : equipmentTypes.length > 0 ?
@@ -399,25 +352,25 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
                   </div> : <p className="text-sm text-white/70">No equipment types available for this region.</p>
                 }
             </div>
-        </AnimatedSection>
+        </div>
+      </section>
 
-        <AnimatedSection id="services" bgColor="#FFFFFF">
-            <div className="text-foreground">
-              <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-                <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm font-semibold">Our Services</div>
-                <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Services Offered</h2>
-                <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed">Our specialized teams and equipment are ready to serve local government units.</p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6"><CardTitle>Dredging Operations</CardTitle><CardContent className="pt-4">Routine and targeted dredging to maintain river depth, prevent flooding, and ensure navigability.</CardContent></Card>
-                  <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6"><CardTitle>Clearing Operations</CardTitle><CardContent className="pt-4">Removal of debris, silt, and obstructions from waterways to improve flow and capacity.</CardContent></Card>
-                  <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6"><CardTitle>Emergency and Operations</CardTitle><CardContent className="pt-4">Rapid response for urgent clearing and dredging needs following natural calamities or incidents.</CardContent></Card>
-              </div>
-              <div className="text-center mt-12"><Button size="lg" asChild><Link href="/how-to-apply">Click to Apply</Link></Button></div>
+      {/* Services Section */}
+      <section id="services" className="w-full py-12 md:py-24 bg-white">
+        <div className="container px-4 md:px-6 text-foreground">
+            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+              <div className="inline-block rounded-lg bg-muted px-3 py-1 text-sm font-semibold">Our Services</div>
+              <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Services Offered</h2>
+              <p className="max-w-[900px] text-muted-foreground md:text-xl/relaxed">Our specialized teams and equipment are ready to serve local government units.</p>
             </div>
-        </AnimatedSection>
-
-      </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6"><CardTitle>Dredging Operations</CardTitle><CardContent className="pt-4">Routine and targeted dredging to maintain river depth, prevent flooding, and ensure navigability.</CardContent></Card>
+                <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6"><CardTitle>Clearing Operations</CardTitle><CardContent className="pt-4">Removal of debris, silt, and obstructions from waterways to improve flow and capacity.</CardContent></Card>
+                <Card className="lg:col-span-1 md:col-span-1 flex flex-col items-center text-center p-6"><CardTitle>Emergency and Operations</CardTitle><CardContent className="pt-4">Rapid response for urgent clearing and dredging needs following natural calamities or incidents.</CardContent></Card>
+            </div>
+            <div className="text-center mt-12"><Button size="lg" asChild><Link href="/how-to-apply">Click to Apply</Link></Button></div>
+        </div>
+      </section>
     </main>
   );
 }

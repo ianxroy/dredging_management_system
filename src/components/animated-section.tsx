@@ -1,26 +1,158 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-'use client';
+@layer base {
+  :root {
+    --background: 210 20% 95%; /* #F0F5F7 */
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 240 98% 20%; /* #010165 */
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 180 60% 40%; /* #339999 */
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 240 98% 20%;
+    --radius: 0.5rem;
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+  }
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-
-interface AnimatedSectionProps {
-  children: React.ReactNode;
-  className?: string;
-  id: string;
-  bgColor: string;
+  .dark {
+    --background: 240 10% 3.9%;
+    --foreground: 210 40% 98%;
+    --card: 240 4.8% 9.2%;
+    --card-foreground: 210 40% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 240 98% 20%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 180 60% 40%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 240 98% 20%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+  }
 }
 
-export function AnimatedSection({ children, className, id, bgColor }: AnimatedSectionProps) {
-  return (
-    <section 
-        id={id} 
-        className={cn('animated-panel', className)}
-        data-bg-color={bgColor}
-    >
-      <div className="container px-4 md:px-6 w-full h-full flex flex-col justify-center">
-        {children}
-      </div>
-    </section>
-  );
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Styles for GSAP scrollytelling animation */
+.scrolly-container {
+  position: relative;
+  width: 100%;
+}
+
+.scrolly-background {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  z-index: -1;
+}
+
+.scrolly-panel {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1rem;
+  opacity: 0; /* Hidden by default */
+  visibility: hidden; /* Hidden by default */
+}
+/* The first panel should not be absolutely positioned to set the initial space */
+.scrolly-container .scrolly-panel:first-child {
+  position: relative; 
+  opacity: 1;
+  visibility: visible;
+}
+
+
+/* Vertical Carousel Progress Bar */
+.swiper-pagination-progressbar {
+  position: absolute;
+  left: 8px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 4px !important;
+  height: 50% !important;
+  background-color: hsl(var(--primary-foreground) / 0.2) !important;
+}
+
+.swiper-pagination-progressbar .swiper-pagination-progressbar-fill {
+  background-color: hsl(var(--primary-foreground)) !important;
+  transform-origin: top !important;
+}
+
+/* Horizontal Carousel Progress Bar */
+.swiper-pagination-equipment .swiper-pagination-bullet {
+  background-color: hsl(var(--primary-foreground)) !important;
+  opacity: 0.5;
+}
+.swiper-pagination-equipment .swiper-pagination-bullet-active {
+  background-color: hsl(var(--primary)) !important;
+  opacity: 1;
+}
+
+.parallax {
+  overflow: hidden;
+  letter-spacing: -2px;
+  line-height: 0.8;
+  margin: 0;
+  white-space: nowrap;
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.parallax .scroller {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 64px;
+  display: flex;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+  color: hsl(var(--primary-foreground));
+  opacity: 0.6;
+}
+
+.parallax span {
+  display: block;
+  margin-right: 30px;
 }
