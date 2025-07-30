@@ -1,10 +1,9 @@
 
-
 'use client';
 
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import type { CarouselItem, Equipment, Region } from '@/lib/types';
-import { getCarouselItems, getEquipment } from '@/app/actions';
+import { getCarouselItems, getEquipment, getAccomplishmentItems } from '@/app/actions';
 import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
 import { RegionSelector } from './region-selector';
@@ -278,40 +277,6 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   const [carouselLoading, setCarouselLoading] = useState(false);
   const [equipmentLoading, setEquipmentLoading] = useState(false);
   const [selectedGalleryItem, setSelectedGalleryItem] = useState<FloatingImage | null>(null);
-  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-        (entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
-                } else {
-                    entry.target.classList.remove('is-visible');
-                }
-            });
-        },
-        {
-            root: null,
-            rootMargin: '0px',
-            threshold: 0.5, // Trigger when 50% of the section is visible
-        }
-    );
-
-    sectionRefs.current.forEach((ref) => {
-        if (ref) {
-            observer.observe(ref);
-        }
-    });
-
-    return () => {
-        sectionRefs.current.forEach((ref) => {
-            if (ref) {
-                observer.unobserve(ref);
-            }
-        });
-    };
-  }, [initialCarouselItems, initialEquipmentList, initialAccomplishmentItems]); // Re-run if content changes
 
   const handleCarouselRegionChange = useCallback(async (region: Region) => {
     setCarouselLoading(true);
@@ -339,11 +304,10 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   }, [equipmentList]);
 
   return (
-    <main className="h-screen overflow-y-scroll snap-y snap-mandatory">
+    <main className="snap-y snap-mandatory h-screen overflow-y-scroll">
       {/* Head Section */}
       <section
         id="head"
-        ref={el => sectionRefs.current[0] = el}
         className="h-screen w-full flex items-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0"
       >
         <div className="container px-4 md:px-6 h-full">
@@ -361,22 +325,21 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
               {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
             </div>
 
-            <div className="lg:col-start-1 lg:row-start-2 lg:row-span-2 flex flex-col justify-center items-center gap-4 animated-content">
-               <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
-                    <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
-                    <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
-                </Card>
+            <div className="lg:col-start-1 lg:row-start-2 flex flex-col justify-center items-center gap-4 animated-content">
                  <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
                     <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
                     <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
                 </Card>
             </div>
             
-            <div className="lg:col-start-2 lg:row-start-3 flex flex-col justify-center items-center gap-4 animated-content">
-                {/* This cell is intentionally left blank for layout */}
+            <div className="lg:col-start-1 lg:row-start-3 flex flex-col justify-center items-center gap-4 animated-content">
+               <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+                    <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
+                    <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
+                </Card>
             </div>
             
-             <div className="lg:col-start-3 lg:row-start-3 flex justify-center items-center gap-4 animated-content">
+             <div className="lg:col-start-2 lg:col-span-2 lg:row-start-3 flex justify-center items-center gap-4 animated-content">
                 <TransparencySeal />
                  <Card className="flex flex-col justify-center bg-white/10 border-white/20 text-white h-20">
                     <CardHeader className="flex-row gap-4 items-center p-4">
@@ -396,8 +359,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Accomplishments Section */}
       <section 
         id="accomplishments"
-        ref={el => sectionRefs.current[1] = el}
-        className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-black snap-start shrink-0"
+        className="h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-black snap-start shrink-0"
        >
         <style jsx global>{`
           .gallery-container { position: relative; width: 100%; height: 100%; min-height: 70vh; }
@@ -426,8 +388,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Equipment Section */}
       <section 
         id="equipment"
-        ref={el => sectionRefs.current[2] = el}
-        className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-orange-custom snap-start shrink-0"
+        className="h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-orange-custom snap-start shrink-0"
       >
         <div className="container px-4 md:px-6 animated-content">
            <div className="flex flex-col items-center justify-center space-y-4 text-center text-primary-foreground">
@@ -451,8 +412,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Services Section */}
       <section
         id="services"
-        ref={el => sectionRefs.current[3] = el}
-        className="content-section h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-white snap-start shrink-0"
+        className="h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-white snap-start shrink-0"
       >
         <div className="container px-4 md:px-6 text-foreground animated-content">
             <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
