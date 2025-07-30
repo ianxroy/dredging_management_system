@@ -39,7 +39,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
           </div>
 
           <div className="lg:col-start-1 lg:row-start-4 flex flex-col justify-center items-center animated-content">
-            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full animated-content">
               <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
               <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
             </Card>
@@ -56,7 +56,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
           </div>
           
           <div className="lg:col-start-2 lg:row-start-4 flex flex-col justify-center items-center animated-content">
-            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full animated-content">
               <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
               <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
             </Card>
