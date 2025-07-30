@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
@@ -48,67 +49,69 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
   }, [equipmentList]);
 
   return (
-    <main>
+    <main className="w-full h-screen overflow-y-scroll snap-y snap-mandatory">
       {/* Head Section */}
       <section
         id="head"
-        className="w-full min-h-screen flex items-center py-12 md:py-24 bg-primary text-primary-foreground"
+        className="w-full h-screen snap-start flex items-center justify-center p-4 md:p-8 bg-primary text-primary-foreground"
       >
-        <div className="container px-4 md:px-6 h-full">
-          <div className="grid lg:grid-cols-3 lg:grid-rows-3 gap-8 h-full animated-content">
-            
-            <div className="lg:col-span-3 lg:row-start-1 flex flex-col justify-center text-center animated-content">
-              <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
-              <p className="max-w-3xl mx-auto mt-4 text-lg md:text-xl text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
-            </div>
-
-            <div className="lg:col-start-1 lg:col-span-3 lg:row-start-2 relative z-10 w-full min-h-[50vh] lg:min-h-0 lg:h-full flex flex-col gap-4 animated-content">
-              <div className="flex justify-center lg:justify-start">
-                  <RegionSelector onRegionChange={handleCarouselRegionChange} />
-              </div>
-              {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
-            </div>
-            
-            <div className="lg:col-start-1 lg:row-start-3 flex flex-col justify-center items-center gap-4 animated-content">
-               <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
-                    <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
-                    <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
-                </Card>
-            </div>
-            
-            <div className="lg:col-start-2 lg:row-start-3 flex flex-col justify-center items-center gap-4 animated-content">
-                 <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
-                    <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
-                    <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
-                </Card>
-            </div>
-            
-             <div className="lg:col-start-3 lg:row-start-3 flex flex-col justify-center items-stretch gap-4 animated-content">
-                <div className="grid grid-cols-3 gap-4 items-center">
-                    <TransparencySeal />
-                    <div className="h-20 w-20 rounded-full bg-white/10 flex items-center justify-center p-2"><p className="text-xs text-center font-bold">PhilGEPS</p></div>
-                    <div className="h-20 w-20 rounded-full bg-white/10 flex items-center justify-center p-2"><p className="text-xs text-center font-bold">e-FOI</p></div>
-                </div>
-                 <Card className="flex-grow bg-white/10 border-white/20 text-white">
-                    <CardHeader className="p-3">
-                        <CardTitle className="font-headline text-md">Contact Information</CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-xs space-y-2 p-3 pt-0">
-                       <p>Regional Office V, Old Airport Road, Brgy. 40-Cruzada, Legazpi City, Philippines</p>
-                       <p className="font-semibold">RD VIRGILIO C. EDUARTE, Regional Director</p>
-                       <p>(052) 482-0395 | eduarte.virgilio@dpwh.gov.ph</p>
-                    </CardContent>
-                 </Card>
-            </div>
-
+        <div className="container h-full mx-auto grid lg:grid-cols-3 lg:grid-rows-4 gap-4 md:gap-8 animated-content">
+          
+          <div className="lg:col-span-3 lg:row-start-1 flex flex-col justify-center text-center">
+            <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
+            <p className="max-w-3xl mx-auto mt-2 text-md md:text-lg text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
           </div>
+
+          <div className="lg:col-start-1 lg:row-start-4 flex flex-col justify-center items-center">
+            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+              <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
+              <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
+            </Card>
+          </div>
+
+          <div className="lg:col-start-2 lg:col-span-2 lg:row-start-2 lg:row-span-2 relative z-10 w-full h-full flex flex-col gap-4">
+            <div className="flex justify-center lg:justify-start">
+              <RegionSelector onRegionChange={handleCarouselRegionChange} />
+            </div>
+            {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
+          </div>
+          
+          <div className="lg:col-start-1 lg:row-start-2 lg:row-span-2">
+             {/* This area is intentionally left partially blank for visual balance */}
+          </div>
+
+          <div className="lg:col-start-2 lg:row-start-4 flex flex-col justify-center items-center">
+            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+              <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
+              <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
+            </Card>
+          </div>
+          
+          <div className="lg:col-start-3 lg:row-start-4 grid grid-rows-2 gap-4">
+              <div className="row-span-1 grid grid-cols-3 gap-4 items-center justify-items-center">
+                <TransparencySeal />
+                <div className="h-20 w-20 rounded-full bg-white/10 flex items-center justify-center p-2 shadow-lg"><p className="text-xs text-center font-bold">PhilGEPS</p></div>
+                <div className="h-20 w-20 rounded-full bg-white/10 flex items-center justify-center p-2 shadow-lg"><p className="text-xs text-center font-bold">e-FOI</p></div>
+              </div>
+              <Card className="row-span-1 flex-grow bg-white/10 border-white/20 text-white">
+                <CardHeader className="p-3">
+                  <CardTitle className="font-headline text-md">Contact Information</CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs space-y-1 p-3 pt-0">
+                  <p>Regional Office V, Old Airport Road, Brgy. 40-Cruzada, Legazpi City, Philippines</p>
+                  <p className="font-semibold">RD VIRGILIO C. EDUARTE, Regional Director</p>
+                  <p>(052) 482-0395 | eduarte.virgilio@dpwh.gov.ph</p>
+                </CardContent>
+              </Card>
+          </div>
+
         </div>
       </section>
 
       {/* Accomplishments Section */}
       <section 
         id="accomplishments"
-        className="w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-background"
+        className="w-full h-screen snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-background"
        >
         <div className="container px-4 md:px-6 animated-content">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -125,7 +128,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Equipment Section */}
       <section 
         id="equipment"
-        className="w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-orange-custom text-primary-foreground"
+        className="w-full h-screen snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-orange-custom text-primary-foreground"
       >
         <div className="container px-4 md:px-6 animated-content">
            <div className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -149,7 +152,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Services Section */}
       <section
         id="services"
-        className="w-full min-h-screen flex flex-col justify-center py-12 md:py-24 bg-white"
+        className="w-full h-screen snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-white"
       >
         <div className="container px-4 md:px-6 text-foreground animated-content">
             <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
