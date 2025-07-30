@@ -59,7 +59,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
   }
 
   return (
-    <div className="w-full h-full flex items-center justify-center px-4">
+    <div className="w-full h-full flex items-center justify-center">
       <Swiper
         effect="coverflow"
         modules={[
@@ -99,7 +99,7 @@ export function MediaCarousel({ items }: MediaCarouselProps) {
           prevSlideMessage: 'Previous slide',
           nextSlideMessage: 'Next slide',
         }}
-        className="w-full h-[70vh] max-w-7xl"
+        className="w-full h-full"
       >
         {items.map((item, index) => (
           <SwiperSlide key={item.id || index} className="w-full self-center">

@@ -321,21 +321,30 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Head Section */}
       <section id="head" className="content-section min-h-screen w-full flex flex-col justify-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0">
         <div className="container px-4 md:px-6">
-          <div className="text-center">
-            <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
-            <p className="max-w-3xl mx-auto mt-4 text-lg md:text-xl text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
-            <div className="mt-8 flex justify-center"><RegionSelector onRegionChange={handleCarouselRegionChange} /></div>
-          </div>
-          <div className="relative z-10 w-full my-8">{carouselLoading ? <Skeleton className="h-[70vh] w-full max-w-7xl mx-auto" /> : <MediaCarousel items={carouselItems} />}</div>
-          <div className="grid gap-8 md:grid-cols-2 max-w-5xl mx-auto">
-            <Card className="flex flex-col bg-white/10 border-white/20 text-white">
-                <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-2xl">Our Vision</CardTitle></CardHeader>
-                <CardContent className="flex-grow"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
-            </Card>
-            <Card className="flex flex-col bg-white/10 border-white/20 text-white">
-                <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-2xl">Our Mission</CardTitle></CardHeader>
-                <CardContent className="flex-grow"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
-            </Card>
+          <div className="grid lg:grid-cols-2 gap-8 items-center">
+            <div className="flex flex-col justify-center text-center lg:text-left">
+              <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
+              <p className="max-w-3xl mx-auto lg:mx-0 mt-4 text-lg md:text-xl text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
+              <div className="mt-8 flex justify-center lg:justify-start">
+                  <RegionSelector onRegionChange={handleCarouselRegionChange} />
+              </div>
+              <div className="relative z-10 w-full my-8 lg:hidden">
+                {carouselLoading ? <Skeleton className="h-[50vh] w-full" /> : <MediaCarousel items={carouselItems} />}
+              </div>
+              <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-1 max-w-5xl mx-auto lg:mx-0 lg:max-w-none">
+                <Card className="flex flex-col bg-white/10 border-white/20 text-white">
+                    <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-2xl">Our Vision</CardTitle></CardHeader>
+                    <CardContent className="flex-grow text-left"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
+                </Card>
+                <Card className="flex flex-col bg-white/10 border-white/20 text-white">
+                    <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-2xl">Our Mission</CardTitle></CardHeader>
+                    <CardContent className="flex-grow text-left"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
+                </Card>
+              </div>
+            </div>
+            <div className="relative z-10 w-full h-[80vh] hidden lg:block">
+              {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
+            </div>
           </div>
         </div>
       </section>
