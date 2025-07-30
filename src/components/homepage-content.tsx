@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { Flag, Goal, CheckCircle, Camera, X } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
+import { TransparencySeal } from './transparency-seal';
 
 // --- Floating Gallery Logic ---
 class FloatingImage {
@@ -345,10 +346,10 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
         ref={el => sectionRefs.current[0] = el}
         className="content-section min-h-screen w-full flex items-center py-12 md:py-24 bg-primary text-primary-foreground snap-start shrink-0"
       >
-        <div className="container px-4 md:px-6 h-full animated-content">
+        <div className="container px-4 md:px-6 h-full">
           <div className="grid lg:grid-cols-3 lg:grid-rows-3 gap-8 h-full">
             
-            <div className="lg:col-start-1 lg:row-start-1 flex flex-col justify-center text-center lg:text-left">
+            <div className="lg:col-start-1 lg:row-start-1 flex flex-col justify-center text-center lg:text-left animated-content">
               <h1 className="text-4xl md:text-6xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
               <p className="max-w-3xl mx-auto lg:mx-0 mt-4 text-lg md:text-xl text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
               <div className="mt-8 flex justify-center lg:justify-start">
@@ -356,23 +357,26 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
               </div>
             </div>
 
-            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 lg:row-span-2 relative z-10 w-full h-[50vh] lg:h-full">
+            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-1 lg:row-span-2 relative z-10 w-full min-h-[50vh] lg:min-h-0 lg:h-full animated-content">
               {carouselLoading ? <Skeleton className="h-full w-full" /> : <MediaCarousel items={carouselItems} />}
             </div>
 
-            <div className="lg:col-start-2 lg:row-start-3 flex flex-col gap-8 justify-center items-center">
-                <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full">
+            <div className="lg:col-start-1 lg:row-start-3 flex flex-col justify-center items-center animated-content">
+               <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full">
                     <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
                     <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
                 </Card>
+            </div>
+            
+            <div className="lg:col-start-2 lg:row-start-3 flex flex-col justify-center items-center animated-content">
                 <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full">
                     <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
                     <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
                 </Card>
             </div>
             
-            <div className="lg:col-start-3 lg:row-start-3 flex justify-center items-center gap-4">
-                <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center text-xs text-center p-2">Seal 1</div>
+            <div className="lg:col-start-3 lg:row-start-3 flex justify-center items-center gap-4 animated-content">
+                <TransparencySeal />
                 <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center text-xs text-center p-2">Seal 2</div>
                 <div className="w-20 h-20 bg-white/10 rounded-full flex items-center justify-center text-xs text-center p-2">Seal 3</div>
             </div>

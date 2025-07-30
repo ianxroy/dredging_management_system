@@ -3,7 +3,6 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { AuthProvider } from '@/hooks/use-auth.tsx';
-import { TransparencySeal } from '@/components/transparency-seal';
 
 export const metadata: Metadata = {
   title: 'DredgeTrack R5',
@@ -27,7 +26,6 @@ export default function RootLayout({
         <AuthProvider>
           {children}
           <Toaster />
-          <TransparencySeal />
         </AuthProvider>
       </body>
     </html>

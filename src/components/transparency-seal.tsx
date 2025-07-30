@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import {
@@ -51,7 +52,7 @@ export function TransparencySeal() {
     return (
         <Sheet>
             <SheetTrigger asChild>
-                <Button variant="ghost" className="fixed bottom-4 right-4 h-20 w-20 rounded-full shadow-lg z-50 p-0 hover:bg-background/80">
+                <Button variant="ghost" className="h-20 w-20 rounded-full shadow-lg z-50 p-0 bg-white/10 hover:bg-white/20">
                     <Image 
                         src="/images/transparency-seal.png" 
                         alt="Transparency Seal"
