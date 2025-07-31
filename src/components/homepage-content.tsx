@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React from 'react';
@@ -21,67 +20,67 @@ interface HomepageContentProps {
 }
 
 export function HomepageContent({ initialCarouselItems, initialEquipmentList, initialAccomplishmentItems }: HomepageContentProps) {
-  // State and handlers for region changes can be added back here if needed
-  // For now, we are just using the initial props
 
   return (
     <main className="w-full h-screen overflow-y-scroll snap-y snap-mandatory">
       {/* Head Section */}
       <section
         id="head"
-        className="w-full min-h-screen snap-start flex items-center p-4 md:p-8 bg-primary text-primary-foreground"
+        className="w-full min-h-screen snap-start flex items-center bg-primary text-primary-foreground"
       >
-        <div className="container mx-auto h-full grid lg:grid-cols-3 lg:grid-rows-[auto_1fr_1fr_auto] gap-4 md:gap-8">
-          {/* Title Row */}
-          <div className="lg:col-span-3 text-center animated-content">
-            <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
-            <p className="max-w-3xl mx-auto mt-2 text-md md:text-lg text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
-          </div>
-
-          <div className="lg:col-start-1 lg:row-start-4 flex flex-col justify-center items-center animated-content">
-            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full animated-content">
-              <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
-              <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
-            </Card>
-          </div>
-
-          {/* Carousel and Dropdown Area */}
-          <div className="lg:col-start-2 lg:col-span-2 lg:row-start-2 lg:row-span-2 relative z-10 w-full h-full flex flex-col gap-4 animated-content">
-            <div className="flex justify-center lg:justify-start">
-              <RegionSelector onRegionChange={() => {}} />
+        <div className="container mx-auto h-full animated-content">
+          <div className="grid lg:grid-cols-3 lg:grid-rows-[auto_1fr_auto] gap-4 md:gap-8 h-full">
+            {/* Title Row */}
+            <div className="lg:col-span-3 text-center p-0">
+              <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
+              <p className="max-w-3xl mx-auto mt-2 text-md md:text-lg text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
             </div>
-            <div className="flex-grow h-full">
-              <MediaCarousel items={initialCarouselItems} />
-            </div>
-          </div>
-          
-          <div className="lg:col-start-2 lg:row-start-4 flex flex-col justify-center items-center animated-content">
-            <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full animated-content">
-              <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
-              <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
-            </Card>
-          </div>
-          
-          <div className="lg:col-start-3 lg:row-start-4 grid grid-rows-[auto_1fr] gap-4 animated-content">
-              <div className="row-span-1 grid grid-cols-3 gap-4 items-center justify-items-center">
-                 <TransparencySeal />
-                 <a href="https://www.foi.gov.ph/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
-                    <Image src="/images/foi-logo.png" alt="Freedom of Information Logo" width={64} height={64} className="drop-shadow-lg" />
-                 </a>
-                 <a href="https://www.officialgazette.gov.ph/bagong-pilipinas/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
-                    <Image src="/images/bagong-pilipinas-logo.png" alt="Bagong Pilipinas Logo" width={64} height={64} className="drop-shadow-lg" />
-                 </a>
+
+            {/* Carousel and Dropdown Area */}
+            <div className="lg:col-start-2 lg:col-span-2 lg:row-start-2 lg:row-span-1 relative z-10 w-full h-full flex flex-col gap-4">
+              <div className="flex justify-center lg:justify-start">
+                <RegionSelector onRegionChange={() => {}} />
               </div>
-              <Card className="row-span-1 flex-grow bg-white/10 border-white/20 text-white animated-content">
-                <CardHeader className="p-3">
-                  <CardTitle className="font-headline text-md">Contact Information</CardTitle>
-                </CardHeader>
-                <CardContent className="text-xs space-y-1 p-3 pt-0">
-                  <p>Regional Office V, Old Airport Road, Brgy. 40-Cruzada, Legazpi City, Philippines</p>
-                  <p className="font-semibold">RD VIRGILIO C. EDUARTE, Regional Director</p>
-                  <p>(052) 482-0395 | eduarte.virgilio@dpwh.gov.ph</p>
-                </CardContent>
+              <div className="flex-grow h-full">
+                <MediaCarousel items={initialCarouselItems} />
+              </div>
+            </div>
+            
+            <div className="lg:col-start-1 lg:row-start-3 flex flex-col justify-center items-center">
+              <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+                <CardHeader className="flex-row gap-4 items-center"><Goal className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Vision</CardTitle></CardHeader>
+                <CardContent className="flex-grow text-left text-sm"><p>By 2030, DPWH is an effective and efficient government agency, improving the life of every Filipino through quality infrastructure.</p></CardContent>
               </Card>
+            </div>
+
+            <div className="lg:col-start-2 lg:row-start-3 flex flex-col justify-center items-center">
+              <Card className="flex flex-col bg-white/10 border-white/20 text-white w-full h-full">
+                <CardHeader className="flex-row gap-4 items-center"><Flag className="h-10 w-10 text-white" /><CardTitle className="font-headline text-xl">Our Mission</CardTitle></CardHeader>
+                <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
+              </Card>
+            </div>
+            
+            <div className="lg:col-start-3 lg:row-start-3 grid grid-rows-[auto_1fr] gap-4">
+                <div className="row-span-1 grid grid-cols-3 gap-4 items-center justify-items-center">
+                   <TransparencySeal />
+                   <a href="https://www.foi.gov.ph/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+                      <Image src="/images/foi-logo.png" alt="Freedom of Information Logo" width={64} height={64} className="drop-shadow-lg" />
+                   </a>
+                   <a href="https://www.officialgazette.gov.ph/bagong-pilipinas/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+                      <Image src="/images/bagong-pilipinas-logo.png" alt="Bagong Pilipinas Logo" width={64} height={64} className="drop-shadow-lg" />
+                   </a>
+                </div>
+                <Card className="row-span-1 flex-grow bg-white/10 border-white/20 text-white">
+                  <CardHeader className="p-3">
+                    <CardTitle className="font-headline text-md">Contact Information</CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-xs space-y-1 p-3 pt-0">
+                    <p>Regional Office V, Old Airport Road, Brgy. 40-Cruzada, Legazpi City, Philippines</p>
+                    <p className="font-semibold">RD VIRGILIO C. EDUARTE, Regional Director</p>
+                    <p>(052) 482-0395 | eduarte.virgilio@dpwh.gov.ph</p>
+                  </CardContent>
+                </Card>
+            </div>
           </div>
         </div>
       </section>
