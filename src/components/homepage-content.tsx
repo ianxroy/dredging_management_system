@@ -81,13 +81,13 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
 
 
   return (
-    <main className="w-full overflow-y-scroll h-screen md:snap-y md:snap-mandatory">
+    <main className="w-full overflow-y-scroll overflow-x-hidden h-screen md:snap-y md:snap-mandatory">
       {/* Head Section */}
       <section
         id="head"
         className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex items-center bg-primary text-primary-foreground"
       >
-        <div className="animated-content-wrapper container mx-auto h-full">
+        <div className="animated-content container mx-auto h-full">
            <div className="grid lg:grid-cols-3 lg:grid-rows-[auto_1fr_1fr_auto] h-full p-4 gap-4">
             <div className="lg:col-start-1 lg:col-span-1 lg:row-start-2 lg:row-span-2 text-center lg:text-left p-0 flex flex-col justify-center">
                <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Bureau of Equipment</h1>
