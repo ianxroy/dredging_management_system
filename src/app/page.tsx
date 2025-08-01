@@ -36,7 +36,7 @@ export default function Home() {
       <Header />
        {loading ? (
         <main className="flex-grow">
-          <section className="w-full min-h-screen flex flex-col justify-center items-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary text-primary-foreground">
+          <section className="w-full h-[calc(100vh_-_4rem)] flex flex-col justify-center items-center pt-24 pb-12 relative z-10 overflow-hidden bg-primary text-primary-foreground">
             <Skeleton className="h-24 w-1/2" />
             <Skeleton className="h-[70vh] w-full max-w-7xl mt-8" />
           </section>
