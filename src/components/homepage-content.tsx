@@ -172,8 +172,17 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
           </div>
           <div className="max-w-4xl mx-auto mt-12 text-center">
             <h3 className="text-lg font-semibold text-white mb-4">Available Equipment Types</h3>
-            <div className="flex flex-col lg:flex-row gap-3 items-center justify-start lg:overflow-x-auto lg:pb-4 horizontal-scrollbar">
-                {[...new Set(initialEquipmentList.map(e => e.type))].map(type => <Button key={type} variant="secondary" className="pointer-events-none rounded-full bg-white/90 text-orange-custom hover:bg-white flex-shrink-0 w-full lg:w-auto"><CheckCircle className="mr-2 h-4 w-4"/>{type}</Button>)}
+            <div className="flex items-center gap-3 overflow-x-auto pb-4 horizontal-scrollbar justify-start">
+                {[...new Set(initialEquipmentList.map(e => e.type))].map(type => 
+                  <Button 
+                    key={type} 
+                    variant="secondary" 
+                    className="pointer-events-none rounded-full bg-white/90 text-orange-custom hover:bg-white flex-shrink-0"
+                  >
+                      <CheckCircle className="mr-2 h-4 w-4"/>
+                      {type}
+                  </Button>
+                )}
             </div>
           </div>
         </div>
