@@ -5,7 +5,6 @@ import React, { useState, useEffect } from 'react';
 import { getCarouselItems, getEquipment, getAccomplishmentItems } from '@/app/actions';
 import type { CarouselItem, Equipment } from '@/lib/types';
 import { Header } from '@/components/header';
-import { Footer } from '@/components/footer';
 import { HomepageContent } from '@/components/homepage-content';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -32,7 +31,7 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="flex flex-col min-h-screen bg-background text-foreground">
+    <div className="flex flex-col h-screen bg-background text-foreground">
       <Header />
        {loading ? (
         <main className="flex-grow">
@@ -48,7 +47,6 @@ export default function Home() {
           initialAccomplishmentItems={accomplishmentItems}
         />
       )}
-      <Footer />
     </div>
   );
 }
