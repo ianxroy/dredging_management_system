@@ -7,7 +7,7 @@ import { MediaCarousel } from './media-carousel';
 import { EquipmentCarousel } from './equipment-carousel';
 import { RegionSelector } from './region-selector';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { Flag, Goal, CheckCircle } from 'lucide-react';
+import { Flag, Goal, CheckCircle, Phone, Smartphone } from 'lucide-react';
 import { Button } from './ui/button';
 import Link from 'next/link';
 import { TransparencySeal } from './transparency-seal';
@@ -24,6 +24,13 @@ interface HomepageContentProps {
   initialEquipmentList: Equipment[];
   initialAccomplishmentItems: CarouselItem[];
 }
+
+const SocialIcon = ({ href, children }: { href: string, children: React.ReactNode }) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="h-10 w-10 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+        {children}
+    </a>
+)
+
 
 export function HomepageContent({ initialCarouselItems, initialEquipmentList, initialAccomplishmentItems }: HomepageContentProps) {
 
@@ -50,10 +57,23 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
             <CardHeader className="p-3">
             <CardTitle className="font-headline text-md">Contact Information</CardTitle>
             </CardHeader>
-            <CardContent className="text-xs space-y-1 p-3 pt-0">
-            <p>Regional Office V, Old Airport Road, Brgy. 40-Cruzada, Legazpi City, Philippines</p>
-            <p className="font-semibold">RD VIRGILIO C. EDUARTE, Regional Director</p>
-            <p>(052) 482-0395 | eduarte.virgilio@dpwh.gov.ph</p>
+            <CardContent className="text-xs space-y-2 p-3 pt-0">
+                <div className="flex justify-around items-center">
+                    <SocialIcon href="https://www.facebook.com/dpwhph">
+                        <svg className="h-6 w-6 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/></svg>
+                    </SocialIcon>
+                     <SocialIcon href="https://x.com/dpwhph">
+                        <svg className="h-5 w-5 text-white" fill="currentColor" viewBox="0 0 16 16"><path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865z"/></svg>
+                    </SocialIcon>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-white" />
+                    <span>Call: 165-02</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Smartphone className="h-4 w-4 text-white" />
+                    <span>Cellphone/Viber: 09616847084</span>
+                </div>
             </CardContent>
         </Card>
     </div>
@@ -69,10 +89,10 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       >
         <div className="animated-content-wrapper container mx-auto h-full">
            <div className="grid lg:grid-cols-3 lg:grid-rows-[auto_1fr_1fr_auto] h-full p-4 gap-4">
-            <div className="lg:col-span-3 text-center">
-              <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Bureau of Equipment</h1>
+            <div className="lg:col-span-3 text-center p-0">
+               <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Bureau of Equipment</h1>
                <p className="max-w-3xl mx-auto mt-2 text-md md:text-lg text-primary-foreground/80">
-                BOE formulates guidelines, policies, rules and regulations on the nationwide allocation and utilization of equipment. It evaluates the equipment requirements of the different DPWH Field Offices and recommends acquisition and allocation. Takes custody of the DPWH equipment, undertakes maintenance and administers equipment rental.
+                Overview: BOE formulates guidelines, policies, rules and regulations on the nationwide allocation and utilization of equipment. It evaluates the equipment requirements of the different DPWH Field Offices and recommends acquisition and allocation. Takes custody of the DPWH equipment, undertakes maintenance and administers equipment rental.
               </p>
             </div>
 
