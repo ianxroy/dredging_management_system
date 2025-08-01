@@ -65,13 +65,15 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Head Section */}
       <section
         id="head"
-        className="w-full h-screen md:snap-start flex items-center bg-primary text-primary-foreground"
+        className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex items-center bg-primary text-primary-foreground"
       >
         <div className="animated-content-wrapper container mx-auto h-full">
            <div className="grid lg:grid-cols-3 lg:grid-rows-[auto_1fr_1fr_auto] h-full p-4 gap-4">
-            <div className="lg:col-span-3 text-center p-0">
-              <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Department of Public Works and Highways</h1>
-              <p className="max-w-3xl mx-auto mt-2 text-md md:text-lg text-primary-foreground/80">Mobilizing and Managing Equipment that safeguards communities and infrastructures.</p>
+            <div className="lg:col-span-3 text-center">
+              <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Bureau of Equipment</h1>
+               <p className="max-w-3xl mx-auto mt-2 text-md md:text-lg text-primary-foreground/80">
+                BOE formulates guidelines, policies, rules and regulations on the nationwide allocation and utilization of equipment. It evaluates the equipment requirements of the different DPWH Field Offices and recommends acquisition and allocation. Takes custody of the DPWH equipment, undertakes maintenance and administers equipment rental.
+              </p>
             </div>
 
             {/* Carousel and Dropdown Area */}
@@ -116,7 +118,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Accomplishments Section */}
       <section 
         id="accomplishments"
-        className="w-full h-screen md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-background"
+        className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-background"
        >
         <div className="container px-4 md:px-6 animated-content">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -133,14 +135,14 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Equipment Section */}
       <section
         id="equipment"
-        className="w-full h-screen md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-orange-custom text-primary-foreground"
+        className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-orange-custom text-primary-foreground"
       >
         <div className="container px-4 md:px-6">
           <div className="animated-content">
             <div className="flex flex-col items-center justify-center space-y-4 text-center">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Dredging Equipments</h2>
-              <p className="max-w-[900px] text-white/80 md:text-xl/relaxed">We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.</p>
+              <p className="text-white/80 md:text-xl/relaxed">We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.</p>
               <div className="mt-4 flex justify-center"><RegionSelector onRegionChange={() => {}} /></div>
             </div>
           </div>
@@ -159,7 +161,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Services Section */}
       <section
         id="services"
-        className="w-full h-screen md:snap-start flex flex-col bg-white"
+        className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex flex-col bg-white"
       >
         <div className="flex-grow container px-4 md:px-6 text-foreground animated-content flex flex-col justify-center items-center">
             <div className="w-full">
