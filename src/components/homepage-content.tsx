@@ -159,7 +159,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
         className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-orange-custom text-primary-foreground"
       >
         <div className="container px-4 md:px-6">
-          <div className="animated-content">
+           <div className="animated-content">
             <div className="flex flex-col items-center justify-center space-y-4 text-center">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Dredging Equipments</h2>
@@ -172,9 +172,9 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
           </div>
           <div className="max-w-4xl mx-auto mt-12 text-center">
             <h3 className="text-lg font-semibold text-white mb-4">Available Equipment Types</h3>
-              <div className="flex flex-wrap gap-3 justify-center">
-                  {[...new Set(initialEquipmentList.map(e => e.type))].map(type => <Button key={type} variant="secondary" className="pointer-events-none rounded-full bg-white/90 text-orange-custom hover:bg-white"><CheckCircle className="mr-2 h-4 w-4"/>{type}</Button>)}
-              </div>
+            <div className="flex flex-col lg:flex-row gap-3 items-center justify-start lg:overflow-x-auto lg:pb-4 horizontal-scrollbar">
+                {[...new Set(initialEquipmentList.map(e => e.type))].map(type => <Button key={type} variant="secondary" className="pointer-events-none rounded-full bg-white/90 text-orange-custom hover:bg-white flex-shrink-0 w-full lg:w-auto"><CheckCircle className="mr-2 h-4 w-4"/>{type}</Button>)}
+            </div>
           </div>
         </div>
       </section>
