@@ -123,13 +123,21 @@
 }
 
 /* Horizontal Carousel Progress Bar */
-.swiper-pagination-equipment .swiper-pagination-bullet {
-  background-color: hsl(var(--primary)) !important;
+.swiper-pagination-equipment .swiper-pagination-bullet,
+.swiper-pagination-hero-mobile .swiper-pagination-bullet {
+  background-color: hsl(var(--primary-foreground)) !important;
   opacity: 0.5;
 }
-.swiper-pagination-equipment .swiper-pagination-bullet-active {
-  background-color: hsl(var(--primary-foreground)) !important;
+.swiper-pagination-equipment .swiper-pagination-bullet-active,
+.swiper-pagination-hero-mobile .swiper-pagination-bullet-active {
+  background-color: hsl(var(--primary)) !important;
   opacity: 1;
+}
+
+.swiper-pagination-hero-mobile {
+  position: relative !important;
+  bottom: auto !important;
+  margin-top: 1rem;
 }
 
 
@@ -171,7 +179,6 @@
     animation: fade-in-scroll both;
     animation-timeline: view();
     animation-range-start: entry 25%;
-    animation-range-end: exit 40%;
   }
 
   @keyframes fade-in-scroll {
