@@ -39,10 +39,10 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
         <div className="row-span-1 grid grid-cols-3 gap-4 items-center justify-items-center">
             <TransparencySeal />
             <a href="https://www.foi.gov.ph/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
-                <Image src="/images/foi-logo.png" alt="Freedom of Information Logo" width={64} height={64} className="drop-shadow-lg" />
+                <Image src="/images/foi-logo.png" alt="Freedom of Information Logo" width={64} height={64} className="drop-shadow-lg" data-ai-hint="logo government" />
             </a>
             <a href="https://www.officialgazette.gov.ph/bagong-pilipinas/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
-                <Image src="/images/bagong-pilipinas-logo.png" alt="Bagong Pilipinas Logo" width={64} height={64} className="drop-shadow-lg" />
+                <Image src="/images/bagong-pilipinas-logo.png" alt="Bagong Pilipinas Logo" width={64} height={64} className="drop-shadow-lg" data-ai-hint="logo government" />
             </a>
         </div>
         <Card className="row-span-1 flex-grow bg-white/10 border-white/20 text-white">
@@ -60,7 +60,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
 
 
   return (
-    <main className="w-full overflow-y-scroll md:snap-y md:snap-mandatory">
+    <main className="w-full overflow-y-scroll h-screen md:snap-y md:snap-mandatory">
       {/* Head Section */}
       <section
         id="head"
