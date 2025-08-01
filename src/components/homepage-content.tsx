@@ -65,7 +65,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Head Section */}
       <section
         id="head"
-        className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex items-center bg-primary text-primary-foreground"
+        className="w-full h-screen md:snap-start flex items-center bg-primary text-primary-foreground"
       >
         <div className="animated-content-wrapper container mx-auto h-full">
            <div className="grid lg:grid-cols-3 lg:grid-rows-[auto_1fr_1fr_auto] h-full p-4 gap-4">
@@ -116,7 +116,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       {/* Accomplishments Section */}
       <section 
         id="accomplishments"
-        className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-background"
+        className="w-full h-screen md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-background"
        >
         <div className="container px-4 md:px-6 animated-content">
           <div className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -131,26 +131,28 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       </section>
       
       {/* Equipment Section */}
-      <section 
+      <section
         id="equipment"
-        className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-orange-custom text-primary-foreground"
+        className="w-full h-screen md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-orange-custom text-primary-foreground"
       >
-        <div className="container px-4 md:px-6 animated-content">
-           <div className="flex flex-col items-center justify-center space-y-4 text-center">
+        <div className="container px-4 md:px-6">
+          <div className="animated-content">
+            <div className="flex flex-col items-center justify-center space-y-4 text-center">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Dredging Equipments</h2>
               <p className="max-w-[900px] text-white/80 md:text-xl/relaxed">We utilize a modern fleet of specialized machinery to ensure efficient and effective dredging operations.</p>
               <div className="mt-4 flex justify-center"><RegionSelector onRegionChange={() => {}} /></div>
             </div>
-            <div className="max-w-6xl mx-auto w-full mt-8">
-                <EquipmentCarousel equipmentList={initialEquipmentList} />
-            </div>
-            <div className="max-w-4xl mx-auto mt-12 text-center">
-              <h3 className="text-lg font-semibold text-white mb-4">Available Equipment Types</h3>
-                <div className="flex flex-wrap gap-3 justify-center">
-                    {[...new Set(initialEquipmentList.map(e => e.type))].map(type => <Button key={type} variant="secondary" className="pointer-events-none rounded-full bg-white/90 text-orange-custom hover:bg-white"><CheckCircle className="mr-2 h-4 w-4"/>{type}</Button>)}
-                </div>
-            </div>
+          </div>
+          <div className="max-w-6xl mx-auto w-full mt-8">
+              <EquipmentCarousel equipmentList={initialEquipmentList} />
+          </div>
+          <div className="max-w-4xl mx-auto mt-12 text-center">
+            <h3 className="text-lg font-semibold text-white mb-4">Available Equipment Types</h3>
+              <div className="flex flex-wrap gap-3 justify-center">
+                  {[...new Set(initialEquipmentList.map(e => e.type))].map(type => <Button key={type} variant="secondary" className="pointer-events-none rounded-full bg-white/90 text-orange-custom hover:bg-white"><CheckCircle className="mr-2 h-4 w-4"/>{type}</Button>)}
+              </div>
+          </div>
         </div>
       </section>
 
