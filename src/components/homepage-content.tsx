@@ -89,7 +89,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       >
         <div className="animated-content-wrapper container mx-auto h-full">
            <div className="grid lg:grid-cols-3 lg:grid-rows-[auto_1fr_1fr_auto] h-full p-4 gap-4">
-            <div className="lg:col-span-3 text-center p-0">
+            <div className="lg:col-start-1 lg:col-span-1 lg:row-start-2 lg:row-span-2 text-center lg:text-left p-0 flex flex-col justify-center">
                <h1 className="text-4xl md:text-5xl font-bold font-headline tracking-tighter">Bureau of Equipment</h1>
                <p className="max-w-3xl mx-auto mt-2 text-md md:text-lg text-primary-foreground/80">
                 Overview: BOE formulates guidelines, policies, rules and regulations on the nationwide allocation and utilization of equipment. It evaluates the equipment requirements of the different DPWH Field Offices and recommends acquisition and allocation. Takes custody of the DPWH equipment, undertakes maintenance and administers equipment rental.
@@ -158,7 +158,7 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
         className="w-full h-[calc(100vh_-_4rem)] md:snap-start flex flex-col justify-center items-center p-4 md:p-8 bg-orange-custom text-primary-foreground"
       >
         <div className="container px-4 md:px-6">
-          <div className="animated-content">
+          <div className="animated-content-wrapper">
             <div className="flex flex-col items-center justify-center space-y-4 text-center">
               <div className="inline-block rounded-lg bg-white/20 px-3 py-1 text-sm font-semibold">Our Fleet</div>
               <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl font-headline">Dredging Equipments</h2>
