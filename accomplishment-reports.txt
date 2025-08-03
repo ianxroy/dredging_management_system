@@ -5,10 +5,11 @@
 
 **Duties Performed this week:**
 
-*   Began On-the-Job Training, gathered project data, and prototyped the initial UI carousel.
-*   Evaluated Spring Boot but identified a steep learning curve that risked project delays.
-*   Made a strategic pivot to a more familiar stack: Next.js, React, and Firebase.
-*   Set up the new Next.js project, configured the file structure, and installed core dependencies.
+*   **Day 1:** On-boarded with the team and received initial project briefing; began gathering project data and requirements.
+*   **Day 2:** Consolidated gathered information and prototyped the initial UI carousel for the homepage.
+*   **Day 3:** Began evaluation of Spring Boot for the backend and completed tutorials on its basic setup.
+*   **Day 4:** Identified timeline risks with Spring Boot due to its learning curve; proposed a pivot to a Next.js and Firebase stack.
+*   **Day 5:** Received approval for the new tech stack; initialized the Next.js project and configured the basic file structure.
 
 **What new training/s took place this week?**
 
@@ -42,10 +43,11 @@
 
 **Duties Performed this week:**
 
-*   Created a Firebase project and integrated the SDK into the Next.js application.
-*   Designed the core data models for `User`, `Project`, and `Notification`.
-*   Developed the main application layout, including the `Header` and `Footer` components.
-*   Built the UI for user registration (with role selection) and login pages.
+*   **Day 1:** Created the Firebase project and integrated the Firebase SDK into the Next.js application.
+*   **Day 2:** Designed the core data models (TypeScript types) for `User`, `Project`, and `Notification`.
+*   **Day 3:** Developed the main application layout, including the `Header` and `Footer` components.
+*   **Day 4:** Built the UI for the user registration page, including fields for different user roles (Admin, LGU, Facilitator).
+*   **Day 5:** Developed the UI for the user login page and the "Forgot Password" flow.
 
 **What new training/s took place this week?**
 
@@ -80,11 +82,11 @@
 
 **Duties Performed this week:**
 
-*   Implemented the `signUp`, `signIn`, and `signOut` functions to handle user creation and session management.
-*   Added role-based redirects after successful login.
-*   Built the Admin Dashboard layout with a collapsible sidebar and main content area.
-*   Created the `DashboardNav` component with links for admin sections.
-*   Developed initial server actions (`getUsers`, `getProjects`) to fetch dashboard data.
+*   **Day 1:** Implemented the `signUp` function in the `useAuth` hook to handle user creation in Firebase Auth and Firestore.
+*   **Day 2:** Implemented the `signIn` and `signOut` functions for complete session management.
+*   **Day 3:** Added role-based redirects after a successful login to route users to their appropriate dashboards.
+*   **Day 4:** Built the Admin Dashboard layout with a collapsible sidebar and a main content area for displaying data.
+*   **Day 5:** Created the `DashboardNav` component with links for all admin sections (Users, Projects, Requests, etc.).
 
 **What new training/s took place this week?**
 
@@ -119,10 +121,11 @@
 
 **Duties Performed this week:**
 
-*   Developed the `UsersTable` component to display a sorted and filterable list of all registered users.
-*   Created the `EditUserDialog` for modifying a user's personal details.
-*   Implemented server actions (`updateUser`, `updateUserStatus`) to handle user data mutations.
-*   Built the "Project Requests" page UI for the Admin dashboard.
+*   **Day 1:** Developed the `UsersTable` component to display a sortable and filterable list of all registered users.
+*   **Day 2:** Created the `EditUserDialog` component for modifying a user's personal details (name, contact info, etc.).
+*   **Day 3:** Implemented the `updateUser` server action to handle user data mutations in Firestore.
+*   **Day 4:** Built the UI for the "Project Requests" page, where admins can view incoming requests from LGUs.
+*   **Day 5:** Implemented the `updateUserStatus` server action and connected it to buttons in the `UsersTable` to approve or suspend users.
 
 **What new training/s took place this week?**
 
@@ -157,10 +160,11 @@
 
 **Duties Performed this week:**
 
-*   Developed the `NewProjectFormDialog` for admins to create a new project from a request.
-*   Implemented the `createProjectFromRequest` server action to handle project creation and notifications.
-*   Built a reusable `ProjectsTable` and integrated it into both the Admin and Facilitator dashboards.
-*   Created the `UpdateProjectDialog` for facilitators to add key details to a newly assigned project.
+*   **Day 1:** Developed the `NewProjectFormDialog` for admins to create a new project from an approved request.
+*   **Day 2:** Implemented the `createProjectFromRequest` server action, which handles project creation and notifies the relevant LGU and Facilitator.
+*   **Day 3:** Built a reusable `ProjectsTable` component to be used in both the Admin and Facilitator dashboards.
+*   **Day 4:** Integrated the `ProjectsTable` into the Facilitator dashboard to show a list of their assigned projects.
+*   **Day 5:** Created the `UpdateProjectDialog` for facilitators to add key details (e.g., Target Volume, ECC/CNC No.) to a newly assigned project.
 
 **What new training/s took place this week?**
 
@@ -195,11 +199,11 @@
 
 **Duties Performed this week:**
 
-*   Resolved styling issues on the `Equipment Map` component.
-*   Implemented data filtering logic for the main `ProjectsTable` by status and region.
-*   Conducted end-to-end testing on the LGU's "Submit Project Request" feature.
-*   Documented the process for creating monthly reports with the Excel template feature.
-*   Assisted in optimizing Firestore queries to improve Admin Dashboard load times.
+*   **Day 1:** Attended team sync and was assigned to resolve styling issues on the `Equipment Map` component.
+*   **Day 2:** Implemented data filtering logic (by status and region) for the main `ProjectsTable` in the Admin Dashboard.
+*   **Day 3:** Conducted end-to-end testing on the LGU's "Submit Project Request" feature to ensure stability.
+*   **Day 4:** Documented the process for creating monthly reports with the Excel template feature for the system's user guide.
+*   **Day 5:** Assisted a senior developer in optimizing Firestore queries to improve Admin Dashboard load times.
 
 **What new training/s took place this week?**
 
