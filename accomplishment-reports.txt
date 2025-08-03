@@ -199,32 +199,30 @@
 
 **Duties Performed this week:**
 
-*   **Day 1:** Attended team sync and was assigned to resolve styling issues on the `Equipment Map` component.
-*   **Day 2:** Implemented data filtering logic (by status and region) for the main `ProjectsTable` in the Admin Dashboard.
-*   **Day 3:** Conducted end-to-end testing on the LGU's "Submit Project Request" feature to ensure stability.
-*   **Day 4:** Documented the process for creating monthly reports with the Excel template feature for the system's user guide.
-*   **Day 5:** Assisted a senior developer in optimizing Firestore queries to improve Admin Dashboard load times.
+*   **Day 1:** Conducted final Quality Assurance (QA) testing across all user dashboards (Admin, LGU, Facilitator) to identify any remaining issues.
+*   **Day 2:** Fixed minor bugs found during QA, including responsive UI adjustments for the login and registration pages on mobile devices.
+*   **Day 3:** Wrote the final project documentation, including a user manual for all roles and a technical guide for future developers.
+*   **Day 4:** Prepared a presentation and live demonstration of the completed Dredging Management System for the project stakeholders.
+*   **Day 5:** Successfully presented the final system and performed the official project handover, marking the completion of the OJT project.
 
 **What new training/s took place this week?**
 
-*   Completed an internal training session on "Advanced Firestore Data Modeling & Security Rules."
+*   Attended a session on software deployment and maintenance best practices to understand how the system will be managed post-handover.
 
 **What are your major accomplishments based from the Proposed Activities in your Training Schedule Form?**
 
 | PROPOSED ACTIVITY/IES | ACCOMPLISHMENTS |
 | :--- | :--- |
-| **Assist in UI/UX implementation for core dashboard features.** | Successfully implemented and tested the data filtering functionality for the Admin Dashboard's main projects table, making data navigation more efficient. |
-| **Participate in the system's Quality Assurance (QA) process.** | Conducted thorough end-to-end testing on the LGU project request workflow, identifying and documenting three minor bugs for resolution. |
+| **Project Finalization & Handover.** | Successfully completed and delivered the fully functional Dredging Management System. This involved rigorous final testing, comprehensive documentation for both users and developers, and a final presentation to stakeholders. The project was handed over on schedule, meeting all the core requirements. |
 
 **What problems have you encountered this week?**
 
-*   Found that the `getProjects` server action was fetching all documents regardless of region, with filtering happening on the client-side.
+*   Discovered some minor styling inconsistencies on the dashboard cards when viewed on very small screens.
 
 **How did you overcome or solve those problems?**
 
-*   Modified the `getProjects` function to apply the `where` clause to the Firestore query itself, ensuring only relevant data is sent from the server.
+*   Quickly addressed the styling issues using Tailwind CSS media queries to ensure a consistent and polished look across all devices before the final handover.
 
 **List one or two goals you have set for yourself next week.**
 
-1.  Begin development on the AI-powered equipment maintenance suggestion tool.
-2.  Help resolve the bugs identified in the LGU request form.
+*   No new goals. The project has been completed and handed over.
