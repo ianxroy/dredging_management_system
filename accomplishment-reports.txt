@@ -1,11 +1,11 @@
 ### Weekly Accomplishment Report
-**For the week ending:** June 28, 2024
+**For the week of:** June 23 - 27, 2025
 
 ---
 
 **Duties Performed this week:**
 
-*   Began On-the-Job Training, gathered project data, and prototyped the initial UI.
+*   Began On-the-Job Training, gathered project data, and prototyped the initial UI carousel.
 *   Evaluated Spring Boot but identified a steep learning curve that risked project delays.
 *   Made a strategic pivot to a more familiar stack: Next.js, React, and Firebase.
 *   Set up the new Next.js project, configured the file structure, and installed core dependencies.
@@ -36,7 +36,7 @@
 ***
 
 ### Weekly Accomplishment Report
-**For the week ending:** July 5, 2024
+**For the week of:** June 30 - July 4, 2025
 
 ---
 
@@ -74,7 +74,7 @@
 ***
 
 ### Weekly Accomplishment Report
-**For the week ending:** July 12, 2024
+**For the week of:** July 7 - 11, 2025
 
 ---
 
@@ -113,7 +113,7 @@
 ***
 
 ### Weekly Accomplishment Report
-**For the week ending:** July 19, 2024
+**For the week of:** July 14 - 18, 2025
 
 ---
 
@@ -151,7 +151,7 @@
 ***
 
 ### Weekly Accomplishment Report
-**For the week ending:** July 26, 2024
+**For the week of:** July 21 - 25, 2025
 
 ---
 
@@ -189,7 +189,7 @@
 ***
 
 ### Weekly Accomplishment Report
-**For the week ending:** August 2, 2024
+**For the week of:** July 28 - August 1, 2025
 
 ---
 
