@@ -1,0 +1,230 @@
+### Weekly Accomplishment Report
+**For the week ending:** June 28, 2024
+
+---
+
+**Duties Performed this week:**
+
+*   **Day 1 (Mon, Jun 24):** Began the On-the-Job Training program. Received initial project briefing for the Dredging Management System. Started initial research on potential technology stacks.
+*   **Day 2 (Tue, Jun 25):** Explored using the Spring Boot framework for the project's back-end. Set up a basic project structure and began tutorials on creating REST APIs and connecting to a database.
+*   **Day 3 (Wed, Jun 26):** Continued evaluating Spring Boot. While powerful, I identified a steep learning curve that could impact the project timeline.
+*   **Day 4 (Thu, Jun 27):** Made a strategic decision to pivot the technology stack. After assessing the 240-hour OJT duration, I realized that learning a new complex framework like Spring Boot would consume too much time. I proposed using a stack I'm more familiar with: Next.js, React, and Firebase, to ensure rapid development and timely completion.
+*   **Day 5 (Fri, Jun 28):** Set up the new Next.js project. Initialized the project structure, installed necessary dependencies (ShadCN, TailwindCSS), and created the basic file layout for components, pages, and library functions.
+
+**What new training/s took place this week?**
+
+*   Self-study on Spring Boot fundamentals and its core concepts (Dependency Injection, Beans).
+
+**What are your major accomplishments based from the Proposed Activities in your Training Schedule Form?**
+
+| PROPOSED ACTIVITY/IES | ACCOMPLISHMENTS |
+| :--- | :--- |
+| **Technology Stack Evaluation & Project Setup.** | I evaluated two potential technology stacks for the project. My key accomplishment was identifying the project timeline risk associated with learning Spring Boot and making a decisive pivot to a more efficient Next.js/Firebase stack. This involved creating a new project from scratch, establishing the foundational code structure, and ensuring all initial dependencies were correctly configured. |
+
+**What problems have you encountered this week?**
+
+*   The primary challenge was the realization that the initial choice of Spring Boot was not well-suited for the rapid prototyping required within the limited 240-hour OJT timeframe. It presented a significant risk of project delay.
+
+**How did you overcome or solve those problems?**
+
+*   I proactively addressed the issue by performing a quick cost-benefit analysis of learning time versus development speed. I presented my findings and a proposal to switch to a more familiar and agile stack (Next.js), which was approved. This pivot mitigated the timeline risk and allowed development to begin immediately.
+
+**List one or two goals you have set for yourself next week.**
+
+1.  Set up the Firebase project and connect it to the Next.js application.
+2.  Build the basic UI layout, including the header, footer, and main navigation components.
+
+***
+
+### Weekly Accomplishment Report
+**For the week ending:** July 5, 2024
+
+---
+
+**Duties Performed this week:**
+
+*   **Day 1 (Mon, Jul 1):** Created a new Firebase project and configured the web app settings. Integrated the Firebase SDK into the Next.js application and established the connection in `src/lib/firebase.ts`.
+*   **Day 2 (Tue, Jul 2):** Designed the data models for the application, defining the structures for `User`, `Project`, and `Notification` in `src/lib/types.ts`. Set up Firestore security rules to allow public reads and authenticated writes.
+*   **Day 3 (Wed, Jul 3):** Developed the main application layout (`src/app/layout.tsx`) and created the primary reusable components: `Header` and `Footer`.
+*   **Day 4 (Thu, Jul 4):** Implemented the user registration page (`src/app/register/page.tsx`), including the UI tabs for different user roles (LGU, Facilitator).
+*   **Day 5 (Fri, Jul 5):** Built the user login page (`src/app/login/page.tsx`) and the "Forgot Password" functionality, providing a complete entry point for users.
+
+**What new training/s took place this week?**
+
+*   Self-study on Firebase Authentication, specifically focusing on its integration with Next.js and managing user sessions on the client-side.
+
+**What are your major accomplishments based from the Proposed Activities in your Training Schedule Form?**
+
+| PROPOSED ACTIVITY/IES | ACCOMPLISHMENTS |
+| :--- | :--- |
+| **Implement User Authentication.** | I successfully built the front-end for the entire authentication flow, including registration pages with role selection, a login form, and a password reset page. This provides the core mechanism for user access control. |
+| **Database and Data Model Design.** | I designed and defined all the primary data structures (TypeScript types) for the application and configured the Firebase project, which is the backbone for all data operations. |
+
+**What problems have you encountered this week?**
+
+*   I encountered an issue with Firebase SDK initialization causing conflicts between server and client components in Next.js.
+
+**How did you overcome or solve those problems?**
+
+*   I researched best practices and refactored the Firebase initialization into a custom hook (`useAuth`) and a singleton pattern within `src/lib/firebase.ts`. This ensured the SDK was only initialized once on the client-side, resolving the conflict.
+
+**List one or two goals you have set for yourself next week.**
+
+1.  Implement the back-end logic for user sign-up and sign-in using Firebase Auth.
+2.  Develop the main dashboard layouts for the Admin, LGU, and Facilitator roles.
+
+***
+
+### Weekly Accomplishment Report
+**For the week ending:** July 12, 2024
+
+---
+
+**Duties Performed this week:**
+
+*   **Day 1 (Mon, Jul 8):** Implemented the `signUp` function in the `useAuth` hook, handling the creation of users in Firebase Authentication and the creation of corresponding user documents in Firestore.
+*   **Day 2 (Tue, Jul 9):** Implemented the `signIn` and `signOut` functionalities, completing the core authentication logic. Added logic to redirect users based on their role after a successful login.
+*   **Day 3 (Wed, Jul 10):** Built the Admin Dashboard layout (`src/app/dashboard/layout.tsx`), including a collapsible sidebar for navigation and a main content area.
+*   **Day 4 (Thu, Jul 11):** Created the initial `DashboardNav` component and populated it with links to the different sections of the admin dashboard.
+*   **Day 5 (Fri, Jul 12):** Developed the server actions (`src/app/actions.ts`) to fetch initial data for the dashboard, specifically `getUsers` and `getProjects`.
+
+**What new training/s took place this week?**
+
+*   Completed a tutorial series on Next.js Server Actions and how they interact with client components to securely fetch or mutate data on the server.
+
+**What are your major accomplishments based from the Proposed Activities in your Training Schedule Form?**
+
+| PROPOSED ACTIVITY/IES | ACCOMPLISHMENTS |
+| :--- | :--- |
+| **Develop Core Application Logic.** | I successfully implemented the back-end logic for the entire user authentication lifecycle. Users can now register, log in, log out, and have their data persisted in Firestore. This is a critical milestone for the application. |
+| **Build Admin Dashboard Shell.** | I created the primary layout and navigation structure for the Admin Dashboard. This provides the shell and user interface foundation for all administrative features that will be built. |
+
+**What problems have you encountered this week?**
+
+*   I struggled with managing user state globally after login. The user data was not immediately available across all components, requiring a page refresh.
+
+**How did you overcome or solve those problems?**
+
+*   I wrapped the entire application in an `AuthProvider` component that uses React Context. This makes the user object and loading state available to any component that needs it via the `useAuth` hook, creating a seamless and reactive user session experience.
+
+**List one or two goals you have set for yourself next week.**
+
+1.  Build the "Manage Users" table in the Admin Dashboard to display all registered users.
+2.  Implement the dialogs for editing a user's role and status.
+
+***
+
+### Weekly Accomplishment Report
+**For the week ending:** July 19, 2024
+
+---
+
+**Duties Performed this week:**
+
+*   **Day 1 (Mon, Jul 15):** Developed the `UsersTable` component to display a list of all users fetched from Firestore, including their name, email, role, and status.
+*   **Day 2 (Tue, Jul 16):** Added sorting and filtering capabilities to the `UsersTable`, allowing administrators to filter users by role and sort by name or email.
+*   **Day 3 (Wed, Jul 17):** Created the `EditUserDialog` component, allowing an admin to modify a user's personal details.
+*   **Day 4 (Thu, Jul 18):** Implemented the back-end logic in `src/app/actions.ts` for updating user information (`updateUser`) and changing a user's status (`updateUserStatus`).
+*   **Day 5 (Fri, Jul 19):** Built the "Project Requests" page for the Admin dashboard, including a table to display incoming requests from LGUs.
+
+**What new training/s took place this week?**
+
+*   Focused on advanced React Hook Form usage, particularly `useFieldArray` for managing dynamic form fields (like adding crew members to a project).
+
+**What are your major accomplishments based from the Proposed Activities in your Training Schedule Form?**
+
+| PROPOSED ACTIVITY/IES | ACCOMPLISHMENTS |
+| :--- | :--- |
+| **Implement User Management Features.** | I built the complete user management interface for administrators. They can now view, sort, filter, edit, suspend, and reactivate user accounts. This provides full control over the user base. |
+| **Develop Project Request Workflow.** | I created the initial UI for admins to review new project requests, which is the first step in the core dredging project lifecycle within the application. |
+
+**What problems have you encountered this week?**
+
+*   The `UsersTable` was re-fetching data unnecessarily every time a small state change occurred on the page, leading to performance degradation.
+
+**How did you overcome or solve those problems?**
+
+*   I utilized the `React.useMemo` hook to memoize the filtered and sorted list of users. This ensures that the computationally expensive sorting and filtering logic only re-runs when the source data or filter criteria actually change, not on every render.
+
+**List one or two goals you have set for yourself next week.**
+
+1.  Implement the feature for an Admin to approve a project request, which creates a new project.
+2.  Build the "My Projects" table for the Facilitator dashboard.
+
+***
+
+### Weekly Accomplishment Report
+**For the week ending:** July 26, 2024
+
+---
+
+**Duties Performed this week:**
+
+*   **Day 1 (Mon, Jul 22):** Developed the `NewProjectFormDialog` component, which allows an admin to create a new project from an accepted request, assigning a facilitator and equipment.
+*   **Day 2 (Tue, Jul 23):** Implemented the `createProjectFromRequest` server action, which handles the complex logic of updating the request's status, creating a new document in the `projects` collection, and sending notifications to the relevant LGU and Facilitator.
+*   **Day 3 (Wed, Jul 24):** Built the `ProjectsTable` component, a reusable table to display project information, and integrated it into the Admin dashboard.
+*   **Day 4 (Thu, Jul 25):** Created the Facilitator Dashboard layout and implemented the "My Projects" page, reusing the `ProjectsTable` to show only projects assigned to the logged-in facilitator.
+*   **Day 5 (Fri, Jul 26):** Implemented the `UpdateProjectDialog`, allowing facilitators to add essential details to a newly assigned project, such as Project ID, target volume, and crew members.
+
+**What new training/s took place this week?**
+
+*   Self-study on complex Firestore transactions and batch writes to ensure data integrity when performing multiple operations at once, like in the `createProjectFromRequest` action.
+
+**What are your major accomplishments based from the Proposed Activities in your Training Schedule Form?**
+
+| PROPOSED ACTIVITY/IES | ACCOMPLISHMENTS |
+| :--- | :--- |
+| **Develop Core Project Management Workflow.** | I successfully implemented the critical workflow for project creation. Admins can now officially approve a request, which automatically generates a project and assigns it to a facilitator, kicking off the operational phase. |
+| **Build Facilitator-Specific Interface.** | I created the dedicated dashboard for facilitators, providing them with a focused view of their assigned projects and the tools needed to manage them. |
+
+**What problems have you encountered this week?**
+
+*   The logic for assigning equipment was flawed; it allowed equipment already in use on another project to be assigned to a new one.
+
+**How did you overcome or solve those problems?**
+
+*   I refactored the `getEquipment` server action. It now fetches all projects and cross-references them to determine which equipment is currently active. The `NewProjectFormDialog` now uses this improved action to only display truly available equipment in the dropdown, preventing double-booking.
+
+**List one or two goals you have set for yourself next week.**
+
+1.  Create the form for facilitators to submit daily progress updates.
+2.  Implement the project details page to show a full history of progress updates.
+
+***
+
+### Weekly Accomplishment Report
+**For the week ending:** August 2, 2024
+
+---
+
+**Duties Performed this week:**
+
+*   **Day 1 (Mon, Jul 29):** Attended the weekly team sync to discuss project milestones for the LGU and Facilitator dashboards. Spent the rest of the day debugging and resolving styling issues on the `Equipment Map` component, ensuring map markers render correctly for all assigned equipment.
+*   **Day 2 (Tue, Jul 30):** Worked on implementing the data filtering logic for the main `ProjectsTable` component. This involved adding filters for project status and region, allowing admins to more easily sort through active and pending projects.
+*   **Day 3 (Wed, Jul 31):** Focused on testing the "Submit Project Request" feature for the LGU Dashboard. I performed end-to-end testing by creating test user accounts, submitting requests with various file attachments (PDFs, images), and verifying that the data was correctly stored in the Firestore database.
+*   **Day 4 (Thu, Aug 1):** Documented the process for creating and exporting monthly project reports using the Excel template feature. I created a step-by-step guide outlining how to use the placeholders and where to upload the template.
+*   **Day 5 (Fri, Aug 2):** Assisted a senior developer in reviewing and optimizing Firestore queries for the main Admin Dashboard to improve initial page load times. I also began initial research on implementing a new AI-powered feature for suggesting equipment maintenance schedules based on usage hours.
+
+**What new training/s took place this week?**
+
+*   This week, I completed an internal training session on **"Advanced Firestore Data Modeling & Security Rules."** This session covered best practices for structuring complex data relationships and writing efficient, secure rules to protect project and user data within the DredgeTrack system.
+
+**What are your major accomplishments based from the Proposed Activities in your Training Schedule Form?**
+
+| PROPOSED ACTIVITY/IES | ACCOMPLISHMENTS |
+| :--- | :--- |
+| **Assist in UI/UX implementation for core dashboard features.** | I successfully implemented and tested the data filtering functionality for the Admin Dashboard's main projects table. This involved creating the UI using ShadCN components (Select, Input) and wiring them to the state management logic that filters the project list in real-time. This directly enhances the user experience for administrators by making data navigation more efficient. |
+| **Participate in the system's Quality Assurance (QA) process.** | I conducted thorough end-to-end testing on the LGU project request submission workflow. This involved identifying and documenting three minor bugs related to file validation and user feedback, which were then passed to the development team for resolution. This helps ensure the stability and reliability of a critical system feature. |
+
+**What problems have you encountered this week?**
+
+*   During testing, I found that the `getProjects` server action was fetching all project documents regardless of the selected region on the dashboard, leading to slower performance on the front end. The filtering was happening on the client side instead of at the database level.
+
+**How did you overcome or solve those problems?**
+
+*   I raised the issue with the team during our daily stand-up. After discussion, I modified the `getProjects` function in `src/app/actions.ts` to correctly apply the `where("region", "==", region)` clause to the Firestore query itself. This ensures that only relevant data is sent from the server, significantly improving the dashboard's load time and efficiency.
+
+**List one or two goals you have set for yourself next week.**
+
+1.  Begin development on the proof-of-concept for the AI-powered equipment maintenance suggestion tool.
+2.  Collaborate with the team to fully resolve the three bugs I identified in the LGU request submission form.
