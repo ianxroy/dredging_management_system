@@ -1,3 +1,78 @@
+### Monthly Accomplishment Report
+**For the month of:** June 2025
+
+---
+
+**Duties Performed this month:**
+
+*   **Week 1 (June 23-27):** On-boarded with the team, gathered initial project requirements, evaluated Spring Boot as a potential backend, identified timeline risks, and successfully pivoted to a Next.js and Firebase stack. Initialized the new project structure.
+
+**What new training/s took place this month?**
+
+*   Self-study on Spring Boot fundamentals to evaluate its suitability for the project.
+
+**What are your major accomplishments based from the Proposed Activities in your Training Schedule Form?**
+
+| PROPOSED ACTIVITY/IES | ACCOMPLISHMENTS |
+| :--- | :--- |
+| **Technology Stack Evaluation & Project Setup.** | Successfully evaluated two potential technology stacks (Spring Boot vs. Next.js). Made a data-driven decision to pivot to Next.js to mitigate timeline risks, received approval, and set up the foundational project structure, ensuring the project started on a strong, viable technical path. |
+
+**What problems have you encountered this month?**
+
+*   The primary challenge was the initial technology choice. The learning curve for Spring Boot was identified as a significant risk that would likely prevent completion within the 240-hour OJT timeframe.
+
+**How did you overcome or solve those problems?**
+
+*   By proactively communicating the risks to the project supervisor and proposing a more agile alternative (Next.js), I was able to get approval for a change in technology that better suited the project's rapid development needs.
+
+**List one or two goals you have set for yourself next month.**
+
+1.  Integrate Firebase for authentication and database services.
+2.  Develop the complete user authentication UI (Login, Registration, Forgot Password).
+
+***
+
+### Monthly Accomplishment Report
+**For the month of:** July 2025
+
+---
+
+**Duties Performed this month:**
+
+*   **Week 1 (June 30-July 4):** Integrated the Firebase SDK, designed the core data models for Users, Projects, and Notifications, and built the UI for the main application layout, user registration, and login pages.
+*   **Week 2 (July 7-11):** Implemented the backend logic for user sign-up, sign-in, and sign-out using Firebase Authentication. Developed role-based redirects and built the shell for the Admin Dashboard, including the main navigation.
+*   **Week 3 (July 14-18):** Built the complete "Manage Users" feature for the Admin Dashboard, including a filterable/sortable table and dialogs for editing user details and updating user status (approve/suspend).
+*   **Week 4 (July 21-25):** Developed the core project creation workflow, allowing admins to approve a request which generates a new project. Built the Facilitator dashboard to display assigned projects and the dialog for facilitators to update project details.
+
+**What new training/s took place this month?**
+
+*   Self-study on Firebase Authentication integration with Next.js.
+*   Completed tutorials on Next.js Server Actions for secure data handling.
+*   Focused on advanced React Hook Form usage for dynamic forms.
+*   Self-study on Firestore transactions for ensuring data integrity.
+
+**What are your major accomplishments based from the Proposed Activities in your Training Schedule Form?**
+
+| PROPOSED ACTIVITY/IES | ACCOMPLISHMENTS |
+| :--- | :--- |
+| **Implement Full User Authentication & Management.** | Designed and implemented the complete user lifecycle system. This included building the UI for registration and login, writing the backend logic in Firebase, managing global user state with React Context, and creating a full-featured user management interface for administrators. |
+| **Develop Core Project & Request Management Workflows.** | Built the foundational features for the application's primary purpose. This included the system for LGUs to submit project requests, for Admins to review and approve them, and the subsequent automatic creation and assignment of projects to Facilitators. |
+
+**What problems have you encountered this month?**
+
+*   Initially struggled with managing global application state after user login and ensuring the UI updated without a refresh. Also faced performance issues with data tables re-fetching on every minor state change.
+
+**How did you overcome or solve those problems?**
+
+*   Solved the state management issue by implementing a global `AuthProvider` using React Context. Addressed the performance problem by using the `React.useMemo` hook to memoize sorted and filtered data, preventing unnecessary re-renders.
+
+**List one or two goals you have set for yourself next month.**
+
+1.  Complete the daily progress update form for facilitators.
+2.  Finalize all core features and begin Quality Assurance (QA) testing.
+
+***
+
 ### Weekly Accomplishment Report
 **For the week of:** June 23 - 27, 2025
 
