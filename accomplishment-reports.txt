@@ -5,8 +5,8 @@
 
 **Duties Performed this week:**
 
-*   **Day 1 (Mon, Jun 24):** Began the On-the-Job Training program. Received initial project briefing for the Dredging Management System. Started initial research on potential technology stacks.
-*   **Day 2 (Tue, Jun 25):** Explored using the Spring Boot framework for the project's back-end. Set up a basic project structure and began tutorials on creating REST APIs and connecting to a database.
+*   **Day 1 (Mon, Jun 24):** Began the On-the-Job Training program. Received initial project briefing for the Dredging Management System and started gathering data and assets for the web application's content.
+*   **Day 2 (Tue, Jun 25):** Consolidated the gathered information. Began prototyping the user interface, starting with the homepage carousel. Started initial research on potential technology stacks, initially exploring Spring Boot for the back-end.
 *   **Day 3 (Wed, Jun 26):** Continued evaluating Spring Boot. While powerful, I identified a steep learning curve that could impact the project timeline.
 *   **Day 4 (Thu, Jun 27):** Made a strategic decision to pivot the technology stack. After assessing the 240-hour OJT duration, I realized that learning a new complex framework like Spring Boot would consume too much time. I proposed using a stack I'm more familiar with: Next.js, React, and Firebase, to ensure rapid development and timely completion.
 *   **Day 5 (Fri, Jun 28):** Set up the new Next.js project. Initialized the project structure, installed necessary dependencies (ShadCN, TailwindCSS), and created the basic file layout for components, pages, and library functions.
