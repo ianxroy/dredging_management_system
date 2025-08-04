@@ -73,6 +73,28 @@
 
 ***
 
+### Final Report (July 28 - Aug 1, 2025)
+
+---
+
+**Duties Performed:**
+
+*   Conducted final Quality Assurance (QA) testing, fixed minor UI bugs, wrote project documentation, and successfully presented and handed over the completed Dredging Management System to stakeholders.
+
+**Major Accomplishment:**
+
+*   **Project Finalization & Handover:** Successfully completed and delivered the fully functional Dredging Management System on schedule, meeting all core requirements. This involved rigorous final testing, comprehensive documentation, and a final presentation.
+
+**Problems Encountered:**
+
+*   Discovered minor styling inconsistencies on small screens during final QA.
+
+**Solution:**
+
+*   Quickly addressed the styling issues using Tailwind CSS media queries to ensure a polished look across all devices before the final handover.
+
+***
+
 ### Weekly Accomplishment Report
 **For the week of:** June 23 - 27, 2025
 
