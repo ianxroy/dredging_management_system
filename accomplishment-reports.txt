@@ -81,6 +81,10 @@
 
 *   Conducted final Quality Assurance (QA) testing, fixed minor UI bugs, wrote project documentation, and successfully presented and handed over the completed Dredging Management System to stakeholders.
 
+**What new training/s took place this month?**
+
+*   Attended a session on software deployment and maintenance best practices to understand how the system will be managed post-handover.
+
 **Major Accomplishment:**
 
 *   **Project Finalization & Handover:** Successfully completed and delivered the fully functional Dredging Management System on schedule, meeting all core requirements. This involved rigorous final testing, comprehensive documentation, and a final presentation.
@@ -323,3 +327,4 @@
 **List one or two goals you have set for yourself next week.**
 
 *   No new goals. The project has been completed and handed over.
+
