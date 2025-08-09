@@ -45,14 +45,14 @@ export function HomepageContent({ initialCarouselItems, initialEquipmentList, in
       <CardContent className="flex-grow text-left text-sm"><p>To provide and manage quality infrastructure facilities and services responsive to the needs of the Filipino people in the pursuit of national development objectives.</p></CardContent>
     </Card>,
     <div key="contact" className="grid grid-rows-[auto_1fr] gap-4 h-full">
-        <div className="row-span-1 grid grid-cols-3 gap-4 items-center justify-items-center">
+        <div className="row-span-1 grid grid-cols-3 gap-4 items-center justify-items-center bg-white p-2 shadow-lg">
             <TransparencySeal />
-            <a href="https://www.foi.gov.ph/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+            <a href="https://www.foi.gov.ph/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 flex items-center justify-center transition-opacity hover:opacity-80">
                 <Image src="/images/foi.png" alt="Freedom of Information Logo" width={64} height={64} className="drop-shadow-lg" data-ai-hint="logo government" />
             </a>
-            <a href="https://www.officialgazette.gov.ph/bagong-pilipinas/" target="_blank" rel="noopener noreferrer" className="h-20 w-20 rounded-full shadow-lg p-2 bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
+            <div className="h-20 w-20 flex items-center justify-center transition-opacity hover:opacity-80">
                 <Image src="/images/bp.png" alt="Bagong Pilipinas Logo" width={64} height={64} className="drop-shadow-lg" data-ai-hint="logo government" />
-            </a>
+            </div>
         </div>
         <Card className="row-span-1 flex-grow bg-white/10 border-white/20 text-white">
             <CardHeader className="p-3">
