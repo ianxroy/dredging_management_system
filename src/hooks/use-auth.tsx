@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, type User as FirebaseUser, getAuth } from 'firebase/auth';
-import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp, deleteDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp, deleteDoc, query, where } from 'firebase/firestore';
 import { app, db } from '@/lib/firebase';
 import { getProjects, getNotifications, getUserById } from '@/app/actions';
 import type { User, UserRole, Region } from '@/lib/types';
@@ -24,16 +24,24 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const populateUser = async (userData: User): Promise<User> => {
-    const projects = await getProjects(userData.region);
+    let userProjects: Project[] = [];
     const notifications = await getNotifications(userData.id);
-    const userProjects = userData.role === 'Facilitator' 
-        ? projects.filter(p => p.facilitatorId === userData.id) 
-        : projects;
+
+    if (userData.role === 'Admin') {
+        const regionFilter = userData.region === 'National' ? undefined : userData.region;
+        userProjects = await getProjects(regionFilter);
+    } else if (userData.role === 'Facilitator') {
+        const allProjects = await getProjects();
+        userProjects = allProjects.filter(p => p.facilitatorId === userData.id);
+    } else if (userData.role === 'LGU') {
+        // This is a simplified filter. A robust implementation would link projects to the requesting LGU's ID.
+        const allProjects = await getProjects();
+        userProjects = allProjects.filter(p => p.location.includes(userData.lgu || ''));
+    }
     
     return {
         ...userData,
         name: `${userData.firstName} ${userData.lastName}`,
-        // avatar is now a direct URL from storage, fallback is handled in component
         projects: userProjects,
         notifications: notifications,
     };
@@ -62,8 +70,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
         setLoading(true);
         const userData = await getUserById(firebaseUser.uid);
         if (userData) {
-            const populatedUser = await populateUser(userData);
-            setUser(populatedUser);
+            if (userData.status === 'approved') {
+                const populatedUser = await populateUser(userData);
+                setUser(populatedUser);
+            } else {
+                // User is not approved, set minimal data
+                setUser(userData);
+            }
         } else {
             setUser(null);
         }
@@ -80,13 +93,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const userData = await getUserById(userCredential.user.uid);
+      
       if (!userData) {
-        throw new Error("User data not found in database.");
+        // This case can happen if a user was created in Auth but their Firestore doc was deleted.
+        throw new Error("User data not found in database. Please contact an administrator.");
       }
-      // Manually set user state here to ensure redirection logic has the full user object
-      const populatedUser = await populateUser(userData);
-      setUser(populatedUser);
-      return { success: true, user: populatedUser };
+
+      // If user is approved, populate their projects/notifications
+      if (userData.status === 'approved') {
+          const populatedUser = await populateUser(userData);
+          setUser(populatedUser);
+          return { success: true, user: populatedUser };
+      }
+
+      // If user is pending or suspended, just set the basic user data.
+      setUser(userData);
+      return { success: true, user: userData };
+
     } catch (error: any) {
        if (error.code === 'auth/invalid-credential') {
             return { success: false, error: "Invalid email or password." };
