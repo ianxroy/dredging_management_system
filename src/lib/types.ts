@@ -1,5 +1,6 @@
 
 
+
 export type Region = 
     | "National" // Special region for national admins
     | "NCR"      // National Capital Region
@@ -259,4 +260,25 @@ export type Equipment = {
     imageUrl: string;
     currentProjectId?: string | null;
     coordinates?: string;
+};
+
+// --- Messenger Types ---
+export type Conversation = {
+  id: string;
+  participantIds: string[];
+  participants: { [key: string]: Pick<User, 'firstName' | 'lastName' | 'avatar'> };
+  lastMessage: {
+    text: string;
+    timestamp: any; // Firestore ServerTimestamp or ISO string
+    senderId: string;
+  } | null;
+  lastUpdatedAt: any; // Firestore ServerTimestamp
+};
+
+export type Message = {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  text: string;
+  timestamp: any; // Firestore ServerTimestamp or ISO string
 };

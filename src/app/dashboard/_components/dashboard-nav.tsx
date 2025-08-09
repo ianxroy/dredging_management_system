@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -13,6 +14,7 @@ import {
   Mail,
   UserPlus,
   Trophy,
+  MessageSquare,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -46,6 +48,7 @@ export function DashboardNav({ pendingRegistrationsCount, pendingRequestsCount }
     { href: '/dashboard/projects', icon: Package, label: 'Manage Projects' },
     { href: '/dashboard/users', icon: Users, label: 'Manage Users' },
     { href: '/dashboard/equipment', icon: Wrench, label: 'Equipment' },
+    { href: '/dashboard/messenger', icon: MessageSquare, label: 'Messenger' },
     { href: '/dashboard/accomplishments', icon: Trophy, label: 'Accomplishments' },
     { href: '/dashboard/templates', icon: BarChart, label: 'Reports & Templates' },
     { href: '/dashboard/customize-page', icon: Settings, label: 'Customize Page' },
@@ -54,7 +57,7 @@ export function DashboardNav({ pendingRegistrationsCount, pendingRequestsCount }
   return (
     <>
       {navItems.map((item) => {
-        const isActive = pathname === item.href;
+        const isActive = pathname.startsWith(item.href) && (item.href !== '/dashboard' || pathname === '/dashboard');
         return (
           <Button
             key={item.href}

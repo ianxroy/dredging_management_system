@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc, orderBy, limit } from "firebase/firestore";
+import { collection, getDocs, doc, writeBatch, addDoc, serverTimestamp, query, where, updateDoc, getDoc, setDoc, documentId, Timestamp, deleteDoc, orderBy, limit, arrayUnion } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, storage } from "@/lib/firebase";
 import type { CarouselItem, Project, ProjectRequest, User, Notification, ProgressUpdate, CompletionData, ExcelTemplate, RemarkCategory, RemarkSubCategory, Equipment, RegistrationRequest, UserStatus, UserRole, Region } from "@/lib/types";
@@ -20,6 +20,7 @@ const CONFIG_COLLECTION = "configuration";
 const INQUIRIES_COLLECTION = "inquiries";
 const EQUIPMENT_COLLECTION = "equipment";
 const REGISTRATION_REQUESTS_COLLECTION = "registration-requests";
+const CONVERSATIONS_COLLECTION = "conversations";
 
 
 // --- Auth and User Actions ---
@@ -1208,5 +1209,80 @@ export async function updateEquipment(data: {
     } catch (error) {
         console.error("Error updating equipment:", error);
         return { success: false, message: "Failed to update equipment." };
+    }
+}
+
+
+// --- Messenger Actions ---
+
+export async function startOrGetConversation(currentUserId: string, otherUserId: string): Promise<string> {
+    const participantIds = [currentUserId, otherUserId].sort();
+    const conversationId = participantIds.join('_');
+    const conversationRef = doc(db, CONVERSATIONS_COLLECTION, conversationId);
+    
+    const conversationDoc = await getDoc(conversationRef);
+    if (conversationDoc.exists()) {
+        return conversationId;
+    }
+
+    const usersToFetch = [
+        getDoc(doc(db, USERS_COLLECTION, currentUserId)),
+        getDoc(doc(db, USERS_COLLECTION, otherUserId))
+    ];
+    
+    const userDocs = await Promise.all(usersToFetch);
+    const participantsData: Record<string, any> = {};
+
+    userDocs.forEach(userDoc => {
+        if (userDoc.exists()) {
+            const userData = userDoc.data();
+            participantsData[userDoc.id] = {
+                firstName: userData.firstName,
+                lastName: userData.lastName,
+                avatar: userData.avatar || null,
+            };
+        }
+    });
+
+    await setDoc(conversationRef, {
+        participantIds,
+        participants: participantsData,
+        lastMessage: null,
+        lastUpdatedAt: serverTimestamp(),
+    });
+
+    return conversationId;
+}
+
+
+export async function sendMessage(conversationId: string, senderId: string, text: string) {
+    try {
+        const conversationRef = doc(db, CONVERSATIONS_COLLECTION, conversationId);
+        const messagesColRef = collection(conversationRef, 'messages');
+
+        const batch = writeBatch(db);
+
+        // Add new message
+        const messageRef = doc(messagesColRef);
+        batch.set(messageRef, {
+            senderId,
+            text,
+            timestamp: serverTimestamp(),
+            conversationId,
+        });
+        
+        // Update last message on conversation
+        batch.update(conversationRef, {
+            lastMessage: { text, senderId, timestamp: serverTimestamp() },
+            lastUpdatedAt: serverTimestamp()
+        });
+
+        await batch.commit();
+
+        revalidatePath(`/dashboard/messenger`);
+        return { success: true, message: "Message sent." };
+    } catch (error) {
+        console.error("Error sending message:", error);
+        return { success: false, message: "Failed to send message." };
     }
 }
