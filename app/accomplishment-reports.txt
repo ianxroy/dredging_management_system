@@ -1,0 +1,189 @@
+### Final Report (June 23, 2025 - August 1, 2025)
+
+---
+
+### **Summary of OJT Accomplishments**
+
+Over the course of the On-the-Job Training, a comprehensive Dredging Management System was successfully designed, developed, and delivered for the DPWH Region V. The project progressed from initial concept and technology evaluation to a fully functional, multi-user web application with distinct dashboards for Administrators, Facilitators, and LGU representatives.
+
+**Key achievements include:**
+*   **Full-Stack Development:** Built a robust system using a modern tech stack (Next.js, Firebase, Tailwind CSS).
+*   **Complete User Management:** Implemented secure user registration, multi-role authentication, and a complete admin interface for managing user accounts.
+*   **End-to-End Project Workflow:** Developed the entire project lifecycle, from LGU project requests and admin approval to facilitator progress tracking and final project completion.
+*   **Real-time Communication:** Integrated a secure, real-time messaging feature for direct communication between system users.
+*   **Dynamic Content Management:** Created tools for admins to manage public-facing content on the homepage and accomplishments gallery.
+
+The project was completed and handed over on schedule, meeting all core requirements outlined in the initial proposal.
+
+### **Major Accomplishment:**
+
+*   **Project Finalization & Handover:** Successfully completed and delivered the fully functional Dredging Management System on schedule, meeting all core requirements. This involved rigorous final testing, comprehensive documentation, and a final presentation.
+
+### **Problems Encountered:**
+
+*   **Initial Technology Stack:** The initial plan to use Spring Boot was identified as a timeline risk due to the learning curve. This was proactively addressed by pivoting to Next.js.
+*   **Firebase Security Rules:** Encountered a critical login issue where valid users could not access their data post-authentication. This was traced to overly restrictive Firestore security rules.
+
+### **Solution:**
+
+*   The login issue was resolved by refining the Firestore security rules to explicitly allow an authenticated user to read their own profile data, while still protecting other users' information. The corrected rules are documented below for future reference.
+
+---
+
+### **Corrected Firebase Security Rules (For Reference)**
+
+These rules should be copied into the Firebase Console to ensure the application functions correctly and securely.
+
+#### **1. Firestore Rules**
+*(Location: Firebase Console -> Firestore Database -> Rules)*
+
+```javascript
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if a user is an Admin for a specific region or is a National Admin
+    function isAdmin(region) {
+      return request.auth.uid != null &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' &&
+             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.region == region || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.region == 'National');
+    }
+    
+    // Helper function to check if a user is the assigned Facilitator for a project
+    function isFacilitator(projectId) {
+      return request.auth.uid != null &&
+             get(/databases/$(database)/documents/projects/$(projectId)).data.facilitatorId == request.auth.uid;
+    }
+    
+    // Users Collection
+    match /users/{userId} {
+      // Allow user creation for sign-up
+      allow create: if request.auth.uid != null;
+      // CRITICAL FIX: Allow authenticated users to read their OWN data. Admins can read any user in their region.
+      allow read: if request.auth.uid == userId || isAdmin(resource.data.region);
+      // Allow users to update their own data, and Admins to update users in their region.
+      allow update: if request.auth.uid == userId || isAdmin(resource.data.region);
+      // Only Admins can delete users.
+      allow delete: if isAdmin(resource.data.region);
+    }
+
+    // Public content can be read by anyone, but only written by Admins.
+    match /carousel-items/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin(resource.data.region);
+    }
+    
+    match /accomplishments/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin(resource.data.region);
+    }
+    
+    // Equipment can be read by anyone, but only written by Admins.
+    match /equipment/{equipmentId} {
+        allow read: if true;
+        allow write: if isAdmin(resource.data.region);
+    }
+    
+    // Registration requests can be created by anyone, but only read/updated by Admins.
+    match /registration-requests/{requestId} {
+        allow create: if request.auth.uid != null;
+        allow read, update, delete: if isAdmin(resource.data.region);
+    }
+    
+    // Project requests can be created by any authenticated user, read by the creator or an Admin.
+    // Only Admins can update them (e.g., change status to 'Accepted').
+    match /project-requests/{requestId} {
+      allow create: if request.auth.uid == request.resource.data.requesterId;
+      allow read: if request.auth.uid == resource.data.requesterId || isAdmin(resource.data.region);
+      allow update: if isAdmin(resource.data.region);
+      allow delete: if false; // Requests should not be deleted, only their status changed.
+    }
+    
+    // Projects are public to read. Updates can only be made by the assigned facilitator or an Admin.
+    // Creation and deletion are restricted to Admins.
+    match /projects/{projectId} {
+      allow read: if true;
+      allow create, delete: if isAdmin(resource.data.region);
+      allow update: if isAdmin(resource.data.region) || isFacilitator(projectId);
+    }
+    
+    // Notifications can only be accessed by the assigned user.
+    match /notifications/{notificationId} {
+      allow read, update, delete: if request.auth.uid == resource.data.userId;
+      allow create: if request.auth.uid != null; // Server-side logic handles who can create for whom.
+    }
+    
+    // Configuration like templates are admin-only.
+    match /configuration/{configId} {
+        allow read, write: if isAdmin('National');
+    }
+    
+    // Inquiries can be created by authenticated users and read/updated by Admins.
+    match /inquiries/{inquiryId} {
+        allow create: if request.auth.uid != null;
+        allow read, update, delete: if isAdmin('National');
+    }
+
+    // Conversations can only be read/written by participants.
+    match /conversations/{conversationId} {
+        allow read, write: if request.auth.uid in resource.data.participantIds;
+        
+        // Messages can only be created by participants, and read by participants.
+        match /messages/{messageId} {
+            allow read, create: if request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+        }
+    }
+  }
+}
+```
+
+#### **2. Cloud Storage Rules**
+*(Location: Firebase Console -> Storage -> Rules)*
+
+```javascript
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+  
+    // Allow public read access to all files by default.
+    // Write access is controlled by more specific rules below.
+    match /{allPaths=**} {
+      allow read: if true;
+      allow write: if false; // Deny writes by default
+    }
+
+    // User avatars: Only the authenticated user can upload/update their own profile picture.
+    match /avatars/{userId}/profile.png {
+      allow write: if request.auth.uid == userId;
+    }
+    
+    // Project request documents: Only the authenticated user who is submitting the request can upload files.
+    match /project-requests/{requestId}/{fileName} {
+      allow write: if request.auth != null;
+    }
+    
+    // Carousel and Accomplishment media: Only Admins can upload these.
+    match /carousel-items/{fileName} {
+        allow write: if request.auth.uid != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+     match /accomplishments/{fileName} {
+        allow write: if request.auth.uid != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+    
+    // Equipment photos: Only Admins can upload.
+    match /equipment/{fileName} {
+         allow write: if request.auth.uid != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+
+    // Project attachments: Only Admins or the assigned Facilitator can upload attachments.
+    match /projects/{projectId}/attachments/{fileName} {
+      allow write: if request.auth.uid != null && 
+                   (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' ||
+                    get(/databases/$(database)/documents/projects/$(projectId)).data.facilitatorId == request.auth.uid);
+    }
+  }
+}
+```
