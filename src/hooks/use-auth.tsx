@@ -3,9 +3,9 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, type User as FirebaseUser, getAuth } from 'firebase/auth';
-import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp, deleteDoc, query, where } from 'firebase/firestore';
+import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp, deleteDoc, query, where, updateDoc } from 'firebase/firestore';
 import { app, db } from '@/lib/firebase';
-import { getProjects, getNotifications, getUserById } from '@/app/actions';
+import { getProjects, getNotifications, getUserById, updateUserPresence } from '@/app/actions';
 import type { User, UserRole, Region } from '@/lib/types';
 import { Suffix } from '@/lib/types';
 
@@ -73,6 +73,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
             if (userData.status === 'approved') {
                 const populatedUser = await populateUser(userData);
                 setUser(populatedUser);
+                 await updateUserPresence(firebaseUser.uid, true);
             } else {
                 // User is not approved, set minimal data
                 setUser(userData);
@@ -98,6 +99,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
         // This case can happen if a user was created in Auth but their Firestore doc was deleted.
         throw new Error("User data not found in database. Please contact an administrator.");
       }
+
+      // Set presence to online
+      await updateUserPresence(userCredential.user.uid, true);
 
       // If user is approved, populate their projects/notifications
       if (userData.status === 'approved') {
@@ -137,6 +141,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
                 email,
                 status,
                 region: userData.region || 'National', // National admin by default
+                isOnline: false,
+                lastSeen: serverTimestamp() as any,
             };
             await setDoc(userRef, newUser);
         } else {
@@ -149,6 +155,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
                 email,
                 status,
                 region: userData.region,
+                isOnline: false,
+                lastSeen: serverTimestamp(),
             };
             batch.set(userRef, newUser);
 
@@ -193,6 +201,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode; }) => {
   };
 
   const logOut = async () => {
+    if (user) {
+        await updateUserPresence(user.id, false);
+    }
     await signOut(auth);
     setUser(null);
   };

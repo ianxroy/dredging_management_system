@@ -33,16 +33,34 @@ export async function getUserById(userId: string): Promise<User | null> {
         if (!userDoc.exists()) return null;
         
         const data = userDoc.data();
-        return {
+        
+        const user: User = {
             ...data,
             id: userDoc.id,
+            lastSeen: data.lastSeen instanceof Timestamp ? data.lastSeen.toDate().toISOString() : undefined,
         } as User;
+        
+        return user;
 
     } catch (error) {
         console.error("Error fetching user by ID:", error);
         return null;
     }
 }
+
+export async function updateUserPresence(userId: string, isOnline: boolean) {
+    if (!userId) return;
+    try {
+        const userRef = doc(db, USERS_COLLECTION, userId);
+        await updateDoc(userRef, {
+            isOnline,
+            lastSeen: serverTimestamp()
+        });
+    } catch (error) {
+        console.error("Error updating user presence:", error);
+    }
+}
+
 
 export async function updateUserProfilePicture(userId: string, dataUrl: string) {
     try {
@@ -755,7 +773,14 @@ export async function getUsers(region?: Region, role?: User['role']): Promise<Us
         const q = query(collection(db, USERS_COLLECTION), ...constraints);
         const snapshot = await getDocs(q);
         if (snapshot.empty) return [];
-        return snapshot.docs.map(d => ({id: d.id, ...d.data()}) as User);
+        return snapshot.docs.map(d => {
+            const data = d.data();
+            return {
+                id: d.id, 
+                ...data,
+                lastSeen: data.lastSeen instanceof Timestamp ? data.lastSeen.toDate().toISOString() : undefined
+            }
+        }) as User[];
 
     } catch (error) {
         console.error("Error fetching users:", error);
@@ -1241,6 +1266,8 @@ export async function startOrGetConversation(currentUserId: string, otherUserId:
                 firstName: userData.firstName,
                 lastName: userData.lastName,
                 avatar: userData.avatar || null,
+                isOnline: userData.isOnline || false,
+                lastSeen: userData.lastSeen || null,
             };
         }
     });

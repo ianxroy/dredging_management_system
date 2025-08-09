@@ -43,9 +43,10 @@ export function UserList({ users, onSelectUser, onBack }: UserListProps) {
               onClick={() => onSelectUser(user)}
               className="w-full text-left p-3 flex items-center gap-4 hover:bg-muted/50 transition-colors"
             >
-              <Avatar>
+              <Avatar className="relative">
                 <AvatarImage src={user.avatar} />
                 <AvatarFallback>{`${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`}</AvatarFallback>
+                {user.isOnline && <div className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-green-500 border border-background"></div>}
               </Avatar>
               <div className="flex-1 truncate">
                 <p className="font-semibold">{`${user.firstName} ${user.lastName}`}</p>

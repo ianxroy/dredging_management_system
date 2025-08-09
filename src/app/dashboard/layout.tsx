@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
 import { NotificationBell } from '@/components/notification-bell';
-import { getProjectRequests, getRegistrationRequests } from '../actions';
+import { getProjectRequests, getRegistrationRequests, updateUserPresence } from '../actions';
 import { AuthWrapper } from '@/components/auth-wrapper';
 import { UserAvatar } from '@/components/user-avatar';
 import { DashboardNav } from './_components/dashboard-nav';
@@ -67,6 +67,39 @@ function DashboardView({ children }: { children: React.ReactNode }) {
         fetchData(selectedRegion);
     }
   }, [user, selectedRegion]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    // Set user as online when component mounts
+    updateUserPresence(user.id, true);
+
+    const handleVisibilityChange = () => {
+        if (document.visibilityState === 'visible') {
+            updateUserPresence(user.id, true);
+        } else {
+            updateUserPresence(user.id, false);
+        }
+    };
+    
+    // Set user as offline when they leave the page
+    window.addEventListener('beforeunload', () => updateUserPresence(user.id, false));
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Update presence every minute to keep `lastSeen` fresh
+    const interval = setInterval(() => {
+        if(document.visibilityState === 'visible') {
+            updateUserPresence(user.id, true);
+        }
+    }, 60000);
+
+    return () => {
+        updateUserPresence(user.id, false);
+        window.removeEventListener('beforeunload', () => updateUserPresence(user.id, false));
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+        clearInterval(interval);
+    };
+}, [user]);
 
   if (!user) {
     return (

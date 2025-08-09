@@ -1,6 +1,7 @@
 
 
 
+
 export type Region = 
     | "National" // Special region for national admins
     | "NCR"      // National Capital Region
@@ -49,6 +50,10 @@ export type User = {
 
   // Facilitator-specific fields
   jobRole?: string;
+  
+  // Presence fields
+  isOnline?: boolean;
+  lastSeen?: string; // ISO string
 
   // Populated by wrappers
   name?: string;
@@ -147,6 +152,7 @@ export type ProgressUpdate = {
   fuelConsumedSupport?: number;
   fuelIssuanceNo?: string;
   fuelIssuanceLitres?: number;
+  fuelBalanceInStock?: number;
   fuelBalanceInStock?: number;
   fuelTotalStock?: number;
   fuelCost?: number;
@@ -266,7 +272,13 @@ export type Equipment = {
 export type Conversation = {
   id: string;
   participantIds: string[];
-  participants: { [key: string]: Pick<User, 'firstName' | 'lastName' | 'avatar'> };
+  participants: { [key: string]: { 
+      firstName: string; 
+      lastName: string; 
+      avatar: string | null;
+      isOnline?: boolean;
+      lastSeen?: string; // ISO string
+  } };
   lastMessage: {
     text: string;
     timestamp: any; // Firestore ServerTimestamp or ISO string

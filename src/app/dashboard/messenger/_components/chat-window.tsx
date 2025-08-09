@@ -2,18 +2,20 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { onSnapshot, collection, query, orderBy, doc, getDoc } from 'firebase/firestore';
+import { onSnapshot, collection, query, orderBy, doc, getDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import type { Message, Conversation } from '@/lib/types';
+import type { Message, Conversation, User } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, Loader2, MessageSquareDashed } from 'lucide-react';
+import { Send, Loader2, MessageSquareDashed, ThumbsUp } from 'lucide-react';
 import { sendMessage } from '@/app/actions';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+
 
 interface ChatWindowProps {
   conversationId: string | null;
@@ -23,6 +25,7 @@ interface ChatWindowProps {
 export function ChatWindow({ conversationId, currentUserId }: ChatWindowProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [conversation, setConversation] = useState<Conversation | null>(null);
+  const [otherParticipant, setOtherParticipant] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [sending, setSending] = useState(false);
@@ -59,6 +62,25 @@ export function ChatWindow({ conversationId, currentUserId }: ChatWindowProps) {
   }, [conversationId]);
   
   useEffect(() => {
+    const otherParticipantId = conversation?.participantIds.find(id => id !== currentUserId);
+    if (!otherParticipantId) {
+        setOtherParticipant(null);
+        return;
+    }
+
+    const unsub = onSnapshot(doc(db, 'users', otherParticipantId), (doc) => {
+        if(doc.exists()){
+            const data = doc.data();
+            const lastSeen = data.lastSeen instanceof Timestamp ? data.lastSeen.toDate().toISOString() : undefined;
+            setOtherParticipant({id: doc.id, ...data, lastSeen} as User);
+        }
+    });
+
+    return () => unsub();
+  }, [conversation, currentUserId]);
+
+
+  useEffect(() => {
     if (scrollAreaRef.current) {
         const viewport = scrollAreaRef.current.querySelector('div');
         if (viewport) {
@@ -68,20 +90,18 @@ export function ChatWindow({ conversationId, currentUserId }: ChatWindowProps) {
   }, [messages]);
 
 
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent, messageText?: string) => {
     e.preventDefault();
-    if (!newMessage.trim() || !conversationId) return;
+    const textToSend = messageText || newMessage.trim();
+
+    if (!textToSend || !conversationId) return;
 
     setSending(true);
-    await sendMessage(conversationId, currentUserId, newMessage);
+    await sendMessage(conversationId, currentUserId, textToSend);
     setNewMessage('');
     setSending(false);
   };
   
-  const otherParticipant = conversation && Object.values(conversation.participants)
-    .find((p, i) => conversation.participantIds[i] !== currentUserId);
-  const otherParticipantId = conversation?.participantIds.find(id => id !== currentUserId);
-
   if (!conversationId) {
     return (
       <Card className="h-full flex items-center justify-center">
@@ -93,24 +113,29 @@ export function ChatWindow({ conversationId, currentUserId }: ChatWindowProps) {
     );
   }
 
-  if (loading) {
+  if (loading || !otherParticipant) {
     return <Card className="h-full flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></Card>;
   }
 
   return (
     <Card className="h-full flex flex-col">
       <CardHeader className="border-b flex-row items-center gap-4">
-        {otherParticipant && (
-             <Avatar>
-                <AvatarImage src={otherParticipant.avatar} alt="Avatar" />
-                <AvatarFallback>{`${otherParticipant.firstName?.[0] || ''}${otherParticipant.lastName?.[0] || ''}`}</AvatarFallback>
-            </Avatar>
-        )}
+         <Avatar className="relative">
+            <AvatarImage src={otherParticipant.avatar} alt="Avatar" />
+            <AvatarFallback>{`${otherParticipant.firstName?.[0] || ''}${otherParticipant.lastName?.[0] || ''}`}</AvatarFallback>
+            {otherParticipant.isOnline && <div className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-green-500 border-2 border-background"></div>}
+        </Avatar>
         <div>
             <h3 className="font-semibold">{otherParticipant?.firstName} {otherParticipant?.lastName}</h3>
-            <p className="text-sm text-muted-foreground">
-                {conversation?.participantIds.length === 2 ? 'Direct Message' : 'Group Chat'}
-            </p>
+            {otherParticipant.isOnline ? (
+                <Badge variant="secondary" className="bg-green-100 text-green-800">Online</Badge>
+            ) : otherParticipant.lastSeen ? (
+                <p className="text-sm text-muted-foreground">
+                    Active {formatDistanceToNow(new Date(otherParticipant.lastSeen), { addSuffix: true })}
+                </p>
+            ) : (
+                 <p className="text-sm text-muted-foreground">Offline</p>
+            )}
         </div>
       </CardHeader>
       <CardContent className="flex-1 p-0">
@@ -118,21 +143,22 @@ export function ChatWindow({ conversationId, currentUserId }: ChatWindowProps) {
             <div className="p-4 space-y-4">
             {messages.map((message) => {
                 const isCurrentUser = message.senderId === currentUserId;
-                const participant = conversation?.participants[message.senderId];
+                const participantData = isCurrentUser ? null : conversation?.participants[message.senderId];
                 return (
                 <div key={message.id} className={cn('flex items-end gap-2', isCurrentUser && 'justify-end')}>
                     {!isCurrentUser && (
                         <Avatar className="h-8 w-8">
-                             <AvatarImage src={participant?.avatar} />
-                             <AvatarFallback>{`${participant?.firstName?.[0] || ''}${participant?.lastName?.[0] || ''}`}</AvatarFallback>
+                             <AvatarImage src={participantData?.avatar} />
+                             <AvatarFallback>{`${participantData?.firstName?.[0] || ''}${participantData?.lastName?.[0] || ''}`}</AvatarFallback>
                         </Avatar>
                     )}
                     <div className={cn(
                         'max-w-xs md:max-w-md lg:max-w-lg p-3 rounded-lg',
-                        isCurrentUser ? 'bg-primary text-primary-foreground' : 'bg-muted'
+                        message.text === '👍' ? 'text-4xl bg-transparent' : 'bg-muted',
+                        isCurrentUser && (message.text !== '👍' && 'bg-primary text-primary-foreground')
                     )}>
                         <p className="text-sm">{message.text}</p>
-                        <p className={cn('text-xs mt-1', isCurrentUser ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
+                        <p className={cn('text-xs mt-1', isCurrentUser ? 'text-primary-foreground/70' : 'text-muted-foreground', message.text === '👍' ? 'hidden': '')}>
                             {formatDistanceToNow(new Date(message.timestamp), { addSuffix: true })}
                         </p>
                     </div>
@@ -151,6 +177,10 @@ export function ChatWindow({ conversationId, currentUserId }: ChatWindowProps) {
             autoComplete="off"
             disabled={sending}
           />
+           <Button type="button" variant="ghost" size="icon" disabled={sending} onClick={(e) => handleSendMessage(e, '👍')}>
+              <ThumbsUp className="h-5 w-5"/>
+              <span className="sr-only">Send Like</span>
+           </Button>
           <Button type="submit" disabled={sending || !newMessage.trim()}>
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
